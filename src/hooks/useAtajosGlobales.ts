@@ -77,9 +77,11 @@ export function useAtajosGlobales(esAdmin: boolean) {
       // ←/→ entre casillas de un formulario marcado. Va antes del chequeo de
       // capas para que también sirva en diálogos (el de cliente): el foco
       // atrapado por el diálogo hace que solo se encuentre su propio bloque.
+      // Con la tecla sostenida no salta: la casilla nueva queda seleccionada y
+      // el autorrepetir recorrería todo el bloque de un tirón.
       if (
         (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-        !e.shiftKey && !manejaSusFlechas(objetivo) &&
+        !e.shiftKey && !e.repeat && !manejaSusFlechas(objetivo) &&
         moverCampo(e.key === 'ArrowRight' ? 1 : -1, objetivo)
       ) {
         e.preventDefault()
