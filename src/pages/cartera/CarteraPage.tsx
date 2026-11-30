@@ -80,7 +80,7 @@ export function CarteraPage() {
     return { total, vencido, porVencer, porEntregar, nPorEntregar, sinCuenta, tramos }
   }, [abiertas])
 
-  const origen: OrigenNavegacion = { desde: location.pathname, desdeEtiqueta: 'Cartera' }
+  const origen: OrigenNavegacion = { desde: location.pathname + location.search, desdeEtiqueta: 'Cartera' }
 
   return (
     <div className="space-y-4">
