@@ -217,7 +217,7 @@ export function DashboardPage() {
       icon: Handshake,
       color: creditoVencidas > 0 ? 'text-red-600' : 'text-teal-600',
       bg: creditoVencidas > 0 ? 'bg-red-50' : 'bg-teal-50',
-      to: '/cartera',
+      to: '/caja?tab=cartera',
     },
   ]
 
@@ -270,7 +270,7 @@ export function DashboardPage() {
                     <button
                       key={estado}
                       type="button"
-                      onClick={() => navigate(`/ordenes?estado=${estado}`)}
+                      onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
                       className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center transition-colors hover:bg-accent"
                     >
                       <span className="text-2xl font-bold">{pipeline[estado]}</span>

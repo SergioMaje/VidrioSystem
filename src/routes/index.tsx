@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { ProtectedRoute } from './ProtectedRoute'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
@@ -13,13 +13,10 @@ import { CotizacionFormPage } from '@/pages/cotizaciones/CotizacionFormPage'
 import { CotizacionDetalle } from '@/pages/cotizaciones/CotizacionDetalle'
 import { ClientesPage } from '@/pages/clientes/ClientesPage'
 import { ClienteDetalle } from '@/pages/clientes/ClienteDetalle'
-import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
 import { OrdenDetalle } from '@/pages/ordenes/OrdenDetalle'
-import { ProveedoresPage } from '@/pages/proveedores/ProveedoresPage'
 import { ProveedorDetalle } from '@/pages/proveedores/ProveedorDetalle'
 import { ReportesPage } from '@/pages/reportes/ReportesPage'
 import { CajaPage } from '@/pages/caja/CajaPage'
-import { CarteraPage } from '@/pages/cartera/CarteraPage'
 import { ConfiguracionPage } from '@/pages/configuracion/ConfiguracionPage'
 import { TrabajadoresPage } from '@/pages/trabajadores/TrabajadoresPage'
 import { TrabajadorDetallePage } from '@/pages/trabajadores/TrabajadorDetallePage'
@@ -31,6 +28,16 @@ function SoloAdmin({ children }: { children: React.ReactNode }) {
   if (loading || (user && !usuario)) return <PageLoader />
   if (usuario?.rol !== 'admin') return <Navigate to="/dashboard" replace />
   return <>{children}</>
+}
+
+/**
+ * Las secciones que ahora son pestañas de otra página. Conserva los filtros de
+ * la URL (p. ej. `/ordenes?estado=…` desde enlaces guardados).
+ */
+function APestana({ ruta, tab }: { ruta: string; tab: string }) {
+  const [searchParams] = useSearchParams()
+  searchParams.set('tab', tab)
+  return <Navigate to={`${ruta}?${searchParams.toString()}`} replace />
 }
 
 function RootRedirect() {
@@ -54,16 +61,16 @@ export function AppRoutes() {
           <Route path="/cotizaciones/nueva" element={<CotizacionFormPage />} />
           <Route path="/cotizaciones/:id/editar" element={<CotizacionFormPage />} />
           <Route path="/cotizaciones/:id" element={<CotizacionDetalle />} />
-          <Route path="/proveedores" element={<ProveedoresPage />} />
+          <Route path="/proveedores" element={<APestana ruta="/inventario" tab="proveedores" />} />
           <Route path="/proveedores/:id" element={<ProveedorDetalle />} />
           <Route path="/clientes" element={<ClientesPage />} />
           <Route path="/clientes/:id" element={<ClienteDetalle />} />
-          <Route path="/ordenes" element={<OrdenesPage />} />
+          <Route path="/ordenes" element={<APestana ruta="/cotizaciones" tab="ordenes" />} />
           <Route path="/ordenes/:id" element={<OrdenDetalle />} />
           {/* La venta directa vive ahora dentro de Caja. */}
           <Route path="/ventas" element={<Navigate to="/caja" replace />} />
           <Route path="/caja" element={<CajaPage />} />
-          <Route path="/cartera" element={<CarteraPage />} />
+          <Route path="/cartera" element={<APestana ruta="/caja" tab="cartera" />} />
           <Route path="/trabajadores" element={<SoloAdmin><TrabajadoresPage /></SoloAdmin>} />
           <Route path="/trabajadores/:id" element={<SoloAdmin><TrabajadorDetallePage /></SoloAdmin>} />
           <Route path="/reportes" element={<ReportesPage />} />

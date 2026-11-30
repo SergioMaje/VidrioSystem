@@ -7,7 +7,7 @@ import { Kbd } from '@/components/shared/Kbd'
 import { ATAJO_ALT } from '@/hooks/useAtajoConfirmar'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
-import { NAV_ITEMS } from './navegacion'
+import { NAV_ITEMS, enSeccion } from './navegacion'
 
 function SidebarContent({ onClose }: { onClose?: () => void }) {
   const { usuario, signOut } = useAuth()
@@ -33,7 +33,9 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {NAV_ITEMS
           .filter(({ soloAdmin }) => !soloAdmin || usuario?.rol === 'admin')
-          .map(({ to, label, icon: Icon }) => (
+          .map((item) => {
+          const { to, label, icon: Icon } = item
+          return (
           <NavLink
             key={to}
             to={to}
@@ -41,7 +43,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                isActive || location.pathname.startsWith(to)
+                isActive || enSeccion(location.pathname, item)
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
               )
@@ -50,7 +52,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             <Icon className="h-4 w-4 shrink-0" />
             {label}
           </NavLink>
-        ))}
+          )
+        })}
       </nav>
 
       {/* Pista de los atajos; solo en escritorio, donde hay teclado. */}
