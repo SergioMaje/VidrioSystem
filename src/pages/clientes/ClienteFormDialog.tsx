@@ -115,7 +115,7 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
         <DialogHeader>
           <DialogTitle>{cliente ? 'Editar cliente' : 'Nuevo cliente'}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" data-campos-flechas>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Nombre</Label>

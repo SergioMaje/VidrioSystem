@@ -516,7 +516,7 @@ export function ConfiguradorProducto({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2" data-campos-flechas>
       <div className="space-y-4">
         {edicion && (
           <div className="flex items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm text-primary">
