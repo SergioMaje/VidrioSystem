@@ -15,7 +15,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 py-5">
+      <div className="flex items-center justify-between px-4 py-4">
         <div className="flex items-center gap-2">
           <Layers className="h-6 w-6 text-primary" />
           <span className="text-lg font-bold">VidrioSystem</span>
@@ -29,7 +29,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       <Separator />
 
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      {/* min-h-0 + overflow: si la pantalla es baja, la lista se desplaza y el pie sigue visible. */}
+      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
         {NAV_ITEMS
           .filter(({ soloAdmin }) => !soloAdmin || usuario?.rol === 'admin')
           .map(({ to, label, icon: Icon }) => (
@@ -39,7 +40,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             onClick={onClose}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                 isActive || location.pathname.startsWith(to)
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
@@ -53,7 +54,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       </nav>
 
       {/* Pista de los atajos; solo en escritorio, donde hay teclado. */}
-      <p className="hidden items-center gap-1 px-4 pb-3 text-xs text-muted-foreground lg:flex">
+      <p className="hidden items-center gap-1 px-4 pb-3 text-xs text-muted-foreground lg:flex [@media(max-height:760px)]:!hidden">
         <Kbd>{ATAJO_ALT}</Kbd><Kbd>↑↓</Kbd>
         <span className="mr-2">secciones</span>
         <Kbd>?</Kbd>
@@ -62,21 +63,22 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       <Separator />
 
-      <div className="px-4 py-4">
+      <div className="flex items-center justify-between gap-2 px-4 py-3">
         {usuario && (
-          <div className="mb-3">
-            <p className="text-sm font-medium">{usuario.nombre} {usuario.apellido}</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{usuario.nombre} {usuario.apellido}</p>
             <p className="text-xs capitalize text-muted-foreground">{usuario.rol}</p>
           </div>
         )}
         <Button
           variant="ghost"
-          size="sm"
-          className="w-full justify-start text-muted-foreground"
+          size="icon"
+          className="shrink-0 text-muted-foreground"
           onClick={signOut}
+          title="Cerrar sesión"
+          aria-label="Cerrar sesión"
         >
-          <LogOut className="mr-2 h-4 w-4" />
-          Cerrar sesión
+          <LogOut className="h-4 w-4" />
         </Button>
       </div>
     </div>
