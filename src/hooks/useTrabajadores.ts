@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { finDeDia } from '@/lib/utils'
 import type {
   Empleado,
   EmpleadoLiquidacion,
@@ -200,5 +201,38 @@ export function usePrestarAEmpleado() {
       if (error) throw error
     },
     onSettled: () => invalidar(qc),
+  })
+}
+
+export type LiquidacionPeriodo = EmpleadoLiquidacion & {
+  empleado: Pick<Empleado, 'nombre'> | null
+  movimientos: Pick<EmpleadoMovimiento, 'tipo' | 'monto' | 'anulado_at'>[]
+}
+
+/**
+ * Liquidaciones vivas hechas en un rango de fechas (por el día en que se
+ * liquidaron, que es cuando se paga), con sus movimientos para desglosar
+ * salario, extras y descuentos. Solo admin: a los demás la base no les
+ * devuelve nada.
+ */
+export function useLiquidacionesPeriodo(desde: string, hasta: string, habilitado = true) {
+  return useQuery({
+    queryKey: ['empleado_liquidaciones', 'periodo', desde, hasta],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('empleado_liquidaciones')
+        .select(`
+          *,
+          empleado:empleados!empleado_liquidaciones_empleado_fkey(nombre),
+          movimientos:empleado_movimientos!empleado_movimientos_liquidacion_fkey(tipo, monto, anulado_at)
+        `)
+        .is('anulado_at', null)
+        .gte('created_at', desde)
+        .lt('created_at', finDeDia(hasta))
+        .order('created_at')
+      if (error) throw error
+      return (data ?? []) as unknown as LiquidacionPeriodo[]
+    },
+    enabled: habilitado && !!desde && !!hasta,
   })
 }
