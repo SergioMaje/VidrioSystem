@@ -87,29 +87,19 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-xs text-muted-foreground">
+              La nómina y los préstamos a trabajadores los registra el administrador desde Trabajadores.
+            </p>
           </div>
 
           <div className="space-y-1.5">
             <Label>Concepto</Label>
             <Input
               autoComplete="off"
-              placeholder={
-                // Nómina y préstamo se descuentan a una persona: que quede su nombre.
-                categoria === 'prestamo'
-                  ? 'Ej: Juan Pérez – adelanto, se descuenta a fin de mes'
-                  : categoria === 'nomina'
-                    ? 'Ej: Juan Pérez – quincena'
-                    : 'Ej: mensajero al centro'
-              }
+              placeholder="Ej: mensajero al centro"
               value={concepto}
               onChange={(e) => setConcepto(e.target.value)}
             />
-            {(categoria === 'prestamo' || categoria === 'nomina') && (
-              // Hecho aquí, el gasto no queda en la cuenta del trabajador.
-              <p className="text-xs text-muted-foreground">
-                Si es un trabajador registrado, hazlo desde Trabajadores: así queda en su cuenta y se descuenta en la quincena.
-              </p>
-            )}
           </div>
 
           <div className="space-y-1.5">

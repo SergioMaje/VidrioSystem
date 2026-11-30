@@ -48,38 +48,60 @@ with x as (
   values (pg_temp.id('vendedor'), 500000) returning id
 ) select pg_temp.guardar('caja', id) from x;
 
+create function pg_temp.falla(p_sql text, p_texto text, p_mensaje text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if position(p_texto in sqlerrm) = 0 then
+      raise exception 'FALLA: % (error inesperado: %)', p_mensaje, sqlerrm;
+    end if;
+    return;
+  end;
+  raise exception 'FALLA: % (no falló)', p_mensaje;
+end $$;
+
 -- ════════════════════════════════════════════════════════════════════════════
--- 1. Un vendedor registra nómina y préstamo en efectivo
+-- 1. Nómina y préstamo ya no se registran a mano: van por Trabajadores
 -- ════════════════════════════════════════════════════════════════════════════
 set local role authenticated;
+select pg_temp.falla(
+  $q$ select public.registrar_gasto_caja('nomina', 'Juan Pérez – quincena', 300000, 'efectivo') $q$,
+  'desde Trabajadores', 'la nómina no se registra a mano en Caja');
+select pg_temp.falla(
+  $q$ select public.registrar_gasto_caja('prestamo', 'Juan Pérez – adelanto', 50000, 'efectivo') $q$,
+  'desde Trabajadores', 'el préstamo no se registra a mano en Caja');
+-- Las demás categorías siguen igual.
 select pg_temp.afirmar(
-  (public.registrar_gasto_caja('nomina', 'Juan Pérez – quincena', 300000, 'efectivo')).categoria = 'nomina',
-  'se registra un gasto de nómina');
-select pg_temp.afirmar(
-  (public.registrar_gasto_caja('prestamo', 'Juan Pérez – adelanto', 50000, 'efectivo')).categoria = 'prestamo',
-  'se registra un préstamo a empleado');
--- Por transferencia queda registrado pero no toca el cajón.
-select pg_temp.afirmar(
-  (public.registrar_gasto_caja('nomina', 'Ana Gómez – quincena', 400000, 'transferencia')).metodo_pago = 'transferencia',
-  'la nómina por transferencia también se registra');
+  (public.registrar_gasto_caja('domicilio', 'Mensajero', 10000, 'efectivo')).categoria = 'domicilio',
+  'un gasto normal se sigue registrando');
+-- La función interna no está expuesta a los clientes.
+select pg_temp.falla(
+  $q$ select public.registrar_gasto_caja_interno('nomina', 'x', 1, 'efectivo') $q$,
+  'permission denied', 'el cliente no llama la función interna');
 reset role;
+
+-- Así los registra la libreta de Trabajadores (prestar_a_empleado, liquidar_quincena).
+select public.registrar_gasto_caja_interno('nomina', 'Juan Pérez – quincena', 300000, 'efectivo');
+select public.registrar_gasto_caja_interno('prestamo', 'Juan Pérez – adelanto', 50000, 'efectivo');
+select public.registrar_gasto_caja_interno('nomina', 'Ana Gómez – quincena', 400000, 'transferencia');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 2. Ambas cuentan como gasto y bajan el efectivo esperado
 -- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.afirmar(
-  public.efectivo_disponible_caja(pg_temp.id('caja')) = 500000 - 300000 - 50000,
+  public.efectivo_disponible_caja(pg_temp.id('caja')) = 500000 - 10000 - 300000 - 50000,
   'nómina y préstamo en efectivo descuentan del cajón');
 
 select pg_temp.afirmar(
-  (select total_gastos = 750000 and total_gastos_efectivo = 350000 and num_gastos = 3
+  (select total_gastos = 760000 and total_gastos_efectivo = 360000 and num_gastos = 4
      from public.caja_sesiones_resumen where session_id = pg_temp.id('caja')),
   'el resumen del turno suma nómina y préstamo como gastos');
 
 set local role authenticated;
 select pg_temp.afirmar(
-  (public.cerrar_caja(pg_temp.id('caja'), 150000)).difference = 0,
-  'el cierre espera fondo − nómina − préstamo en efectivo');
+  (public.cerrar_caja(pg_temp.id('caja'), 140000)).difference = 0,
+  'el cierre espera fondo − gastos − nómina − préstamo en efectivo');
 reset role;
 
 -- ════════════════════════════════════════════════════════════════════════════
