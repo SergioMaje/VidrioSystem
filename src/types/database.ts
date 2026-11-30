@@ -755,3 +755,73 @@ export interface FilaCartera {
   /** Plazo congelado en la cuenta de cobro; null sin cuenta vigente. */
   dias_plazo: number | null
 }
+
+// ── Trabajadores ────────────────────────────────────────────────────────────
+
+export interface Empleado {
+  id: string
+  empresa_id: string
+  nombre: string
+  documento: string | null
+  cargo: string | null
+  telefono: string | null
+  salario_quincenal: number | null
+  tarifa_hora_extra: number | null
+  activo: boolean
+  created_at: string
+}
+
+export type TipoMovimientoEmpleado =
+  | 'salario'
+  | 'hora_extra'
+  | 'bono'
+  | 'otro_a_favor'
+  | 'prestamo'
+  | 'adelanto'
+  | 'otro_descuento'
+  | 'saldo_pendiente'
+
+export interface EmpleadoMovimiento {
+  id: string
+  empresa_id: string
+  empleado_id: string
+  /** Primer día de la quincena (YYYY-MM-01 o YYYY-MM-16). */
+  quincena: string
+  tipo: TipoMovimientoEmpleado
+  concepto: string
+  horas: number | null
+  tarifa: number | null
+  monto: number
+  liquidacion_id: string | null
+  origen_liquidacion_id: string | null
+  /** Gasto de caja del préstamo; todas sus cuotas apuntan al mismo. */
+  caja_movimiento_id: string | null
+  cuota: number | null
+  cuotas: number | null
+  usuario_id: string
+  created_at: string
+  anulado_at: string | null
+  anulado_por: string | null
+  motivo_anulacion: string | null
+}
+
+export type FormaPagoLiquidacion = 'efectivo' | 'transferencia' | 'por_fuera'
+
+export interface EmpleadoLiquidacion {
+  id: string
+  empresa_id: string
+  empleado_id: string
+  quincena: string
+  total_a_favor: number
+  total_en_contra: number
+  /** Positivo: se le paga. Negativo: pasó como saldo a la quincena siguiente. */
+  neto: number
+  forma_pago: FormaPagoLiquidacion
+  /** Gasto de nómina en caja (efectivo o transferencia). */
+  caja_movimiento_id: string | null
+  usuario_id: string
+  created_at: string
+  anulado_at: string | null
+  anulado_por: string | null
+  motivo_anulacion: string | null
+}

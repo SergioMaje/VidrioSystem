@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Boxes, FileText, Users, ClipboardList,
-  Truck, BarChart2, DollarSign, Settings, Handshake,
+  Truck, BarChart2, DollarSign, Settings, Handshake, HardHat,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -24,6 +24,7 @@ export const NAV_ITEMS: ItemNavegacion[] = [
   { to: '/clientes', label: 'Clientes', icon: Users },
   { to: '/caja', label: 'Caja', icon: DollarSign },
   { to: '/cartera', label: 'Cartera', icon: Handshake },
+  { to: '/trabajadores', label: 'Trabajadores', icon: HardHat, soloAdmin: true },
   { to: '/reportes', label: 'Reportes', icon: BarChart2 },
   { to: '/configuracion', label: 'Configuración', icon: Settings, soloAdmin: true },
 ]
@@ -35,7 +36,7 @@ export const NAV_ITEMS: ItemNavegacion[] = [
 export function rutaPadre(pathname: string): string | null {
   const editar = pathname.match(/^\/cotizaciones\/([^/]+)\/editar$/)
   if (editar) return `/cotizaciones/${editar[1]}`
-  const detalle = pathname.match(/^\/(cotizaciones|ordenes|proveedores|clientes)\/[^/]+$/)
+  const detalle = pathname.match(/^\/(cotizaciones|ordenes|proveedores|clientes|trabajadores)\/[^/]+$/)
   if (detalle) return `/${detalle[1]}`
   return null
 }
