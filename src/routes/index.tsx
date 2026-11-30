@@ -21,6 +21,17 @@ import { ReportesPage } from '@/pages/reportes/ReportesPage'
 import { CajaPage } from '@/pages/caja/CajaPage'
 import { CarteraPage } from '@/pages/cartera/CarteraPage'
 import { ConfiguracionPage } from '@/pages/configuracion/ConfiguracionPage'
+import { TrabajadoresPage } from '@/pages/trabajadores/TrabajadoresPage'
+import { TrabajadorDetallePage } from '@/pages/trabajadores/TrabajadorDetallePage'
+
+/** Secciones del admin: el resto ve un aviso (la base igual no le devuelve nada). */
+function SoloAdmin({ children }: { children: React.ReactNode }) {
+  const { user, usuario, loading } = useAuth()
+  // `loading` baja antes de que llegue el perfil: con sesión y sin perfil aún, esperar.
+  if (loading || (user && !usuario)) return <PageLoader />
+  if (usuario?.rol !== 'admin') return <Navigate to="/dashboard" replace />
+  return <>{children}</>
+}
 
 function RootRedirect() {
   const { user, loading } = useAuth()
@@ -53,6 +64,8 @@ export function AppRoutes() {
           <Route path="/ventas" element={<Navigate to="/caja" replace />} />
           <Route path="/caja" element={<CajaPage />} />
           <Route path="/cartera" element={<CarteraPage />} />
+          <Route path="/trabajadores" element={<SoloAdmin><TrabajadoresPage /></SoloAdmin>} />
+          <Route path="/trabajadores/:id" element={<SoloAdmin><TrabajadorDetallePage /></SoloAdmin>} />
           <Route path="/reportes" element={<ReportesPage />} />
           <Route path="/configuracion" element={<ConfiguracionPage />} />
         </Route>

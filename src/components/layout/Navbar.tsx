@@ -12,6 +12,7 @@ const routeTitles: Record<string, string> = {
   '/cotizaciones': 'Cotizaciones',
   '/clientes': 'Clientes',
   '/ordenes': 'Órdenes de Trabajo',
+  '/trabajadores': 'Trabajadores',
   '/reportes': 'Reportes',
 }
 

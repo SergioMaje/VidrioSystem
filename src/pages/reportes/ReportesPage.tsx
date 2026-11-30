@@ -23,6 +23,8 @@ import { BotonImprimirCierre } from '@/pages/caja/cierre/BotonImprimirCierre'
 import { BadgeAnulada } from '@/pages/caja/AnularVentaDialog'
 import { Monto } from '@/pages/caja/cierre/Monto'
 import { FinancierasTab } from './FinancierasTab'
+import { ResultadoTab } from './ResultadoTab'
+import { useAuth } from '@/hooks/useAuth'
 import { METODO_PAGO_LABEL, TIPO_PAGO_LABEL, destinoDePago, esPagoFinanciera, esVentaAnulada, origenDeVenta } from '@/lib/pagos'
 import type { Venta } from '@/types/database'
 
@@ -81,7 +83,7 @@ type ResumenDia = {
   credito: number
 }
 
-const TABS = ['inventario', 'ventas', 'ingresos', 'financieras', 'caja'] as const
+const TABS = ['inventario', 'ventas', 'ingresos', 'resultado', 'financieras', 'caja'] as const
 
 function exportarCSV(filas: string[][], nombreArchivo: string) {
   const contenido = filas.map((fila) => fila.map((celda) => `"${String(celda).replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -109,7 +111,11 @@ export function ReportesPage() {
   // La pestaña va en la URL para que el dashboard pueda enlazar directo a Financieras.
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const tab = (TABS as readonly string[]).includes(tabParam ?? '') ? (tabParam as string) : 'inventario'
+  const { usuario } = useAuth()
+  // Resultado muestra nómina y lo que quedó: es del admin.
+  const esAdmin = usuario?.rol === 'admin'
+  const tabValida = (TABS as readonly string[]).includes(tabParam ?? '') && (tabParam !== 'resultado' || esAdmin)
+  const tab = tabValida ? (tabParam as string) : 'inventario'
   const cambiarTab = (valor: string) => setSearchParams({ tab: valor }, { replace: true })
 
   const { data: historialCaja, isLoading: loadingCaja } = useHistorialCaja({ desde, hasta })
@@ -342,6 +348,7 @@ export function ReportesPage() {
           <TabsTrigger value="inventario">Inventario valorizado</TabsTrigger>
           <TabsTrigger value="ventas">Ventas por período</TabsTrigger>
           <TabsTrigger value="ingresos">Ingresos</TabsTrigger>
+          {esAdmin && <TabsTrigger value="resultado">Resultado</TabsTrigger>}
           <TabsTrigger value="financieras">Financieras</TabsTrigger>
           <TabsTrigger value="caja">Caja</TabsTrigger>
         </TabsList>
@@ -832,6 +839,36 @@ export function ReportesPage() {
           </Card>
           <FinancierasTab desde={desde} hasta={hasta} />
         </TabsContent>
+
+        {/* ── Tab Resultado ─────────────────────────────────────── */}
+        {esAdmin && (
+          <TabsContent value="resultado" className="mt-4 space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Filtrar por período</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Desde</Label>
+                    <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Hasta</Label>
+                    <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <ResultadoTab
+              desde={desde}
+              hasta={hasta}
+              ingresos={{ efectivo: totalesMetodo.efectivo, bancario: totalBancario, total: totalIngresos }}
+              cargandoIngresos={loadingIngresos}
+              onExportar={exportarCSV}
+            />
+          </TabsContent>
+        )}
 
         {/* ── Tab Caja ──────────────────────────────────────────── */}
         <TabsContent value="caja" className="mt-4 space-y-4">
