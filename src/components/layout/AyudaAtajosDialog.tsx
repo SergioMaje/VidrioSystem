@@ -24,6 +24,12 @@ const GRUPOS: { titulo: string; atajos: Atajo[] }[] = [
     ],
   },
   {
+    titulo: 'Formularios de cotización y cliente',
+    atajos: [
+      { teclas: [['←'], ['→']], accion: 'Casilla anterior / siguiente (desde el borde del texto)' },
+    ],
+  },
+  {
     titulo: 'Diálogos',
     atajos: [
       { teclas: [['Enter']], accion: 'Confirmar' },
@@ -39,7 +45,7 @@ export function AyudaAtajosDialog({ open, onOpenChange }: { open: boolean; onOpe
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Atajos de teclado</DialogTitle>
-          <DialogDescription>Funcionan cuando no estás escribiendo en un campo.</DialogDescription>
+          <DialogDescription>Funcionan cuando no estás escribiendo en un campo, salvo {ATAJO_ALT}+↑/↓ y el paso entre casillas de los formularios.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {GRUPOS.map(({ titulo, atajos }) => (
