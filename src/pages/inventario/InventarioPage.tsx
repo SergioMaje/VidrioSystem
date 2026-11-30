@@ -18,8 +18,32 @@ import { formatCantidad, formatCOP } from '@/lib/utils'
 import { medidasFisicas } from '@/lib/materiales'
 import type { ItemInventario } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePestanaUrl } from '@/hooks/usePestanaUrl'
+import { ProveedoresPage } from '@/pages/proveedores/ProveedoresPage'
 
+const PESTANAS = ['items', 'proveedores'] as const
+
+/** Inventario y sus proveedores: el proveedor surte (e importa) los ítems. */
 export function InventarioPage() {
+  const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
+  return (
+    <Tabs value={pestana} onValueChange={cambiarPestana}>
+      <TabsList data-pestanas-flechas>
+        <TabsTrigger value="items">Ítems</TabsTrigger>
+        <TabsTrigger value="proveedores">Proveedores</TabsTrigger>
+      </TabsList>
+      <TabsContent value="items" className="mt-4">
+        <InventarioLista />
+      </TabsContent>
+      <TabsContent value="proveedores" className="mt-4">
+        <ProveedoresPage />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+function InventarioLista() {
   // El dashboard entra aquí con ?stock=bajo (y a veces ?q=<nombre>) al pulsar
   // sus tarjetas; los filtros arrancan en lo que traiga la URL.
   const [searchParams] = useSearchParams()
