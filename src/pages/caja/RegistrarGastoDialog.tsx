@@ -104,6 +104,12 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
               value={concepto}
               onChange={(e) => setConcepto(e.target.value)}
             />
+            {(categoria === 'prestamo' || categoria === 'nomina') && (
+              // Hecho aquí, el gasto no queda en la cuenta del trabajador.
+              <p className="text-xs text-muted-foreground">
+                Si es un trabajador registrado, hazlo desde Trabajadores: así queda en su cuenta y se descuenta en la quincena.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
