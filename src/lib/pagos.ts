@@ -94,11 +94,13 @@ export const CATEGORIA_GASTO_LABEL: Record<CategoriaGasto, string> = {
 
 /**
  * Las categorías que se pueden elegir al registrar un gasto a mano. El reverso
- * de anulación solo lo genera `anular_venta` (y `registrar_gasto_caja` lo
- * rechaza).
+ * de anulación solo lo genera `anular_venta`; la nómina y el préstamo, la
+ * libreta de Trabajadores. `registrar_gasto_caja` rechaza las tres.
  */
+const CATEGORIAS_GASTO_AUTOMATICAS: CategoriaGasto[] = ['reverso_anulacion', 'nomina', 'prestamo']
+
 export const CATEGORIAS_GASTO_MANUAL = (Object.keys(CATEGORIA_GASTO_LABEL) as CategoriaGasto[]).filter(
-  (c) => c !== 'reverso_anulacion'
+  (c) => !CATEGORIAS_GASTO_AUTOMATICAS.includes(c)
 )
 
 export const esReversoAnulacion = (m: { categoria: CategoriaGasto }) => m.categoria === 'reverso_anulacion'
