@@ -117,7 +117,7 @@ export function ItemLibreForm({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-campos-flechas>
       {edicion && (
         <div className="flex items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm text-primary">
           <span className="flex items-center gap-1.5 font-medium">

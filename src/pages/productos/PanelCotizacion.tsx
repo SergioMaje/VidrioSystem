@@ -106,7 +106,7 @@ export function PanelCotizacion({
   const etiquetaVisible = etiquetaOpcion
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-4 h-full" data-campos-flechas>
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">

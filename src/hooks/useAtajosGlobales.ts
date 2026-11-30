@@ -4,13 +4,14 @@ import { NAV_ITEMS, rutaPadre } from '@/components/layout/navegacion'
 import { useNavegarSeguro } from '@/providers/cambiosSinGuardar'
 import {
   botonVolver, buscadorDePagina, cambiarPestana, esEditable, esFila,
-  hayCapaAbierta, manejaSusFlechas, moverFila,
+  hayCapaAbierta, manejaSusFlechas, moverCampo, moverFila,
 } from '@/lib/navegacionTeclado'
 
 /**
  * Atajos de toda la app (fuera de los diálogos):
  * - ↑/↓, Inicio/Fin: recorren las filas del listado; Enter abre la fila;
- * - ←/→: pestaña anterior/siguiente (si la página las marca);
+ * - ←/→: pestaña anterior/siguiente (si la página las marca); dentro de un
+ *   bloque `data-campos-flechas`, casilla anterior/siguiente (también en diálogos);
  * - Alt+↑/↓: sección anterior/siguiente del menú lateral;
  * - /: enfoca el buscador; ?: abre la ayuda de atajos;
  * - Escape: quita el foco de un campo o fila y, si no hay ninguno, vuelve
@@ -70,6 +71,20 @@ export function useAtajosGlobales(esAdmin: boolean) {
           e.preventDefault()
           contexto.current.navegarSeguro(padre)
         }
+        return
+      }
+
+      // ←/→ entre casillas de un formulario marcado. Va antes del chequeo de
+      // capas para que también sirva en diálogos (el de cliente): el foco
+      // atrapado por el diálogo hace que solo se encuentre su propio bloque.
+      // Con la tecla sostenida no salta: la casilla nueva queda seleccionada y
+      // el autorrepetir recorrería todo el bloque de un tirón.
+      if (
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !e.shiftKey && !e.repeat && !manejaSusFlechas(objetivo) &&
+        moverCampo(e.key === 'ArrowRight' ? 1 : -1, objetivo)
+      ) {
+        e.preventDefault()
         return
       }
 
