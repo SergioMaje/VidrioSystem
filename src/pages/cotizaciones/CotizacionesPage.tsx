@@ -15,6 +15,9 @@ import { estaLiquidada } from '@/lib/pagos'
 import { formatCOP, formatFecha } from '@/lib/utils'
 import { consecutivoBuscado, ESTADOS_COTIZACION_CONFIG } from '@/lib/cotizaciones'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { usePestanaUrl } from '@/hooks/usePestanaUrl'
+import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
 
@@ -25,7 +28,28 @@ const FILTROS_COMPUESTOS: Record<string, string> = {
   por_cobrar: 'Por cobrar',
 }
 
+const PESTANAS = ['cotizaciones', 'ordenes'] as const
+
+/** Cotizaciones y las órdenes de trabajo que nacen al aprobarlas. */
 export function CotizacionesPage() {
+  const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
+  return (
+    <Tabs value={pestana} onValueChange={cambiarPestana}>
+      <TabsList data-pestanas-flechas>
+        <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
+        <TabsTrigger value="ordenes">Órdenes de trabajo</TabsTrigger>
+      </TabsList>
+      <TabsContent value="cotizaciones" className="mt-4">
+        <CotizacionesLista />
+      </TabsContent>
+      <TabsContent value="ordenes" className="mt-4">
+        <OrdenesPage />
+      </TabsContent>
+    </Tabs>
+  )
+}
+
+function CotizacionesLista() {
   const navigate = useNavigate()
   // El dashboard entra con ?estado=pendientes o ?estado=por_cobrar.
   const [searchParams] = useSearchParams()

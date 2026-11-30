@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { NAV_ITEMS, rutaPadre } from '@/components/layout/navegacion'
+import { NAV_ITEMS, enSeccion, rutaPadre } from '@/components/layout/navegacion'
 import { useNavegarSeguro } from '@/providers/cambiosSinGuardar'
 import {
   botonVolver, buscadorDePagina, cambiarPestana, esEditable, esFila,
@@ -34,7 +34,7 @@ export function useAtajosGlobales(esAdmin: boolean) {
     const irASeccionVecina = (delta: 1 | -1) => {
       const { pathname, esAdmin, navegarSeguro } = contexto.current
       const secciones = NAV_ITEMS.filter((i) => !i.soloAdmin || esAdmin)
-      const actual = secciones.findIndex((i) => pathname.startsWith(i.to))
+      const actual = secciones.findIndex((i) => enSeccion(pathname, i))
       // Fuera de una sección conocida, ↓ va a la primera y ↑ a la última.
       const destino = actual === -1 ? (delta === 1 ? 0 : secciones.length - 1) : actual + delta
       const item = secciones[destino]
