@@ -1,5 +1,5 @@
 import type { CategoriaGasto, CondicionPago, EstadoCartera, MetodoPago, TipoPago } from '@/types/database'
-import { formatCOP } from './utils'
+import { formatCOP, nombreCompleto } from './utils'
 
 /** El cliente debe entregar al menos este porcentaje del total como anticipo. */
 export const ANTICIPO_MIN_PCT = 0.5
@@ -148,7 +148,7 @@ export function origenDeVenta(venta: VentaConOrigen): { numero: string; cliente:
   const cliente = origen?.cliente
   return {
     numero: origen?.numero ?? '—',
-    cliente: cliente ? `${cliente.nombre} ${cliente.apellido}` : '—',
+    cliente: cliente ? nombreCompleto(cliente) : '—',
   }
 }
 

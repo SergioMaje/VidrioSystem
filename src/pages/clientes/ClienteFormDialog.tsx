@@ -17,7 +17,7 @@ import type { Cliente } from '@/types/database'
 
 const schema = z.object({
   nombre: z.string().min(1, 'Requerido'),
-  apellido: z.string().min(1, 'Requerido'),
+  apellido: z.string().optional(),
   empresa: z.string().optional(),
   tipo: z.enum(['natural', 'juridico']),
   documento: z.string().optional(),
@@ -85,6 +85,7 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
       const payload = {
         ...datos,
         ...credito,
+        apellido: (data.apellido ?? '').trim(),
         empresa: data.empresa || null,
         documento: data.documento || null,
         telefono: data.telefono || null,
@@ -123,7 +124,7 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
               {errors.nombre && <p className="text-xs text-destructive">{errors.nombre.message}</p>}
             </div>
             <div className="space-y-1">
-              <Label>Apellido</Label>
+              <Label>Apellido (opcional)</Label>
               <Input {...register('apellido')} />
               {errors.apellido && <p className="text-xs text-destructive">{errors.apellido.message}</p>}
             </div>

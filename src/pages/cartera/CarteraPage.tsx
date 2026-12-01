@@ -12,11 +12,11 @@ import type { OrigenNavegacion } from '@/components/shared/EnlaceDocumento'
 import { useCartera } from '@/hooks/useCartera'
 import { ESTADO_CARTERA_CONFIG, textoVenceTrasEntrega, tramoMora } from '@/lib/pagos'
 import { ESTADOS_ORDEN_CONFIG } from '@/lib/estadosOrden'
-import { cn, formatCOP, formatFecha } from '@/lib/utils'
+import { cn, formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import type { EstadoCartera, FilaCartera } from '@/types/database'
 
-const nombreCliente = (f: FilaCartera) => f.cliente_empresa ?? `${f.cliente_nombre} ${f.cliente_apellido}`
+const nombreCliente = (f: FilaCartera) => f.cliente_empresa ?? nombreCompleto({ nombre: f.cliente_nombre, apellido: f.cliente_apellido })
 
 /** Lo que importa para cobrar va primero: lo vencido, luego lo que vence pronto. */
 const ORDEN_ESTADO: Record<EstadoCartera, number> = { vencida: 0, pendiente: 1, parcial: 2, sin_emitir: 3, pagada: 4 }

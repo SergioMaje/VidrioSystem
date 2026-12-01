@@ -4,7 +4,7 @@ import { etiquetaDocumento, tablaItemsCss, tablaItemsHtml, totalesFilasHtml, typ
 import { numeroALetras } from '@/lib/numeroALetras'
 import { ANCHO_CARTA_PX, descargarBlob, htmlAPng } from '@/lib/htmlAImagen'
 import { supabase } from '@/lib/supabase'
-import { formatCOP, formatFecha, formatFechaHora, hoyBogota } from '@/lib/utils'
+import { formatCOP, formatFecha, formatFechaHora, hoyBogota, nombreCompleto } from '@/lib/utils'
 import type { Cliente, Cotizacion, CotizacionItem, CuentaCobro, CotizacionSaldo } from '@/types/database'
 
 /**
@@ -91,7 +91,7 @@ ${tablaItemsCss}
 
 /** A una empresa se le nombra por su razón social; a una persona, por su nombre. */
 const nombreCliente = (cli: Cliente | null) =>
-  !cli ? '—' : cli.empresa ?? `${cli.nombre} ${cli.apellido}`.trim()
+  !cli ? '—' : cli.empresa ?? nombreCompleto(cli)
 
 export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion) {
   const { cuenta, cotizacion, orden, saldo } = datos

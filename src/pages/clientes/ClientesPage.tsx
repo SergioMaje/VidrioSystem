@@ -11,6 +11,7 @@ import { ClienteFormDialog } from './ClienteFormDialog'
 import { useClientes } from '@/hooks/useClientes'
 import type { Cliente } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
+import { nombreCompleto } from '@/lib/utils'
 
 export function ClientesPage() {
   const navigate = useNavigate()
@@ -82,7 +83,7 @@ export function ClientesPage() {
                         <div className="flex items-center gap-2">
                           {cliente.tipo === 'juridico' ? <Building2 className="h-4 w-4 text-muted-foreground" /> : <User className="h-4 w-4 text-muted-foreground" />}
                           <div>
-                            <p className="font-medium">{cliente.nombre} {cliente.apellido}</p>
+                            <p className="font-medium">{nombreCompleto(cliente)}</p>
                             {cliente.empresa && <p className="text-xs text-muted-foreground">{cliente.empresa}</p>}
                           </div>
                         </div>

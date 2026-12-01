@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { supabase } from '@/lib/supabase'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
-import { formatCOP, formatFecha } from '@/lib/utils'
+import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
 import { ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/estadosOrden'
 import type { CondicionPago, OrdenTrabajo } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
@@ -41,7 +41,7 @@ export function OrdenesPage() {
   const filtradas = ordenes?.filter((o) => {
     const cliente = o.cliente as { nombre: string; apellido: string } | undefined
     const q = busqueda.toLowerCase()
-    const coincide = o.numero.toLowerCase().includes(q) || (cliente ? `${cliente.nombre} ${cliente.apellido}`.toLowerCase().includes(q) : false)
+    const coincide = o.numero.toLowerCase().includes(q) || (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false)
     const coincideEstado = estadoFiltro === 'todos' || o.estado === estadoFiltro
     return coincide && coincideEstado
   }) ?? []
@@ -108,7 +108,7 @@ export function OrdenesPage() {
                         onClick={() => navigate(`/ordenes/${orden.id}`)}
                       >
                         <td className="px-4 py-3 font-mono text-xs font-medium">{orden.numero}</td>
-                        <td className="px-4 py-3">{cliente ? `${cliente.nombre} ${cliente.apellido}` : '—'}</td>
+                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
                         <td className="px-4 py-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
                         <td className="px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
                         <td className="px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>

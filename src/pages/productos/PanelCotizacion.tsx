@@ -10,7 +10,7 @@ import { InputDinero } from '@/components/shared/InputDinero'
 import { ClienteFormDialog } from '@/pages/clientes/ClienteFormDialog'
 import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
-import { formatCantidad, formatCOP, cn } from '@/lib/utils'
+import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
 import { calcularTotales } from '@/lib/cotizaciones'
 import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/produccion'
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
@@ -134,7 +134,7 @@ export function PanelCotizacion({
                   <SelectContent>
                     {clientes?.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.nombre} {c.apellido}{c.empresa ? ` — ${c.empresa}` : ''}
+                        {nombreCompleto(c)}{c.empresa ? ` — ${c.empresa}` : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>

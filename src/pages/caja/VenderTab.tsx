@@ -19,7 +19,7 @@ import { useFinancieras } from '@/hooks/useFinancieras'
 import { CamposFinanciera } from '@/components/shared/CamposFinanciera'
 import { InputDinero } from '@/components/shared/InputDinero'
 import { METODO_PAGO_LABEL } from '@/lib/pagos'
-import { formatCantidad, formatCOP, mensajeError } from '@/lib/utils'
+import { formatCantidad, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { ItemInventario, MetodoPago } from '@/types/database'
 
 /** Sin cliente = venta a público general, así que el select necesita un valor vacío propio. */
@@ -296,7 +296,7 @@ export function VenderTab() {
                 <SelectItem value={SIN_CLIENTE}>Público general</SelectItem>
                 {(clientes ?? []).map((cliente) => (
                   <SelectItem key={cliente.id} value={cliente.id}>
-                    {cliente.nombre} {cliente.apellido}
+                    {nombreCompleto(cliente)}
                   </SelectItem>
                 ))}
               </SelectContent>

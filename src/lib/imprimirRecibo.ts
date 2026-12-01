@@ -4,7 +4,7 @@ import { textoOpcion } from '@/lib/cotizaciones'
 import { etiquetaDocumento, tablaItemsCss, tablaItemsHtml, totalesFilasHtml } from '@/lib/imprimirCotizacion'
 import { numeroALetras } from '@/lib/numeroALetras'
 import { textoAgradecimiento } from '@/lib/recibos'
-import { formatCantidad, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
+import { formatCantidad, formatCOP, formatFecha, formatFechaHora, nombreCompleto } from '@/lib/utils'
 import { obtenerDatosRecibo, type DatosRecibo } from '@/hooks/useRecibos'
 import { ANCHO_CARTA_PX, descargarBlob, htmlAPng } from '@/lib/htmlAImagen'
 import type { Cliente, ConfiguracionEmpresa } from '@/types/database'
@@ -78,12 +78,12 @@ ${cuerpo}
 }
 
 const nombrePersona = (p: { nombre: string; apellido: string } | null | undefined) =>
-  p ? `${p.nombre} ${p.apellido}`.trim() : ''
+  p ? nombreCompleto(p) : ''
 
 /** A una empresa se le nombra por su razón social; a una persona, por su nombre. */
 function recibimosDe(cli: Cliente | null | undefined) {
   if (!cli) return 'Cliente de mostrador'
-  const nombre = cli.empresa ?? `${cli.nombre} ${cli.apellido}`
+  const nombre = cli.empresa ?? nombreCompleto(cli)
   const doc = cli.documento ? ` · ${etiquetaDocumento(cli.tipo)} ${cli.documento}` : ''
   return `${escapar(nombre)}<span class="dim">${escapar(doc)}</span>`
 }

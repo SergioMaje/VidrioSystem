@@ -142,3 +142,8 @@ export function diasHasta(fecha: string): number {
   const msPorDia = 1000 * 60 * 60 * 24
   return Math.round((objetivo.getTime() - hoy.getTime()) / msPorDia)
 }
+
+/** Nombre y apellido sin espacio colgante: el apellido es opcional. */
+export function nombreCompleto(p: { nombre: string; apellido?: string | null }): string {
+  return [p.nombre, p.apellido].filter(Boolean).join(' ')
+}

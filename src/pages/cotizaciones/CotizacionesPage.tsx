@@ -12,7 +12,7 @@ import { useCotizaciones } from '@/hooks/useCotizaciones'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { estaLiquidada } from '@/lib/pagos'
-import { formatCOP, formatFecha } from '@/lib/utils'
+import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
 import { consecutivoBuscado, ESTADOS_COTIZACION_CONFIG } from '@/lib/cotizaciones'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -76,7 +76,7 @@ function CotizacionesLista() {
       (buscado != null && c.consecutivo === buscado) ||
       c.numero.toLowerCase().includes(q) ||
       (c.opcion_nombre?.toLowerCase().includes(q) ?? false) ||
-      (cliente ? `${cliente.nombre} ${cliente.apellido}`.toLowerCase().includes(q) : false)
+      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false)
     const saldo = saldos?.get(c.id)
     const coincideEstado =
       estadoFiltro === 'todos' ? true
@@ -166,7 +166,7 @@ function CotizacionesLista() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">{cliente ? `${cliente.nombre} ${cliente.apellido}` : '—'}</td>
+                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
                         <td className="px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
                         <td className="px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : '—'}</td>
                         <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(cot.total)}</td>

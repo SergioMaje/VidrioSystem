@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { supabase } from '@/lib/supabase'
-import { fechaISOLocal, finDeDia, formatCantidad, formatCOP, formatDuracion, formatFecha, formatFechaHora } from '@/lib/utils'
+import { fechaISOLocal, finDeDia, formatCantidad, formatCOP, formatDuracion, formatFecha, formatFechaHora, nombreCompleto } from '@/lib/utils'
 import { useHistorialCaja, useResumenSesiones } from '@/hooks/useCajaSesiones'
 import type { ResumenSesion, SesionCajaHistorial } from '@/hooks/useCajaSesiones'
 import { useVentasPeriodo } from '@/hooks/useVentasCaja'
@@ -164,7 +164,7 @@ export function ReportesPage() {
           created_at: c.created_at,
           estado: c.estado,
           total: c.total ?? 0,
-          cliente: cliente ? `${cliente.nombre} ${cliente.apellido}` : '—',
+          cliente: cliente ? nombreCompleto(cliente) : '—',
           items_count: items?.length ?? 0,
         } as CotizacionReporte
       })
@@ -297,7 +297,7 @@ export function ReportesPage() {
         TIPO_PAGO_LABEL[v.tipo],
         METODO_PAGO_LABEL[v.metodo_pago],
         destinoDePago(v),
-        v.usuario ? `${v.usuario.nombre} ${v.usuario.apellido}` : '—',
+        v.usuario ? nombreCompleto(v.usuario) : '—',
         String(v.monto),
         v.comision_estimada != null ? String(v.comision_estimada) : '',
       ]
@@ -308,7 +308,7 @@ export function ReportesPage() {
   const [exportandoCierres, setExportandoCierres] = useState(false)
   const exportarCierres = async () => {
     if (!historialCaja?.length) return
-    const persona = (u: { nombre: string; apellido: string } | null) => (u ? `${u.nombre} ${u.apellido}` : '')
+    const persona = (u: { nombre: string; apellido: string } | null) => (u ? nombreCompleto(u) : '')
     const filas = historialCaja.map((sesion) => {
       const resumen = resumenSesiones?.get(sesion.id)
       return {
@@ -739,7 +739,7 @@ export function ReportesPage() {
                             <td className="px-4 py-3">{v.motivo_anulacion}</td>
                             <td className="px-4 py-3 text-muted-foreground">
                               {v.anulado_por_usuario
-                                ? `${v.anulado_por_usuario.nombre} ${v.anulado_por_usuario.apellido}`
+                                ? nombreCompleto(v.anulado_por_usuario)
                                 : '—'}
                               {v.anulado_at && <p className="text-xs">{formatFechaHora(v.anulado_at)}</p>}
                             </td>
@@ -793,7 +793,7 @@ export function ReportesPage() {
                             )}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground">
-                            {v.usuario ? `${v.usuario.nombre} ${v.usuario.apellido}` : '—'}
+                            {v.usuario ? nombreCompleto(v.usuario) : '—'}
                           </td>
                           <td className="px-4 py-3 text-right font-semibold">{formatCOP(v.monto)}</td>
                         </tr>
@@ -941,7 +941,7 @@ export function ReportesPage() {
                           <td className="px-4 py-3 text-right font-mono text-muted-foreground">
                             {sesion.closed_at ? formatDuracion(sesion.opened_at, sesion.closed_at) : '—'}
                           </td>
-                          <td className="px-4 py-3">{sesion.cerrada_por ? `${sesion.cerrada_por.nombre} ${sesion.cerrada_por.apellido}` : '—'}</td>
+                          <td className="px-4 py-3">{sesion.cerrada_por ? nombreCompleto(sesion.cerrada_por) : '—'}</td>
                           <td className="px-4 py-3 text-right font-semibold">
                             {resumen ? formatCOP(dineroRecibido(resumen)) : '—'}
                             {resumen && resumen.vigente_financiera > 0 && (
