@@ -11,7 +11,7 @@ import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { useVentasPorDesembolsar } from '@/hooks/useFinancieras'
 import { supabase } from '@/lib/supabase'
-import { getSaludo, formatFecha, formatCantidad, formatCOP, diasHasta } from '@/lib/utils'
+import { getSaludo, formatFecha, formatCantidad, formatCOP, diasHasta, nombreCompleto } from '@/lib/utils'
 import { ESTADOS_ORDEN_CONFIG, ESTADOS_ACTIVOS } from '@/lib/estadosOrden'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import type { OrdenTrabajo } from '@/types/database'
@@ -165,7 +165,7 @@ export function DashboardPage() {
           existing.cotizaciones++
         } else {
           map.set(cot.cliente_id, {
-            nombre: `${cliente.nombre} ${cliente.apellido}`,
+            nombre: nombreCompleto(cliente),
             total: cot.total ?? 0,
             cotizaciones: 1,
           })
@@ -482,7 +482,7 @@ export function DashboardPage() {
                     <div>
                       <p className="text-sm font-medium">{orden.numero}</p>
                       <p className="text-xs text-muted-foreground">
-                        {cliente ? `${cliente.nombre} ${cliente.apellido}` : '—'}
+                        {cliente ? nombreCompleto(cliente) : '—'}
                         {orden.fecha_entrega_estimada && ` · Entrega: ${formatFecha(orden.fecha_entrega_estimada)}`}
                       </p>
                     </div>

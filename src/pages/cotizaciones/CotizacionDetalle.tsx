@@ -30,7 +30,7 @@ import { codigoOpcion, ESTADOS_COTIZACION_CONFIG, estiloCategoria, numeroBaseEnv
 import { abrirYImprimir, descargarImagen, etiquetaDocumento, htmlCotizacion, htmlEnvio } from '@/lib/imprimirCotizacion'
 import { AccionesRecibo } from '@/components/shared/AccionesRecibo'
 import type { OrigenNavegacion } from '@/components/shared/EnlaceDocumento'
-import { formatCantidad, formatCOP, formatFecha, formatFechaHora, mensajeError } from '@/lib/utils'
+import { formatCantidad, formatCOP, formatFecha, formatFechaHora, mensajeError, nombreCompleto } from '@/lib/utils'
 import { detalleMedidasPorLado, medidasDeItem } from '@/lib/produccion'
 import { ESTADOS_ORDEN_CONFIG } from '@/lib/estadosOrden'
 import type { Cliente, Cotizacion, Venta } from '@/types/database'
@@ -439,7 +439,7 @@ export function CotizacionDetalle() {
                 title="Ver historial del cliente"
                 className="font-medium text-primary underline-offset-2 hover:underline"
               >
-                {cliente.nombre} {cliente.apellido}
+                {nombreCompleto(cliente)}
               </Link>
             ) : (
               <p className="font-medium">—</p>
@@ -614,7 +614,7 @@ export function CotizacionDetalle() {
                       </td>
                       <td className="py-2">{METODO_PAGO_LABEL[pago.metodo_pago]}</td>
                       <td className="py-2 text-muted-foreground">
-                        {pago.usuario ? `${pago.usuario.nombre} ${pago.usuario.apellido}` : '—'}
+                        {pago.usuario ? nombreCompleto(pago.usuario) : '—'}
                       </td>
                       <td className={`py-2 text-right font-mono ${anulada ? 'line-through' : ''}`}>
                         {formatCOP(pago.monto)}

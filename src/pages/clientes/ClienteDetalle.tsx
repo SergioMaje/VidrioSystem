@@ -24,7 +24,7 @@ import { ESTADOS_COTIZACION_CONFIG, textoOpcion } from '@/lib/cotizaciones'
 import { ESTADOS_ORDEN_CONFIG, ESTADOS_ACTIVOS } from '@/lib/estadosOrden'
 import { etiquetaDocumento } from '@/lib/imprimirCotizacion'
 import { ESTADO_CARTERA_CONFIG, estaLiquidada, textoCondicionCredito, textoVenceTrasEntrega } from '@/lib/pagos'
-import { formatCOP, formatFecha } from '@/lib/utils'
+import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
 import type { Cotizacion, CotizacionSaldo, VentaMostrador } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 
@@ -89,7 +89,7 @@ export function ClienteDetalle() {
                 ? <Building2 className="h-5 w-5 text-muted-foreground" />
                 : <User className="h-5 w-5 text-muted-foreground" />}
               <div>
-                <h2 className="text-xl font-bold">{cliente.nombre} {cliente.apellido}</h2>
+                <h2 className="text-xl font-bold">{nombreCompleto(cliente)}</h2>
                 {cliente.empresa && <p className="text-sm text-muted-foreground">{cliente.empresa}</p>}
               </div>
               <Badge variant="secondary" className="capitalize">{cliente.tipo}</Badge>

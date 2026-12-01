@@ -469,6 +469,18 @@ export function CotizacionFormPage() {
       seleccionarOpcion(vacia)
       return
     }
+    // Ítems en $0 sí, opciones en $0 no: el anticipo mínimo sería $0.
+    const enCero = opciones.findIndex((o) => calcularTotales(o.items, o.descuentoPct, o.ivaPct).total <= 0)
+    if (enCero !== -1) {
+      toast({
+        title: opciones.length > 1
+          ? `La opción ${codigoDe(enCero)} suma $0: ponle precio a algún ítem`
+          : 'La cotización suma $0: ponle precio a algún ítem',
+        variant: 'destructive',
+      })
+      seleccionarOpcion(enCero)
+      return
+    }
     if (!fechaVencimiento) {
       toast({ title: 'Indica la fecha de vencimiento de la cotización', variant: 'destructive' })
       return

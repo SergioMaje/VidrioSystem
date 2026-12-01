@@ -10,7 +10,7 @@ import { InputDinero } from '@/components/shared/InputDinero'
 import { ClienteFormDialog } from '@/pages/clientes/ClienteFormDialog'
 import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
-import { formatCantidad, formatCOP, cn } from '@/lib/utils'
+import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
 import { calcularTotales } from '@/lib/cotizaciones'
 import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/produccion'
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
@@ -101,7 +101,10 @@ export function PanelCotizacion({
 
   const { subtotal, total } = calcularTotales(items, descuentoPct, ivaPct)
 
-  const puedeGuardar = !!clienteId && items.length > 0 && !!fechaVencimiento
+  // Puede haber ítems en $0 (algo incluido), pero no una cotización en $0: el
+  // anticipo mínimo sería $0 y se podría producir sin cobrar.
+  const enCero = items.length > 0 && total <= 0
+  const puedeGuardar = !!clienteId && items.length > 0 && !enCero && !!fechaVencimiento
   const variasOpciones = cantidadOpciones > 1
   const etiquetaVisible = etiquetaOpcion
 
@@ -134,7 +137,7 @@ export function PanelCotizacion({
                   <SelectContent>
                     {clientes?.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.nombre} {c.apellido}{c.empresa ? ` — ${c.empresa}` : ''}
+                        {nombreCompleto(c)}{c.empresa ? ` — ${c.empresa}` : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -322,12 +325,9 @@ export function PanelCotizacion({
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs">Cantidad</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        value={item.cantidad}
-                        onChange={(e) => onUpdateItem(idx, 'cantidad', parseFloat(e.target.value) || 1)}
-                        className="h-7 text-sm"
+                      <InputCantidad
+                        cantidad={item.cantidad}
+                        onChange={(n) => onUpdateItem(idx, 'cantidad', n)}
                       />
                     </div>
                     <div className="space-y-1">
@@ -395,6 +395,11 @@ export function PanelCotizacion({
             <span>Total{etiquetaVisible && etiquetaVisible !== 'nueva' ? ` opción ${etiquetaVisible}` : ''}</span>
             <span className="font-mono text-primary">{formatCOP(total)}</span>
           </div>
+          {enCero && (
+            <p className="text-xs text-destructive">
+              La cotización no puede quedar en $0: ponle precio a algún ítem.
+            </p>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-xs">Notas</Label>
@@ -448,5 +453,34 @@ export function PanelCotizacion({
         onCreado={(cliente) => onClienteChange(cliente.id)}
       />
     </div>
+  )
+}
+
+/**
+ * Cantidad de un ítem. Se puede dejar vacía: un ítem sin cantidad es un
+ * producto individual (1). El campo queda vacío mientras se escribe en vez de
+ * saltar a 1 al borrar.
+ */
+function InputCantidad({ cantidad, onChange }: { cantidad: number; onChange: (n: number) => void }) {
+  const [texto, setTexto] = useState(String(cantidad))
+  // Si la cantidad cambia desde afuera (p. ej. al editar el ítem), se refleja aquí.
+  const [anterior, setAnterior] = useState(cantidad)
+  if (cantidad !== anterior) {
+    setAnterior(cantidad)
+    if ((Number(texto) || 1) !== cantidad) setTexto(String(cantidad))
+  }
+  return (
+    <Input
+      type="number"
+      min={1}
+      placeholder="1"
+      value={texto}
+      onChange={(e) => {
+        setTexto(e.target.value)
+        const n = Math.floor(parseFloat(e.target.value))
+        onChange(n > 0 ? n : 1)
+      }}
+      className="h-7 text-sm"
+    />
   )
 }

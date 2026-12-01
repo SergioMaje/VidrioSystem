@@ -37,7 +37,8 @@ export function ItemLibreForm({
   const [descripcion, setDescripcion] = useState('')
   const [anchoCm, setAnchoCm] = useState('')
   const [altoCm, setAltoCm] = useState('')
-  const [cantidad, setCantidad] = useState('1')
+  // Vacía = 1: es un producto individual.
+  const [cantidad, setCantidad] = useState('')
   const [precioUnitario, setPrecioUnitario] = useState('')
   const [notas, setNotas] = useState('')
   const [notasCotizacion, setNotasCotizacion] = useState('')
@@ -46,7 +47,7 @@ export function ItemLibreForm({
     setDescripcion('')
     setAnchoCm('')
     setAltoCm('')
-    setCantidad('1')
+    setCantidad('')
     setPrecioUnitario('')
     setNotas('')
     setNotasCotizacion('')
@@ -64,7 +65,7 @@ export function ItemLibreForm({
     setAnchoCm(item.ancho_cm != null ? String(item.ancho_cm) : '')
     setAltoCm(item.alto_cm != null ? String(item.alto_cm) : '')
     setCantidad(String(item.cantidad))
-    setPrecioUnitario(String(Math.round(item.precio_unitario)))
+    setPrecioUnitario(item.precio_unitario ? String(Math.round(item.precio_unitario)) : '')
     setNotas(item.notas ?? '')
     setNotasCotizacion(item.notas_cotizacion ?? '')
   }, [edicion])
@@ -78,7 +79,8 @@ export function ItemLibreForm({
   const areaM2 = conMedidas ? (ancho / 100) * (alto / 100) : null
   const total = unidades * precio
 
-  const puedeGuardar = descripcion.trim().length > 0 && precio > 0
+  // Precio vacío = $0 (algo incluido). La cotización completa sí debe sumar más de $0.
+  const puedeGuardar = descripcion.trim().length > 0
 
   const construirItem = (): ItemCotizacion => ({
     plantilla_id: null,
@@ -188,22 +190,26 @@ export function ItemLibreForm({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="cantidad-libre">Cantidad</Label>
+              <Label htmlFor="cantidad-libre">Cantidad (opcional)</Label>
               <Input
                 id="cantidad-libre"
                 type="number"
                 min={1}
+                placeholder="1"
                 value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="precio-libre">
-                Precio unitario <span className="text-destructive">*</span>
+                Precio unitario (opcional)
               </Label>
               <InputDinero id="precio-libre" value={precioUnitario} onChange={setPrecioUnitario} />
             </div>
           </div>
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Sin cantidad es 1 unidad. Sin precio el ítem va en $0 (p. ej. algo incluido).
+          </p>
 
           <div className="space-y-2">
             <Label htmlFor="notas-libre">Especificaciones</Label>

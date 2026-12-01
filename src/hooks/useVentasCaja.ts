@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { TOLERANCIA, anticipoMinimo, cumpleAnticipoMinimo, estaLiquidada, excedeSaldo, tipoDePago } from '@/lib/pagos'
-import { finDeDia, formatCOP } from '@/lib/utils'
+import { finDeDia, formatCOP, nombreCompleto } from '@/lib/utils'
 import type {
   CashRegisterSession,
   Cotizacion,
@@ -182,7 +182,7 @@ export function useCotizacionesMorosas() {
         morosas.push({
           cotizacion_id: cot.id,
           numero: cot.numero,
-          cliente: cot.cliente ? `${cot.cliente.nombre} ${cot.cliente.apellido}` : '—',
+          cliente: cot.cliente ? nombreCompleto(cot.cliente) : '—',
           fecha_emision: cot.fecha_emision,
           total: saldo.total,
           total_abonado: saldo.total_abonado,

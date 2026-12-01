@@ -17,7 +17,7 @@ import { escapar } from '@/lib/documentos'
 import { RegistrarPagoDialog } from '@/pages/cotizaciones/RegistrarPagoDialog'
 import { MaterialesOrdenPanel } from './MaterialesOrdenPanel'
 import { anticipoMinimo, esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
-import { formatCantidad, formatCOP, formatFecha, hoyBogota, mensajeError } from '@/lib/utils'
+import { formatCantidad, formatCOP, formatFecha, hoyBogota, mensajeError, nombreCompleto } from '@/lib/utils'
 import {
   calcularCortes,
   calcularMateriales,
@@ -293,7 +293,7 @@ export function OrdenDetalle() {
   <h1>Ficha de Producción — ${orden.numero}</h1>
   <div class="sub">Generada el ${fecha}${empresa ? ` · ${escapar(empresa.nombre)}` : ''}</div>
   <div class="head-grid">
-    <div class="kv"><span>Cliente</span><strong>${cli ? `${cli.nombre} ${cli.apellido}` : '—'}</strong></div>
+    <div class="kv"><span>Cliente</span><strong>${cli ? nombreCompleto(cli) : '—'}</strong></div>
     <div class="kv"><span>Teléfono</span><strong>${cli?.telefono ?? '—'}</strong></div>
     <div class="kv"><span>Estado</span><strong>${estadoConfig[orden.estado].label}</strong></div>
     <div class="kv"><span>Entrega estimada</span><strong>${orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</strong></div>
@@ -349,7 +349,7 @@ export function OrdenDetalle() {
         <Card>
           <CardHeader><CardTitle className="text-base">Cliente</CardTitle></CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{cliente ? `${cliente.nombre} ${cliente.apellido}` : '—'}</p>
+            <p className="font-medium">{cliente ? nombreCompleto(cliente) : '—'}</p>
             {cliente?.telefono && <p>{cliente.telefono}</p>}
             {cliente?.email && <p className="text-muted-foreground">{cliente.email}</p>}
           </CardContent>

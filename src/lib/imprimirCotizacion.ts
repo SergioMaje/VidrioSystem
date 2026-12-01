@@ -7,7 +7,7 @@ import {
 } from '@/lib/cotizaciones'
 import { TIPO_ANULACION_LABEL } from '@/lib/anulacion'
 import { detalleMedidasPorLado, medidasDeItem } from '@/lib/produccion'
-import { formatCantidad, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
+import { formatCantidad, formatCOP, formatFecha, formatFechaHora, nombreCompleto } from '@/lib/utils'
 import type {
   Cliente, ConfiguracionEmpresa, Cotizacion, CotizacionItem, CuentaPagoEmpresa, EnvioCategoria,
 } from '@/types/database'
@@ -149,14 +149,14 @@ ${cuerpo}
 
 function clienteHtml(cli: Cliente | undefined) {
   // A una empresa se le factura por su razon social; el contacto va como dato aparte.
-  const razonSocial = cli ? (cli.empresa ?? `${cli.nombre} ${cli.apellido}`) : '—'
+  const razonSocial = cli ? (cli.empresa ?? nombreCompleto(cli)) : '—'
   return `
     <div class="bloque">
       <h2>Cliente</h2>
       <div class="razon">${escapar(razonSocial)}</div>
       <dl class="campos">
         ${cli?.documento ? `<dt>${etiquetaDocumento(cli.tipo)}</dt><dd>${escapar(cli.documento)}</dd>` : ''}
-        ${cli?.empresa ? `<dt>Contacto</dt><dd>${escapar(`${cli.nombre} ${cli.apellido}`)}</dd>` : ''}
+        ${cli?.empresa ? `<dt>Contacto</dt><dd>${escapar(nombreCompleto(cli))}</dd>` : ''}
         ${cli?.direccion ? `<dt>Dirección</dt><dd>${escapar(cli.direccion)}${cli.ciudad ? `, ${escapar(cli.ciudad)}` : ''}</dd>` : ''}
         ${cli?.telefono ? `<dt>Teléfono</dt><dd>${escapar(cli.telefono)}</dd>` : ''}
         ${cli?.email ? `<dt>Correo</dt><dd>${escapar(cli.email)}</dd>` : ''}
