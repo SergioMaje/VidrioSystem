@@ -12,13 +12,14 @@
     // Es una SPA: cualquier ruta que no sea un archivo (/login, /dashboard, ...)
     // devuelve index.html con 200 y React Router decide qué mostrar.
     "not_found_handling": "single-page-application"
-  }
-  // El dominio se conecta en un paso aparte, cuando el sitio ya se probó en
-  // *.workers.dev. Entonces se agrega aquí:
-  //   "routes": [
-  //     { "pattern": "vidriosystem.co", "custom_domain": true },
-  //     { "pattern": "www.vidriosystem.co", "custom_domain": true }
-  //   ]
-  // y antes se borran en Cloudflare los registros A y el CNAME de GitHub Pages
-  // (un Custom Domain no se puede crear sobre un nombre que ya tiene CNAME).
+  },
+
+  // Dominios del cliente (conectados el 2026-12-01). Antes apuntaban a GitHub
+  // Pages con estos registros, por si hay que volver (docs/DEPLOY-CLOUDFLARE.md):
+  //   A     vidriosystem.co      185.199.108.153, .109.153, .110.153, .111.153
+  //   CNAME www.vidriosystem.co  sergiomaje.github.io
+  "routes": [
+    { "pattern": "vidriosystem.co", "custom_domain": true },
+    { "pattern": "www.vidriosystem.co", "custom_domain": true }
+  ]
 }
