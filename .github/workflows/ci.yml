@@ -43,7 +43,7 @@ jobs:
         run: supabase db reset
 
   # Confirma que la imagen se construye. No la publica: el despliegue del
-  # frontend sigue siendo GitHub Pages (ver deploy.yml).
+  # frontend va a Cloudflare Workers (ver deploy.yml).
   docker:
     runs-on: ubuntu-latest
     steps:

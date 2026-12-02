@@ -31,7 +31,7 @@ Hay dos ramas de larga vida:
 
 | Rama | Qué es |
 |---|---|
-| `main` | Lo que está desplegado. GitHub Pages publica desde aquí en cada push. |
+| `main` | Lo que está desplegado. Cloudflare Workers publica desde aquí en cada push (`deploy.yml`). |
 | `develop` | Integración: donde se juntan las features antes de una publicación. |
 
 - **Nunca se hace push directo a `main` ni a `develop`.** Todo entra por Pull Request.

@@ -98,7 +98,7 @@ docker/entrypoint.sh      lo reescribe con SUPABASE_URL y SUPABASE_ANON_KEY
 src/lib/supabase.ts       lee window.__APP_CONFIG__ y cae a VITE_* si esta vacio
 ```
 
-Ese fallback es lo que mantiene `npm run dev` y el despliegue a GitHub Pages funcionando
+Ese fallback es lo que mantiene `npm run dev` y el despliegue a Cloudflare Workers funcionando
 exactamente como antes: ahi nadie reescribe `config.js`, y se usan las variables `VITE_*`
 de siempre.
 
@@ -137,7 +137,7 @@ explicito, en vez de servir una pantalla en blanco.
 
 ### Base path
 
-GitHub Pages (con el dominio `vidriosystem.co`) y el contenedor sirven la app en `/`. Ese
+Cloudflare Workers (con el dominio `vidriosystem.co`) y el contenedor sirven la app en `/`. Ese
 valor esta en un solo lugar (`base` en `vite.config.ts`, con default `/`) y el router lo
 deriva con `import.meta.env.BASE_URL`. Para servirla bajo un subdirectorio, construir con
 `VITE_BASE_PATH=/subdirectorio/`.

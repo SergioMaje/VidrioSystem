@@ -1,6 +1,6 @@
 # Publicar el frontend en Cloudflare Workers
 
-El frontend sale hoy por GitHub Pages. Se pasa a Cloudflare Workers (Static Assets) porque:
+El frontend salía por GitHub Pages. Desde el 2026-12-01 sale de Cloudflare Workers (Static Assets) porque:
 
 - GitHub Pages **no permite** usarse para un SaaS comercial ([límites de Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
 - En el plan gratis de GitHub, Pages no funciona con repos privados.
@@ -61,7 +61,7 @@ Supabase; esta prueba lo confirma.
 importar el archivo exportado en el punto 1 (o crear a mano los 4 A y el CNAME). Pages sigue
 publicando mientras no se apague, así que el sitio vuelve tal cual.
 
-### 5. Apagar GitHub Pages y poner el repo privado
+### 5. Apagar GitHub Pages y poner el repo privado (hecho el 2026-12-01)
 
 1. Quitar de `deploy.yml` el `cp ... 404.html`, `upload-pages-artifact` y el job `deploy`, y los
    permisos `pages`/`id-token` (PR a `main`).
