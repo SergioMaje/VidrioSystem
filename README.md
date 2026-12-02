@@ -73,7 +73,7 @@ VITE_SUPABASE_ANON_KEY=<anon key local>
 npm run dev
 ```
 
-La app queda disponible en `http://localhost:5180` (puerto fijo, para no chocar con otros proyectos que corran en el 5173). Entra con el usuario semilla `admin@glazz.local` / `admin123`.
+La app queda disponible en `http://localhost:5180` (puerto fijo, para no chocar con otros proyectos que corran en el 5173). Entra con el usuario semilla `admin@vidriosystem.local` / `admin123`.
 
 Para correr la app tal como se despliega (imagen Docker con nginx), ver
 [docs/DOCKER.md](docs/DOCKER.md).

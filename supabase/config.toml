@@ -1,5 +1,5 @@
 # project_id se sobreescribe automaticamente al correr `supabase link --project-ref <ref>`
-project_id = "glazz"
+project_id = "vidriosystem"
 
 # Puertos desplazados del rango por defecto (54321-54323) para poder correr el stack
 # local de este proyecto en paralelo con el de otros proyectos Supabase de la misma

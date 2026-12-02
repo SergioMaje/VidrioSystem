@@ -1,7 +1,7 @@
 # Cómo trabajar con migraciones de Supabase
 
 Este documento explica el flujo diario para cambiar el esquema de la base de datos
-del proyecto Glazz cuando se trabaja en equipo. Reemplaza la práctica anterior de
+del proyecto VidrioSystem cuando se trabaja en equipo. Reemplaza la práctica anterior de
 editar tablas directamente desde el dashboard de Supabase.
 
 ## Por qué migraciones y no el dashboard
@@ -56,7 +56,7 @@ entonces git es la fuente de verdad del esquema, no una aproximación.**
    npx supabase start
    npx supabase db reset    # migraciones + supabase/seed.sql
    ```
-   Entra con el usuario semilla: `admin@glazz.local` / `admin123`.
+   Entra con el usuario semilla: `admin@vidriosystem.local` / `admin123`.
 
 Eso es todo para el trabajo diario. **No necesitas vincular el repo con el proyecto de la
 nube**, y es mejor que no lo hagas: así no hay forma de tocar producción por accidente.

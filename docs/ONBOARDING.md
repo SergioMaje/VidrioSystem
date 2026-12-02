@@ -1,4 +1,4 @@
-# Poner a andar Glazz en tu máquina
+# Poner a andar VidrioSystem en tu máquina
 
 Guía para el segundo desarrollador. Al terminar vas a tener el proyecto corriendo contra
 **tu propia base de datos**, en contenedores, sin riesgo de tocar los datos de la vidriería
@@ -105,7 +105,7 @@ npm run dev
 Abre **http://localhost:5180** y entra con:
 
 ```
-admin@glazz.local
+admin@vidriosystem.local
 admin123
 ```
 
