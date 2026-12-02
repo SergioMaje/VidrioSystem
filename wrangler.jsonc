@@ -1,0 +1,24 @@
+// Publicación del frontend en Cloudflare Workers (Static Assets).
+// Reemplaza a GitHub Pages: Pages no permite SaaS comercial y no funciona con el
+// repo privado en el plan gratis. Los archivos estáticos se sirven gratis y sin
+// límite de tráfico. Ver docs/DEPLOY-CLOUDFLARE.md.
+//
+// No hay script de Worker (`main`): solo se publican los archivos de `dist/`.
+{
+  "name": "vidriosystem",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Es una SPA: cualquier ruta que no sea un archivo (/login, /dashboard, ...)
+    // devuelve index.html con 200 y React Router decide qué mostrar.
+    "not_found_handling": "single-page-application"
+  }
+  // El dominio se conecta en un paso aparte, cuando el sitio ya se probó en
+  // *.workers.dev. Entonces se agrega aquí:
+  //   "routes": [
+  //     { "pattern": "vidriosystem.co", "custom_domain": true },
+  //     { "pattern": "www.vidriosystem.co", "custom_domain": true }
+  //   ]
+  // y antes se borran en Cloudflare los registros A y el CNAME de GitHub Pages
+  // (un Custom Domain no se puede crear sobre un nombre que ya tiene CNAME).
+}

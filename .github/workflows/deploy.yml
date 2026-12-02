@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy (migraciones + front)
 
 on:
   push:
@@ -60,11 +60,41 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      # Solo para GitHub Pages (no tiene modo SPA). En Cloudflare lo resuelve
+      # not_found_handling en wrangler.jsonc.
       - run: cp dist/index.html dist/404.html
 
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+
+  # Publica el mismo build en Cloudflare Workers. Mientras dure la transicion
+  # corre junto a GitHub Pages: vidriosystem.co sigue apuntando a Pages hasta
+  # que se conecte el dominio al Worker (ver docs/DEPLOY-CLOUDFLARE.md).
+  # No corre hasta que exista la variable del repo CLOUDFLARE_ACCOUNT_ID.
+  cloudflare:
+    needs: build
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
 
   deploy:
     needs: build
