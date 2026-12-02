@@ -1,18 +1,18 @@
 # Ventas a crédito con financieras (Addi, Sistecrédito)
 
-Cómo registra Glazz una venta en la que el cliente paga con un crédito de Addi o
+Cómo registra VidrioSystem una venta en la que el cliente paga con un crédito de Addi o
 Sistecrédito, y por qué los reportes la tratan distinto a un pago normal.
 
 ## Cómo funciona el negocio
 
 1. El cliente pide el crédito en la tienda (app o WhatsApp de la financiera) y queda aprobado.
-2. La financiera le cobra las cuotas al cliente. Glazz no cobra nada más al cliente.
+2. La financiera le cobra las cuotas al cliente. VidrioSystem no cobra nada más al cliente.
 3. La financiera le **desembolsa la venta a la vidriería** días después, según el
    convenio (Addi ofrece planes de 7, 30 o 60 días), **con su comisión ya descontada**.
 
 Por eso una venta a crédito tiene tres momentos que no coinciden:
 
-| Momento | Qué pasa | Dónde se ve en Glazz |
+| Momento | Qué pasa | Dónde se ve en VidrioSystem |
 |---|---|---|
 | Venta | El cliente queda a paz y salvo; la orden puede producirse | Cotización con saldo 0, pago "Crédito financiera" |
 | Pendiente | La financiera nos debe | Reportes → Financieras, Dashboard "Por desembolsar" |
@@ -58,7 +58,7 @@ reclamarlas a la financiera.
 
 ## Fuera de alcance
 
-- **Devoluciones o anulaciones de una venta a crédito.** Glazz no anula pagos con
+- **Devoluciones o anulaciones de una venta a crédito.** VidrioSystem no anula pagos con
   ningún medio. La anulación se hace en el portal de la financiera, antes de despachar
   el pedido y antes de que el cliente pague la primera cuota.
 - **Integración automática con las APIs de Addi o Sistecrédito.** El registro es manual.

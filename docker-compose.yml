@@ -1,4 +1,4 @@
-# Levanta el frontend de Glazz ya construido, tal como correria en produccion.
+# Levanta el frontend de VidrioSystem ya construido, tal como correria en produccion.
 #
 # La base de datos NO se define aqui: la gestiona la CLI de Supabase con sus
 # propios contenedores (`npx supabase start`, puertos 54421-54423 segun

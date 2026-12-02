@@ -7,7 +7,7 @@
 -- no el seed. Por eso las credenciales de abajo son deliberadamente falsas y
 -- publicas: solo sirven para entrar a la app en la maquina de cada desarrollador.
 --
---   Usuario:  admin@glazz.local
+--   Usuario:  admin@vidriosystem.local
 --   Clave:    admin123
 --
 -- Todos los inserts son idempotentes, asi que correr el seed dos veces no falla.
@@ -45,7 +45,7 @@ begin
     v_user_id,
     'authenticated',
     'authenticated',
-    'admin@glazz.local',
+    'admin@vidriosystem.local',
     extensions.crypt('admin123', extensions.gen_salt('bf')),
     now(), now(), now(),
     jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'),
@@ -63,14 +63,14 @@ begin
     v_user_id,
     v_user_id::text,
     'email',
-    format('{"sub":"%s","email":"admin@glazz.local","email_verified":true}', v_user_id)::jsonb,
+    format('{"sub":"%s","email":"admin@vidriosystem.local","email_verified":true}', v_user_id)::jsonb,
     now(), now()
   )
   on conflict (provider, provider_id) do nothing;
 
   -- Promueve a admin la fila que ya creo el trigger.
   insert into public.usuarios (id, nombre, apellido, email, rol, activo, empresa_id)
-  values (v_user_id, 'Admin', 'Local', 'admin@glazz.local', 'admin'::public.rol_usuario, true,
+  values (v_user_id, 'Admin', 'Local', 'admin@vidriosystem.local', 'admin'::public.rol_usuario, true,
           (select id from public.empresas order by created_at limit 1))
   on conflict (id) do update
     set rol = 'admin'::public.rol_usuario,
@@ -135,5 +135,5 @@ on conflict (empresa_id, codigo) do nothing;
 -- ==========================================================================
 insert into public.clientes (nombre, apellido, tipo, documento, telefono, email, ciudad)
 values ('Cliente', 'De Prueba', 'natural'::public.tipo_cliente,
-        '1000000000', '3000000000', 'cliente@glazz.local', 'Bogota')
+        '1000000000', '3000000000', 'cliente@vidriosystem.local', 'Bogota')
 on conflict (empresa_id, documento) do nothing;
