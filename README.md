@@ -33,7 +33,7 @@ Configurar producto → Crear cotización → Cliente aprueba → Orden de traba
 | Base de datos | Supabase (PostgreSQL) — local en Docker, producción en Supabase Cloud |
 | Autenticación | Supabase Auth |
 | Contenedores | Docker (base de datos local + imagen nginx del frontend) |
-| Despliegue | GitHub Pages (frontend) + Supabase Cloud (DB) |
+| Despliegue | Cloudflare Workers (frontend, `vidriosystem.co`) + Supabase Cloud (DB) |
 
 ---
 

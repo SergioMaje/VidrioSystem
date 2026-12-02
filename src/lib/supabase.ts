@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 //  1. window.__APP_CONFIG__ — reescrito por el contenedor al arrancar (public/config.js),
 //     para que una sola imagen Docker sirva en cualquier entorno sin recompilar.
 //  2. import.meta.env.VITE_* — horneado en build, que es como funciona `npm run dev`
-//     y el despliegue a GitHub Pages.
+//     y el despliegue a Cloudflare Workers.
 // Gana el primero cuando trae un valor; si no, se usa el segundo.
 function leerConfig(clave: 'SUPABASE_URL' | 'SUPABASE_ANON_KEY', fallback: string): string {
   const enTiempoDeArranque = window.__APP_CONFIG__?.[clave]
