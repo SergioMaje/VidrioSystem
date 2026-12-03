@@ -6,6 +6,8 @@ export interface Usuario {
   rol: 'admin' | 'vendedor' | 'bodega'
   activo: boolean
   empresa_id: string
+  /** Entró con una contraseña temporal: la app le pide cambiarla antes de seguir. */
+  debe_cambiar_password: boolean
   created_at: string
   updated_at: string
 }
@@ -824,4 +826,38 @@ export interface EmpleadoLiquidacion {
   anulado_at: string | null
   anulado_por: string | null
   motivo_anulacion: string | null
+}
+
+/** Una vidriería vista desde el panel de la plataforma (plataforma_resumen_empresas). */
+export interface EmpresaResumen {
+  id: string
+  nombre: string
+  activa: boolean
+  created_at: string
+  usuarios_activos: number
+  usuarios_total: number
+  clientes: number
+  cotizaciones_total: number
+  cotizaciones_30d: number
+  vendidas_30d: number
+  valor_vendido_30d: number
+  ultimo_ingreso: string | null
+  ultima_actividad: string | null
+}
+
+export interface ActividadDiaria {
+  dia: string
+  cotizaciones: number
+  vendidas: number
+}
+
+export interface UsuarioPlataforma {
+  id: string
+  nombre: string
+  apellido: string
+  email: string
+  rol: Usuario['rol']
+  activo: boolean
+  debe_cambiar_password: boolean
+  ultimo_ingreso: string | null
 }

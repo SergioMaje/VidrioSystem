@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, Menu, X, Layers } from 'lucide-react'
+import { LogOut, Menu, X, Layers, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Kbd } from '@/components/shared/Kbd'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { NAV_ITEMS, enSeccion } from './navegacion'
 
 function SidebarContent({ onClose }: { onClose?: () => void }) {
-  const { usuario, signOut } = useAuth()
+  const { usuario, signOut, esAdminPlataforma } = useAuth()
   const location = useLocation()
 
   return (
@@ -31,7 +31,8 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       {/* min-h-0 + overflow: si la pantalla es baja, la lista se desplaza y el pie sigue visible. */}
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
-        {NAV_ITEMS
+        {/* Sin vidriería propia (solo admin de la plataforma) no hay secciones que mostrar. */}
+        {(usuario ? NAV_ITEMS : [])
           .filter(({ soloAdmin }) => !soloAdmin || usuario?.rol === 'admin')
           .map((item) => {
           const { to, label, icon: Icon } = item
@@ -54,6 +55,26 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           </NavLink>
           )
         })}
+        {esAdminPlataforma && (
+          <>
+            {usuario && <Separator className="my-2" />}
+            <NavLink
+              to="/plataforma"
+              onClick={onClose}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                )
+              }
+            >
+              <Building2 className="h-4 w-4 shrink-0" />
+              Plataforma
+            </NavLink>
+          </>
+        )}
       </nav>
 
       {/* Pista de los atajos; solo en escritorio, donde hay teclado. */}

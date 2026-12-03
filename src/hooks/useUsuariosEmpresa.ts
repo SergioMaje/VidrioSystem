@@ -1,0 +1,70 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { FunctionsHttpError } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
+import type { Usuario } from '@/types/database'
+
+const KEY = ['usuarios-empresa']
+
+/** Usuarios de la vidriería propia (el RLS ya limita a la empresa). */
+export function useUsuariosEmpresa() {
+  return useQuery({
+    queryKey: KEY,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('usuarios')
+        .select('*')
+        .order('activo', { ascending: false })
+        .order('nombre')
+      if (error) throw error
+      return data as Usuario[]
+    },
+  })
+}
+
+type Accion =
+  | { accion: 'crear'; email: string; nombre: string; apellido: string; rol: Usuario['rol'] }
+  | { accion: 'actualizar'; id: string; rol?: Usuario['rol']; activo?: boolean }
+  | { accion: 'restablecer'; id: string }
+
+/**
+ * Llama a la Edge Function `usuarios-empresa`, que tiene la service_role key y
+ * verifica que quien llama sea admin de su vidriería.
+ */
+async function invocar<T>(cuerpo: Accion): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('usuarios-empresa', { body: cuerpo })
+  if (error) {
+    // El mensaje útil viene en el cuerpo JSON de la respuesta de error.
+    if (error instanceof FunctionsHttpError) {
+      const detalle = await error.context.json().catch(() => null)
+      if (detalle?.error) throw new Error(detalle.error)
+    }
+    throw new Error('No se pudo contactar el servidor. Revisa la conexión e intenta de nuevo.')
+  }
+  return data as T
+}
+
+export function useCrearUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: Omit<Extract<Accion, { accion: 'crear' }>, 'accion'>) =>
+      invocar<{ id: string; password: string }>({ accion: 'crear', ...datos }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useActualizarUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: Omit<Extract<Accion, { accion: 'actualizar' }>, 'accion'>) =>
+      invocar<{ ok: true }>({ accion: 'actualizar', ...datos }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useRestablecerPassword() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => invocar<{ password: string }>({ accion: 'restablecer', id }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}

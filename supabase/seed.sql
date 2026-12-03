@@ -69,14 +69,19 @@ begin
   on conflict (provider, provider_id) do nothing;
 
   -- Promueve a admin la fila que ya creo el trigger.
-  insert into public.usuarios (id, nombre, apellido, email, rol, activo, empresa_id)
+  insert into public.usuarios (id, nombre, apellido, email, rol, activo, empresa_id, debe_cambiar_password)
   values (v_user_id, 'Admin', 'Local', 'admin@vidriosystem.local', 'admin'::public.rol_usuario, true,
-          (select id from public.empresas order by created_at limit 1))
+          (select id from public.empresas order by created_at limit 1), false)
   on conflict (id) do update
     set rol = 'admin'::public.rol_usuario,
         nombre = excluded.nombre,
         apellido = excluded.apellido,
-        activo = true;
+        activo = true,
+        debe_cambiar_password = false;
+
+  -- En local el admin tambien es administrador de la plataforma (/plataforma).
+  insert into public.plataforma_admins (user_id) values (v_user_id)
+  on conflict (user_id) do nothing;
 end $$;
 
 -- El resto del seed corre como el admin local: asi current_empresa_id() resuelve y el

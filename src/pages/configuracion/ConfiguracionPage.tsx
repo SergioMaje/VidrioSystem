@@ -10,6 +10,7 @@ import { CuentaEmpresaFormDialog } from './CuentaEmpresaFormDialog'
 import { DatosEmpresaCard } from './DatosEmpresaCard'
 import { FinancierasCard } from './FinancierasCard'
 import { TiposCategoriaCard } from './TiposCategoriaCard'
+import { UsuariosCard } from './UsuariosCard'
 import { useCuentasPagoEmpresa, useEliminarCuentaPagoEmpresa } from '@/hooks/useCuentasPagoEmpresa'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -45,6 +46,8 @@ export function ConfiguracionPage() {
       </div>
 
       <DatosEmpresaCard esAdmin={esAdmin} />
+
+      {esAdmin && <UsuariosCard />}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">

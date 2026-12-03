@@ -5,6 +5,10 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { PageLoader } from '@/components/shared/LoadingSpinner'
 
 import { LoginPage } from '@/pages/auth/LoginPage'
+import { RecuperarPasswordPage } from '@/pages/auth/RecuperarPasswordPage'
+import { RestablecerPasswordPage } from '@/pages/auth/RestablecerPasswordPage'
+import { CambiarPasswordPage } from '@/pages/auth/CambiarPasswordPage'
+import { PlataformaPage } from '@/pages/plataforma/PlataformaPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
 import { InventarioPage } from '@/pages/inventario/InventarioPage'
 import { ProductosPage } from '@/pages/productos/ProductosPage'
@@ -23,10 +27,18 @@ import { TrabajadorDetallePage } from '@/pages/trabajadores/TrabajadorDetallePag
 
 /** Secciones del admin: el resto ve un aviso (la base igual no le devuelve nada). */
 function SoloAdmin({ children }: { children: React.ReactNode }) {
-  const { user, usuario, loading } = useAuth()
+  const { user, usuario, loading, perfilCargado } = useAuth()
   // `loading` baja antes de que llegue el perfil: con sesión y sin perfil aún, esperar.
-  if (loading || (user && !usuario)) return <PageLoader />
+  if (loading || (user && !perfilCargado)) return <PageLoader />
   if (usuario?.rol !== 'admin') return <Navigate to="/dashboard" replace />
+  return <>{children}</>
+}
+
+/** Solo los dueños del sistema (tabla plataforma_admins); la base igual rechaza a los demás. */
+function SoloPlataforma({ children }: { children: React.ReactNode }) {
+  const { user, loading, perfilCargado, esAdminPlataforma } = useAuth()
+  if (loading || (user && !perfilCargado)) return <PageLoader />
+  if (!esAdminPlataforma) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
@@ -51,6 +63,9 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/recuperar" element={<RecuperarPasswordPage />} />
+      <Route path="/restablecer" element={<RestablecerPasswordPage />} />
+      <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
@@ -75,6 +90,7 @@ export function AppRoutes() {
           <Route path="/trabajadores/:id" element={<SoloAdmin><TrabajadorDetallePage /></SoloAdmin>} />
           <Route path="/reportes" element={<ReportesPage />} />
           <Route path="/configuracion" element={<ConfiguracionPage />} />
+          <Route path="/plataforma" element={<SoloPlataforma><PlataformaPage /></SoloPlataforma>} />
         </Route>
       </Route>
 
