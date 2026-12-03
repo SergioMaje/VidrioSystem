@@ -7,8 +7,8 @@
 -- no el seed. Por eso las credenciales de abajo son deliberadamente falsas y
 -- publicas: solo sirven para entrar a la app en la maquina de cada desarrollador.
 --
---   Usuario:  admin@vidriosystem.local
---   Clave:    admin123
+--   Admin de la vidrieria:  admin@vidriosystem.local       / admin123
+--   Superadmin (panel):     superadmin@vidriosystem.local  / superadmin123
 --
 -- Todos los inserts son idempotentes, asi que correr el seed dos veces no falla.
 
@@ -79,9 +79,6 @@ begin
         activo = true,
         debe_cambiar_password = false;
 
-  -- En local el admin tambien es administrador de la plataforma (/plataforma).
-  insert into public.plataforma_admins (user_id) values (v_user_id)
-  on conflict (user_id) do nothing;
 end $$;
 
 -- El resto del seed corre como el admin local: asi current_empresa_id() resuelve y el
@@ -142,3 +139,53 @@ insert into public.clientes (nombre, apellido, tipo, documento, telefono, email,
 values ('Cliente', 'De Prueba', 'natural'::public.tipo_cliente,
         '1000000000', '3000000000', 'cliente@vidriosystem.local', 'Bogota')
 on conflict (empresa_id, documento) do nothing;
+
+-- ==========================================================================
+-- Superadmin de la plataforma (panel /plataforma) y una segunda vidrieria
+-- ==========================================================================
+-- Cuenta aparte, sin vidrieria: al entrar abre el panel de la plataforma y desde ahi
+-- "ve como" cualquier vidrieria en solo lectura (docs/CUENTAS.md).
+--   Usuario:  superadmin@vidriosystem.local
+--   Clave:    superadmin123
+select set_config('request.jwt.claims', '', false);
+
+do $$
+declare
+  v_user_id uuid := '00000000-0000-4000-8000-000000000099';
+  v_demo uuid;
+begin
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_app_meta_data, raw_user_meta_data,
+    confirmation_token, recovery_token, email_change, email_change_token_new
+  ) values (
+    '00000000-0000-0000-0000-000000000000', v_user_id, 'authenticated', 'authenticated',
+    'superadmin@vidriosystem.local',
+    extensions.crypt('superadmin123', extensions.gen_salt('bf')),
+    now(), now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"nombre":"Super","apellido":"Admin"}'::jsonb,
+    '', '', '', ''
+  )
+  on conflict (id) do nothing;
+
+  insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at)
+  values (
+    gen_random_uuid(), v_user_id, v_user_id::text, 'email',
+    format('{"sub":"%s","email":"superadmin@vidriosystem.local","email_verified":true}', v_user_id)::jsonb,
+    now(), now()
+  )
+  on conflict (provider, provider_id) do nothing;
+
+  insert into public.plataforma_admins (user_id) values (v_user_id)
+  on conflict (user_id) do nothing;
+
+  -- Segunda vidrieria con un par de clientes, para ver en el panel y en "ver como".
+  if not exists (select 1 from public.empresas where nombre = 'Vidrieria El Cristal (demo)') then
+    v_demo := public.crear_empresa('Vidrieria El Cristal (demo)');
+    insert into public.clientes (empresa_id, nombre, apellido, tipo, documento, telefono, ciudad) values
+      (v_demo, 'Marta', 'Gomez', 'natural'::public.tipo_cliente, '52000111', '3101112233', 'Medellin'),
+      (v_demo, 'Construcciones Andes', '', 'juridico'::public.tipo_cliente, '900555222', '6045556677', 'Medellin');
+  end if;
+end $$;

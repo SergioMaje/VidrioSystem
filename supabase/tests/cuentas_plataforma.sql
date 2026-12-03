@@ -154,5 +154,45 @@ select pg_temp.afirmar(public.current_empresa_id() is null,
 reset role;
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- 4. «Ver como», solo lectura (va al final: después de pasar la transacción a
+--    READ ONLY ya no se puede escribir)
+-- ════════════════════════════════════════════════════════════════════════════
+select pg_temp.guardar('super', gen_random_uuid());
+insert into auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data) values
+  (pg_temp.id('super'), 'super.cuentas@test.local', 'authenticated', 'authenticated', '{}', '{}');
+insert into public.plataforma_admins (user_id) values (pg_temp.id('super'));
+select set_config('request.jwt.claims', '', true);  -- insertar como postgres, sin sesión
+insert into public.clientes (empresa_id, nombre, apellido, tipo, documento)
+values (pg_temp.id('e2'), 'Cliente', 'De E2', 'natural', 'doc-e2-vista');
+
+select pg_temp.como('super');
+set local role authenticated;
+select pg_temp.afirmar(public.current_empresa_id() is null, 'el superadmin sin vista no tiene vidriería');
+select public.plataforma_ver_empresa(pg_temp.id('e2'));
+select pg_temp.afirmar(
+  (select nombre = 'Prueba cuentas 2' from public.plataforma_empresa_vista()),
+  'plataforma_empresa_vista devuelve la vidriería elegida');
+-- En una transacción de escritura (POST/PATCH/DELETE) la vista no cuenta.
+select pg_temp.afirmar(public.current_empresa_id() is null, 'viendo, en escritura no hay vidriería');
+select pg_temp.afirmar(public.get_user_rol() is null, 'viendo, en escritura no hay rol');
+select pg_temp.falla(
+  $q$ insert into public.clientes (nombre, apellido, tipo, documento) values ('X', 'Y', 'natural', 'doc-x') $q$,
+  'no pertenece a ninguna empresa', 'viendo no se pueden crear clientes');
+with x as (update public.clientes set telefono = '0' where documento = 'doc-e2-vista' returning 1)
+select pg_temp.afirmar((select count(*) = 0 from x), 'viendo no se pueden editar clientes');
+reset role;
+
+-- Como lo hace PostgREST con un GET: transacción de solo lectura.
+set local transaction_read_only = on;
+select pg_temp.como('super');
+set local role authenticated;
+select pg_temp.afirmar(public.current_empresa_id() = pg_temp.id('e2'), 'viendo, en lectura la vidriería es la elegida');
+select pg_temp.afirmar(public.get_user_rol() = 'admin', 'viendo, en lectura lee como admin');
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.clientes where documento = 'doc-e2-vista'),
+  'viendo, lee los clientes de la vidriería elegida');
+reset role;
+
+-- ════════════════════════════════════════════════════════════════════════════
 \echo 'OK: todas las pruebas de cuentas y plataforma pasaron'
 rollback;

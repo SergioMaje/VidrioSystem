@@ -31,7 +31,6 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       {/* min-h-0 + overflow: si la pantalla es baja, la lista se desplaza y el pie sigue visible. */}
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
-        {/* Sin vidriería propia (solo admin de la plataforma) no hay secciones que mostrar. */}
         {(usuario ? NAV_ITEMS : [])
           .filter(({ soloAdmin }) => !soloAdmin || usuario?.rol === 'admin')
           .map((item) => {
@@ -55,23 +54,17 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           </NavLink>
           )
         })}
+        {/* Superadmin que además es usuario de una vidriería, o que la está viendo. */}
         {esAdminPlataforma && (
           <>
-            {usuario && <Separator className="my-2" />}
+            <Separator className="my-2" />
             <NavLink
               to="/plataforma"
               onClick={onClose}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                )
-              }
+              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Building2 className="h-4 w-4 shrink-0" />
-              Plataforma
+              Panel superadmin
             </NavLink>
           </>
         )}

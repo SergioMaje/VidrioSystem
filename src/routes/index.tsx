@@ -8,7 +8,9 @@ import { LoginPage } from '@/pages/auth/LoginPage'
 import { RecuperarPasswordPage } from '@/pages/auth/RecuperarPasswordPage'
 import { RestablecerPasswordPage } from '@/pages/auth/RestablecerPasswordPage'
 import { CambiarPasswordPage } from '@/pages/auth/CambiarPasswordPage'
-import { PlataformaPage } from '@/pages/plataforma/PlataformaPage'
+import { PlataformaLayout } from '@/pages/plataforma/PlataformaLayout'
+import { ResumenPlataformaPage } from '@/pages/plataforma/ResumenPlataformaPage'
+import { VidrieriasPage } from '@/pages/plataforma/VidrieriasPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
 import { InventarioPage } from '@/pages/inventario/InventarioPage'
 import { ProductosPage } from '@/pages/productos/ProductosPage'
@@ -55,6 +57,7 @@ function APestana({ ruta, tab }: { ruta: string; tab: string }) {
 function RootRedirect() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader />
+  // ProtectedRoute manda al superadmin sin vidriería a su panel.
   return <Navigate to={user ? '/dashboard' : '/login'} replace />
 }
 
@@ -68,6 +71,12 @@ export function AppRoutes() {
       <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
+        {/* Panel del superadmin: layout propio, aparte de la app de las vidrierías. */}
+        <Route element={<SoloPlataforma><PlataformaLayout /></SoloPlataforma>}>
+          <Route path="/plataforma" element={<ResumenPlataformaPage />} />
+          <Route path="/plataforma/vidrierias" element={<VidrieriasPage />} />
+        </Route>
+
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/inventario" element={<InventarioPage />} />
@@ -90,7 +99,6 @@ export function AppRoutes() {
           <Route path="/trabajadores/:id" element={<SoloAdmin><TrabajadorDetallePage /></SoloAdmin>} />
           <Route path="/reportes" element={<ReportesPage />} />
           <Route path="/configuracion" element={<ConfiguracionPage />} />
-          <Route path="/plataforma" element={<SoloPlataforma><PlataformaPage /></SoloPlataforma>} />
         </Route>
       </Route>
 

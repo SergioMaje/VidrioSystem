@@ -6,10 +6,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
 import { useAuth } from '@/hooks/useAuth'
-import { useToast } from '@/hooks/useToast'
-import { NuevaPasswordForm } from '@/pages/auth/NuevaPasswordForm'
 
 const routeTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -21,7 +19,6 @@ const routeTitles: Record<string, string> = {
   '/ordenes': 'Órdenes de Trabajo',
   '/trabajadores': 'Trabajadores',
   '/reportes': 'Reportes',
-  '/plataforma': 'Plataforma',
 }
 
 function getTitle(pathname: string): string {
@@ -34,7 +31,6 @@ function getTitle(pathname: string): string {
 export function Navbar() {
   const location = useLocation()
   const { user, usuario, signOut } = useAuth()
-  const { toast } = useToast()
   const [cambiarOpen, setCambiarOpen] = useState(false)
   const title = getTitle(location.pathname)
   // El apellido es opcional: sin él, `apellido[0]` daría "undefined".
@@ -79,22 +75,7 @@ export function Navbar() {
         </DropdownMenu>
       </div>
 
-      <Dialog open={cambiarOpen} onOpenChange={setCambiarOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Cambiar contraseña</DialogTitle>
-            <DialogDescription>Elige una contraseña nueva para tu cuenta.</DialogDescription>
-          </DialogHeader>
-          {cambiarOpen && (
-            <NuevaPasswordForm
-              onListo={() => {
-                setCambiarOpen(false)
-                toast({ title: 'Contraseña actualizada', variant: 'success' })
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} />
     </header>
   )
 }

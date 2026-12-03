@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
-import { supabase } from '@/lib/supabase'
+import { supabase, setModoSoloLectura } from '@/lib/supabase'
 import type { Usuario } from '@/types/database'
 
 /**
@@ -22,6 +22,13 @@ interface AuthContextType {
   accesoBloqueado: AccesoBloqueado | null
   /** Dueños del sistema (tabla plataforma_admins): ven todas las vidrierías en /plataforma. */
   esAdminPlataforma: boolean
+  /**
+   * Vidriería que el superadmin está viendo («ver como»), en solo lectura. Mientras
+   * dure, `usuario` es un admin sintético de esa vidriería y la base rechaza escrituras.
+   */
+  vista: EmpresaVista | null
+  verVidrieria: (empresaId: string) => Promise<void>
+  salirDeVista: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   /** Cambia la contraseña de la sesión actual y quita la marca de contraseña temporal. */
@@ -37,19 +44,52 @@ export function useAuth(): AuthContextType {
   return ctx
 }
 
+export interface EmpresaVista {
+  id: string
+  nombre: string
+  activa: boolean
+}
+
 interface Perfil {
   usuario: Usuario | null
   accesoBloqueado: AccesoBloqueado | null
   esAdminPlataforma: boolean
+  vista: EmpresaVista | null
 }
 
-async function fetchPerfil(userId: string): Promise<Perfil> {
-  const [{ data }, { data: esAdmin }] = await Promise.all([
+async function fetchPerfil(sessionUser: User): Promise<Perfil> {
+  const userId = sessionUser.id
+  const [{ data }, { data: esAdmin }, { data: vistas }] = await Promise.all([
     // `usuario_select_propio` deja leer la fila propia aunque la cuenta o la vidriería
     // estén inactivas. `empresas` en cambio solo se ve si la vidriería está activa.
     supabase.from('usuarios').select('*, empresa:empresas(activa)').eq('id', userId).maybeSingle(),
     supabase.rpc('es_admin_plataforma'),
+    supabase.rpc('plataforma_empresa_vista'),
   ])
+
+  const vista = ((vistas as EmpresaVista[] | null) ?? [])[0] ?? null
+  if (esAdmin === true && vista) {
+    // Admin sintético de la vidriería vista: las pantallas lo tratan como su admin y la
+    // base solo le deja leer (ver la migración plataforma_ver_como).
+    const propio = data as (Usuario & { empresa?: unknown }) | null
+    return {
+      usuario: {
+        id: userId,
+        nombre: propio?.nombre ?? 'Superadmin',
+        apellido: propio?.apellido ?? '',
+        email: sessionUser.email ?? '',
+        rol: 'admin',
+        activo: true,
+        empresa_id: vista.id,
+        debe_cambiar_password: false,
+        created_at: '',
+        updated_at: '',
+      },
+      accesoBloqueado: null,
+      esAdminPlataforma: true,
+      vista,
+    }
+  }
 
   let accesoBloqueado: AccesoBloqueado | null = null
   let usuario: Usuario | null = null
@@ -61,10 +101,10 @@ async function fetchPerfil(userId: string): Promise<Perfil> {
     if (!fila.activo) accesoBloqueado = 'cuenta_inactiva'
     else if (!empresa?.activa) accesoBloqueado = 'vidrieria_inactiva'
   }
-  return { usuario, accesoBloqueado, esAdminPlataforma: esAdmin === true }
+  return { usuario, accesoBloqueado, esAdminPlataforma: esAdmin === true, vista: null }
 }
 
-const SIN_PERFIL: Perfil = { usuario: null, accesoBloqueado: null, esAdminPlataforma: false }
+const SIN_PERFIL: Perfil = { usuario: null, accesoBloqueado: null, esAdminPlataforma: false, vista: null }
 
 export function useAuthState() {
   const [user, setUser] = useState<User | null>(null)
@@ -74,15 +114,18 @@ export function useAuthState() {
   const queryClient = useQueryClient()
   const ultimoUsuarioId = useRef<string | null | undefined>(undefined)
 
-  const cargarPerfil = useCallback(async (userId: string) => {
+  const cargarPerfil = useCallback(async (sessionUser: User) => {
+    const userId = sessionUser.id
     let nuevo: Perfil
     try {
-      nuevo = await fetchPerfil(userId)
+      nuevo = await fetchPerfil(sessionUser)
     } catch {
       nuevo = { ...SIN_PERFIL, accesoBloqueado: 'sin_vidrieria' }
     }
     // Si mientras tanto cambió la sesión, este resultado ya no aplica.
     if (ultimoUsuarioId.current !== userId) return
+    // Antes de pintar: las queries de las pantallas salen apenas cambia el perfil.
+    setModoSoloLectura(nuevo.vista !== null)
     setPerfil(nuevo)
     setPerfilDe(userId)
   }, [])
@@ -104,10 +147,11 @@ export function useAuthState() {
       alCambiarUsuario(id)
       setUser(sessionUser)
       if (!sessionUser) {
+        setModoSoloLectura(false)
         setPerfil(SIN_PERFIL)
         setPerfilDe(null)
       } else if (cambio) {
-        void cargarPerfil(sessionUser.id)
+        void cargarPerfil(sessionUser)
       }
     }
 
@@ -130,8 +174,22 @@ export function useAuthState() {
   }
 
   const signOut = async () => {
+    // Que el próximo ingreso del superadmin arranque en su panel, no dentro de una vidriería.
+    if (perfil.vista) await supabase.rpc('plataforma_ver_empresa', { p_empresa_id: null })
     await supabase.auth.signOut()
   }
+
+  const cambiarVista = async (empresaId: string | null) => {
+    const { error } = await supabase.rpc('plataforma_ver_empresa', { p_empresa_id: empresaId })
+    if (error) throw new Error(error.message)
+    if (!user) return
+    // Lo que estaba en cache era de otra vidriería (o del panel).
+    queryClient.clear()
+    await cargarPerfil(user)
+  }
+
+  const verVidrieria = (empresaId: string) => cambiarVista(empresaId)
+  const salirDeVista = () => cambiarVista(null)
 
   const cambiarPassword = async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password })
@@ -155,6 +213,9 @@ export function useAuthState() {
     perfilCargado: user !== null && perfilDe === user.id,
     accesoBloqueado: perfil.accesoBloqueado,
     esAdminPlataforma: perfil.esAdminPlataforma,
+    vista: perfil.vista,
+    verVidrieria,
+    salirDeVista,
     signIn,
     signOut,
     cambiarPassword,

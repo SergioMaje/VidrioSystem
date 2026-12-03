@@ -7,6 +7,7 @@ import { Navbar } from './Navbar'
 import { CajaPendienteBanner } from './CajaPendienteBanner'
 import { SolicitudesAnticipoBanner } from './SolicitudesAnticipoBanner'
 import { AyudaAtajosDialog } from './AyudaAtajosDialog'
+import { VistaPlataformaBanner } from './VistaPlataformaBanner'
 
 export function DashboardLayout() {
   return (
@@ -14,6 +15,7 @@ export function DashboardLayout() {
       <div className="flex h-screen overflow-hidden bg-background">
         <Sidebar />
         <div className="flex flex-1 flex-col overflow-hidden">
+          <VistaPlataformaBanner />
           <Navbar />
           <CajaPendienteBanner />
           <SolicitudesAnticipoBanner />

@@ -12,7 +12,8 @@ sistema. Después, el admin de cada vidriería maneja a su gente desde la app.
 | Cambiar rol, desactivar o restablecer contraseña | Admin de la vidriería | Mismo lugar, menú `⋯` de cada fila |
 | Cambiar su propia contraseña | Cualquiera | Menú del avatar (arriba a la derecha) |
 | Olvidó la contraseña | Cualquiera | «¿La olvidaste?» en el login (correo con enlace) |
-| Ver todas las vidrierías y suspenderlas | Dueños del sistema | **/plataforma** |
+| Ver cifras y todas las vidrierías, suspenderlas | Superadmin | **Panel superadmin** (`/plataforma`) |
+| Ver los datos de una vidriería (solo lectura) | Superadmin | Panel → Vidrierías → «Ver sus datos» |
 
 ## Contraseñas temporales
 
@@ -31,15 +32,36 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
 - **Una vidriería** (panel de la plataforma): `empresas.activa = false`. Sus usuarios ven
   «La vidriería está suspendida» y el RLS no les devuelve nada.
 
+## Superadmin y «ver como»
+
+El superadmin es una **cuenta aparte, sin vidriería**, registrada en `plataforma_admins`.
+Entra por el mismo login y va directo a su panel (layout propio, menú oscuro): **Resumen**
+(cifras de 30 días, actividad diaria, vidrierías sin uso) y **Vidrierías** (tabla, usuarios
+de cada una, suspender/reactivar).
+
+«Ver sus datos» abre la app normal con los datos de esa vidriería y una franja arriba
+(«Viendo X · Solo lectura» y «Volver al panel»). Es **solo lectura y lo garantiza la base**:
+PostgREST corre las lecturas en transacciones READ ONLY y las escrituras no; mientras el
+superadmin está viendo, `current_empresa_id()` y `get_user_rol()` solo devuelven la vidriería
+(y rol admin) en transacciones de solo lectura. Cualquier escritura ve «sin empresa» y falla.
+La app además corta las escrituras antes de enviarlas para mostrar un aviso claro
+(`src/lib/supabase.ts`).
+
+Si en el futuro se agrega una función de **lectura** que la app llame por `supabase.rpc`,
+debe declararse `stable` (si queda `volatile`, el superadmin no verá su resultado). Si la
+llama el front, sumarla también a `RPC_PERMITIDAS` en `src/lib/supabase.ts`.
+
 ## Piezas
 
 | Pieza | Archivo |
 |---|---|
 | Migración (columna, admins de plataforma, funciones del panel, trigger de alta) | `supabase/migrations/20261203120000_cuentas_y_plataforma.sql` |
+| Migración «ver como» solo lectura | `supabase/migrations/20261203130000_plataforma_ver_como.sql` |
 | Edge Function que crea y administra usuarios (usa la service_role key) | `supabase/functions/usuarios-empresa/index.ts` |
 | Pantallas de login, recuperar, restablecer y cambio obligatorio | `src/pages/auth/` |
 | Tarjeta de usuarios | `src/pages/configuracion/UsuariosCard.tsx` |
-| Panel | `src/pages/plataforma/PlataformaPage.tsx` |
+| Panel superadmin | `src/pages/plataforma/` (layout, Resumen, Vidrierías) |
+| Franja de «ver como» | `src/components/layout/VistaPlataformaBanner.tsx` |
 
 ## Puesta en producción (una sola vez)
 
@@ -51,13 +73,14 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
    npx supabase functions deploy usuarios-empresa --project-ref ulzvkhedqadzdfuaxeea
    ```
    No necesita secretos: `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los pone Supabase.
-3. **Admins de la plataforma**: en el SQL Editor de producción, con el correo con el que
-   cada uno entra a la app (no se ponen en el repo porque es público):
+3. **Cuentas de superadmin**: crear una cuenta por persona **sin vidriería** en
+   Authentication → Users → Add user (correo y contraseña, «Auto Confirm User»). Luego, en
+   el SQL Editor (los correos no van en el repo porque es público):
    ```sql
    insert into public.plataforma_admins (user_id)
    select id from auth.users where email in ('correo1@...', 'correo2@...');
    ```
-   Si ese correo no tiene vidriería, al entrar va directo a `/plataforma`.
+   Al entrar con esa cuenta se abre el panel superadmin.
 4. **URLs de redirección** (Authentication → URL Configuration → Redirect URLs): agregar
    `https://vidriosystem.co/**` y `https://www.vidriosystem.co/**`. Sin esto el enlace del
    correo de recuperación vuelve a la raíz y no a `/restablecer`.
@@ -78,6 +101,7 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
 
 ## En local
 
-- `npx supabase db reset` deja a `admin@vidriosystem.local` como admin de la plataforma.
+- `npx supabase db reset` crea `superadmin@vidriosystem.local` (clave en `supabase/seed.sql`) y una
+  segunda vidriería de demo, «Vidrieria El Cristal (demo)», para probar el panel y «ver como».
 - Los correos no salen: se ven en Mailpit, `http://127.0.0.1:54324`.
 - La Edge Function corre con `npx supabase functions serve` (en otra terminal).

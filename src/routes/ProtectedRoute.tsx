@@ -13,11 +13,11 @@ export function ProtectedRoute() {
 
   if (usuario?.debe_cambiar_password) return <Navigate to="/cambiar-password" replace />
 
+  const enPanel = pathname === '/plataforma' || pathname.startsWith('/plataforma/')
+
   if (accesoBloqueado) {
-    // Un admin de la plataforma sin vidriería propia solo usa el panel.
-    if (esAdminPlataforma) {
-      return pathname === '/plataforma' ? <Outlet /> : <Navigate to="/plataforma" replace />
-    }
+    // El superadmin sin vidriería propia (y sin estar viendo una) solo usa su panel.
+    if (esAdminPlataforma) return enPanel ? <Outlet /> : <Navigate to="/plataforma" replace />
     return <AccesoBloqueadoPage motivo={accesoBloqueado} />
   }
 
