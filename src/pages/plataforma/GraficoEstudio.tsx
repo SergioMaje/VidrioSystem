@@ -18,7 +18,7 @@ type Clave = 'cotizaciones' | 'vendidas' | 'valor_vendido'
 const METRICAS: { clave: Clave; nombre: string; formato: (n: number) => string }[] = [
   { clave: 'cotizaciones', nombre: 'Cotizaciones creadas', formato: (n) => n.toLocaleString('es-CO') },
   { clave: 'vendidas', nombre: 'Cotizaciones vendidas', formato: (n) => n.toLocaleString('es-CO') },
-  { clave: 'valor_vendido', nombre: 'Valor vendido', formato: (n) => formatCOP(n) },
+  { clave: 'valor_vendido', nombre: 'Vendido a sus clientes', formato: (n) => formatCOP(n) },
 ]
 
 const PERIODOS = [7, 28, 90] as const
