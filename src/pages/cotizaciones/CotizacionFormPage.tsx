@@ -19,6 +19,11 @@ import {
   calcularTotales, codigoOpcion, IVA_PCT_DEFECTO, ivaPorDefecto, MAX_OPCIONES, numeroBaseEnvio, siguienteEtiqueta,
 } from '@/lib/cotizaciones'
 import { hoyBogota, mensajeError, sumarDias } from '@/lib/utils'
+import {
+  borrarBorrador, borrarTodo, claveBorrador, claveParte, guardarBorrador, haceCuanto, leerBorrador, leerParte, ultimoGuardado,
+} from '@/lib/borradorCotizacion'
+import { History, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import type { Cotizacion, CotizacionItem, EnvioCategoria } from '@/types/database'
 
 type ModoItem = 'referencia' | 'libre'
@@ -87,6 +92,16 @@ function letrasDeOpciones(
 }
 
 type ConItems = Cotizacion & { items: CotizacionItem[] }
+
+/** Lo que se respalda en localStorage mientras se arma la cotización. */
+type DatosFormulario = {
+  clienteId: string
+  fechaVencimiento: string
+  notas: string
+  categorias: CategoriaForm[]
+  opciones: OpcionForm[]
+  activa: number
+}
 
 /** Un envío ya guardado, como lo trabaja el formulario. */
 type EnvioCargado = {
@@ -291,6 +306,78 @@ export function CotizacionFormPage() {
   }, [modoAgregar, envioOrigen, modoEdicion, cargado, fechaInicial, ivaDefecto])
   const actual = JSON.stringify({ clienteId, fechaVencimiento, notas, categorias, opciones })
   useCambiosSinGuardar(inicial !== null && actual !== inicial)
+
+  // ── Borrador local: lo que se lleva sobrevive a salir, recargar o cerrar ──
+  const clave = usuario
+    ? claveBorrador(usuario.empresa_id, usuario.id,
+      modoEdicion && id ? { modo: 'editar', id } : modoAgregar && agregarA ? { modo: 'agregar', id: agregarA } : { modo: 'nueva' })
+    : null
+  // Se intenta recuperar una sola vez, apenas se conoce el formulario inicial;
+  // hasta entonces no se escribe nada para no pisar el borrador guardado.
+  const [revisado, setRevisado] = useState(false)
+  const [recuperadoEn, setRecuperadoEn] = useState<string | null>(null)
+  // Tras guardar en la base el borrador ya no sirve: no se vuelve a escribir.
+  const finalizado = useRef(false)
+
+  const aplicarDatos = (d: Omit<DatosFormulario, 'activa'>, nuevaActiva: number) => {
+    setClienteId(d.clienteId)
+    setFechaVencimiento(d.fechaVencimiento)
+    setNotas(d.notas)
+    setCategorias(d.categorias)
+    setOpciones(d.opciones)
+    setActiva(Math.min(Math.max(0, nuevaActiva), d.opciones.length - 1))
+    setEdicionItem(null)
+  }
+
+  // Va después de los efectos de carga (edición, agregar, IVA) para que lo
+  // recuperado sea lo último que se aplica.
+  useEffect(() => {
+    if (revisado || inicial === null || !clave) return
+    setRevisado(true)
+    // El ítem a medio armar lo recupera cada formulario por su cuenta; aquí
+    // solo se abre la pestaña donde quedó.
+    const enConfigurador = leerParte(claveParte(clave, 'configurador')) !== null
+    const enLibre = leerParte(claveParte(clave, 'item-libre')) !== null
+    if (enLibre && !enConfigurador) setModo('libre')
+    else if (enConfigurador) setModo('referencia')
+
+    let borrador = leerBorrador<DatosFormulario>(clave)
+    if (borrador && (!Array.isArray(borrador.datos.opciones) || borrador.datos.opciones.length === 0)) borrador = null
+    // Al editar o agregar, el borrador vale solo si la cotización en la base
+    // sigue como estaba cuando se empezó.
+    if (borrador && (modoEdicion || modoAgregar) && borrador.inicial !== inicial) {
+      borrarBorrador(clave)
+      borrador = null
+      toast({ title: 'La cotización cambió desde que la dejaste: se cargó la versión actual' })
+    }
+    if (borrador) {
+      ivaAplicado.current = true
+      aplicarDatos(borrador.datos, borrador.datos.activa)
+    }
+    if (borrador || enConfigurador || enLibre) setRecuperadoEn(ultimoGuardado(clave))
+    // aplicarDatos y toast no cambian lo que se decide aquí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revisado, inicial, clave, modoEdicion, modoAgregar])
+
+  useEffect(() => {
+    if (!revisado || inicial === null || !clave || finalizado.current) return
+    if (actual === inicial) borrarBorrador(clave)
+    else guardarBorrador<DatosFormulario>(clave, inicial, { ...JSON.parse(actual), activa })
+  }, [revisado, inicial, clave, actual, activa])
+
+  // Al descartar, los formularios del ítem se vuelven a montar vacíos.
+  const [versionFormularios, setVersionFormularios] = useState(0)
+  const descartarBorrador = () => {
+    if (clave) borrarTodo(clave)
+    if (inicial !== null) aplicarDatos(JSON.parse(inicial), cargado?.activa ?? 0)
+    setVersionFormularios((v) => v + 1)
+    setRecuperadoEn(null)
+  }
+
+  const finalizarBorrador = () => {
+    finalizado.current = true
+    if (clave) borrarTodo(clave)
+  }
 
   const letras = letrasDeOpciones(opciones, categorias, cargado?.letrasUsadas ?? {})
   // Posición de la categoría que forma el número (COT-…-2A): la guardada, o
@@ -522,6 +609,7 @@ export function CotizacionFormPage() {
             : undefined,
           variant: 'success',
         })
+        finalizarBorrador()
         navigate(`/cotizaciones/${guardada.id}`)
       } else if (modoAgregar && agregarA) {
         const nueva = await agregarOpcion.mutateAsync({
@@ -537,6 +625,7 @@ export function CotizacionFormPage() {
           },
         })
         toast({ title: `Opción ${nueva.numero} agregada al envío`, variant: 'success' })
+        finalizarBorrador()
         navigate(`/cotizaciones/${nueva.id}`)
       } else {
         const creada = await crearCotizacion.mutateAsync({
@@ -564,6 +653,7 @@ export function CotizacionFormPage() {
           title: (estado === 'borrador' ? `Borrador ${numero} guardado` : `Cotización ${numero} enviada`) + sufijo,
           variant: 'success',
         })
+        finalizarBorrador()
         navigate('/cotizaciones')
       }
     } catch (error) {
@@ -598,6 +688,28 @@ export function CotizacionFormPage() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      {recuperadoEn && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 xl:col-span-2"
+        >
+          <History className="h-4 w-4 shrink-0" />
+          <span className="flex-1">
+            Recuperamos la cotización que tenías sin guardar ({haceCuanto(recuperadoEn)}).
+          </span>
+          <Button type="button" variant="outline" size="sm" onClick={descartarBorrador}>
+            Descartar y empezar de nuevo
+          </Button>
+          <button
+            type="button"
+            onClick={() => setRecuperadoEn(null)}
+            className="rounded p-1 hover:bg-amber-100"
+            aria-label="Cerrar aviso"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       <Tabs value={modo} onValueChange={cambiarModo}>
         <TabsList>
           <TabsTrigger value="referencia">Con referencia</TabsTrigger>
@@ -605,6 +717,8 @@ export function CotizacionFormPage() {
         </TabsList>
         <TabsContent value="referencia" className="mt-4">
           <ConfiguradorProducto
+            key={`configurador-${versionFormularios}`}
+            claveRespaldo={claveParte(clave, 'configurador')}
             onAgregarItem={handleAgregarItem}
             edicion={edicionItem}
             onActualizarItem={handleActualizarItem}
@@ -613,6 +727,8 @@ export function CotizacionFormPage() {
         </TabsContent>
         <TabsContent value="libre" className="mt-4">
           <ItemLibreForm
+            key={`libre-${versionFormularios}`}
+            claveRespaldo={claveParte(clave, 'item-libre')}
             onAgregarItem={handleAgregarItem}
             edicion={edicionItem}
             onActualizarItem={handleActualizarItem}

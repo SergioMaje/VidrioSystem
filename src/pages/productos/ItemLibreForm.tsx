@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ShoppingCart, Check, Pencil, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -9,12 +9,28 @@ import { InputDinero } from '@/components/shared/InputDinero'
 import { formatCantidad, formatCOP } from '@/lib/utils'
 import type { EdicionItem } from './ConfiguradorProducto'
 import type { ItemCotizacion } from './PanelCotizacion'
+import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
 
 interface ItemLibreFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
   edicion?: EdicionItem | null
   onActualizarItem?: (idx: number, item: ItemCotizacion) => void
   onCancelarEdicion?: () => void
+  /**
+   * Dónde respaldar lo que se lleva escrito del ítem (localStorage), para no
+   * perderlo al salir de la página. Sin clave no se respalda.
+   */
+  claveRespaldo?: string | null
+}
+
+type CamposLibre = {
+  descripcion: string
+  anchoCm: string
+  altoCm: string
+  cantidad: string
+  precioUnitario: string
+  notas: string
+  notasCotizacion: string
 }
 
 /**
@@ -33,15 +49,18 @@ export function ItemLibreForm({
   edicion,
   onActualizarItem,
   onCancelarEdicion,
+  claveRespaldo,
 }: ItemLibreFormProps) {
-  const [descripcion, setDescripcion] = useState('')
-  const [anchoCm, setAnchoCm] = useState('')
-  const [altoCm, setAltoCm] = useState('')
+  // Lo que se llevaba escrito antes de salir de la página, si quedó respaldado.
+  const [respaldo] = useState(() => leerParte<CamposLibre>(claveRespaldo ?? null)?.valor ?? null)
+  const [descripcion, setDescripcion] = useState(respaldo?.descripcion ?? '')
+  const [anchoCm, setAnchoCm] = useState(respaldo?.anchoCm ?? '')
+  const [altoCm, setAltoCm] = useState(respaldo?.altoCm ?? '')
   // Vacía = 1: es un producto individual.
-  const [cantidad, setCantidad] = useState('')
-  const [precioUnitario, setPrecioUnitario] = useState('')
-  const [notas, setNotas] = useState('')
-  const [notasCotizacion, setNotasCotizacion] = useState('')
+  const [cantidad, setCantidad] = useState(respaldo?.cantidad ?? '')
+  const [precioUnitario, setPrecioUnitario] = useState(respaldo?.precioUnitario ?? '')
+  const [notas, setNotas] = useState(respaldo?.notas ?? '')
+  const [notasCotizacion, setNotasCotizacion] = useState(respaldo?.notasCotizacion ?? '')
 
   const limpiar = () => {
     setDescripcion('')
@@ -54,12 +73,16 @@ export function ItemLibreForm({
   }
 
   // Al entrar en edición se precarga el ítem; al salir, el formulario vuelve a
-  // quedar limpio para el siguiente alta.
+  // quedar limpio para el siguiente alta. Al montar no se limpia: puede traer
+  // lo respaldado.
+  const habiaEdicion = useRef(false)
   useEffect(() => {
     if (!edicion) {
-      limpiar()
+      if (habiaEdicion.current) limpiar()
+      habiaEdicion.current = false
       return
     }
+    habiaEdicion.current = true
     const { item } = edicion
     setDescripcion(item.descripcion)
     setAnchoCm(item.ancho_cm != null ? String(item.ancho_cm) : '')
@@ -69,6 +92,14 @@ export function ItemLibreForm({
     setNotas(item.notas ?? '')
     setNotasCotizacion(item.notas_cotizacion ?? '')
   }, [edicion])
+
+  // Se respalda el ítem nuevo a medio escribir; mientras se edita uno ya
+  // agregado, lo editado vive en la cotización y no se respalda aquí.
+  useEffect(() => {
+    if (edicion || !claveRespaldo) return
+    const campos: CamposLibre = { descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion }
+    guardarParte(claveRespaldo, Object.values(campos).some((v) => v.trim()) ? campos : null)
+  }, [edicion, claveRespaldo, descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion])
 
   const ancho = parseFloat(anchoCm) || 0
   const alto = parseFloat(altoCm) || 0
