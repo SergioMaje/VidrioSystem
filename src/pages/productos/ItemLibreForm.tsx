@@ -136,6 +136,7 @@ export function ItemLibreForm({
     opciones: [],
     notas: notas.trim() || null,
     notas_cotizacion: notasCotizacion.trim() || null,
+    predeterminada_id: null,
   })
 
   const guardarItem = () => {

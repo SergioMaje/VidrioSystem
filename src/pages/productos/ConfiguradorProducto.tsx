@@ -389,6 +389,7 @@ export function ConfiguradorProducto({
       opciones,
       notas: especificaciones.trim() || null,
       notas_cotizacion: notasCotizacion.trim() || null,
+      predeterminada_id: null,
     }
   }
 

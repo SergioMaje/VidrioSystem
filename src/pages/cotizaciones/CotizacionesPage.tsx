@@ -18,6 +18,7 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePestanaUrl } from '@/hooks/usePestanaUrl'
 import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
+import { PredeterminadasTab } from './PredeterminadasTab'
 import { useAuth } from '@/hooks/useAuth'
 import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
 
@@ -30,9 +31,9 @@ const FILTROS_COMPUESTOS: Record<string, string> = {
   por_cobrar: 'Por cobrar',
 }
 
-const PESTANAS = ['cotizaciones', 'ordenes'] as const
+const PESTANAS = ['cotizaciones', 'ordenes', 'predeterminadas'] as const
 
-/** Cotizaciones y las órdenes de trabajo que nacen al aprobarlas. */
+/** Cotizaciones, las órdenes de trabajo que nacen al aprobarlas y las predeterminadas. */
 export function CotizacionesPage() {
   const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
   return (
@@ -40,12 +41,16 @@ export function CotizacionesPage() {
       <TabsList data-pestanas-flechas>
         <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
         <TabsTrigger value="ordenes">Órdenes de trabajo</TabsTrigger>
+        <TabsTrigger value="predeterminadas">Predeterminadas</TabsTrigger>
       </TabsList>
       <TabsContent value="cotizaciones" className="mt-4">
         <CotizacionesLista />
       </TabsContent>
       <TabsContent value="ordenes" className="mt-4">
         <OrdenesPage />
+      </TabsContent>
+      <TabsContent value="predeterminadas" className="mt-4">
+        <PredeterminadasTab />
       </TabsContent>
     </Tabs>
   )
