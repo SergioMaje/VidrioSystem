@@ -26,9 +26,8 @@ export function ResumenPlataformaPage() {
       pagando: activas.filter((e) => ingresoMensual(e) > 0).length,
       vencidas: vencidas.length,
       valorVencido: vencidas.reduce((s, e) => s + e.valor_plan, 0),
-      cotizaciones: lista.reduce((s, e) => s + e.cotizaciones_30d, 0),
-      vendidas: lista.reduce((s, e) => s + e.vendidas_30d, 0),
-      vendido: lista.reduce((s, e) => s + e.valor_vendido_30d, 0),
+      usuarios: lista.reduce((s, e) => s + e.usuarios_activos, 0),
+      usuariosTotal: lista.reduce((s, e) => s + e.usuarios_total, 0),
     }
   }, [empresas])
 
@@ -42,18 +41,16 @@ export function ResumenPlataformaPage() {
           {
             etiqueta: 'Ingreso mensual',
             valor: formatCOP(t.mrr),
-            nota:
-              t.vencidas > 0 ? (
-                <span className="text-red-700">
-                  {t.vencidas} con cobro vencido ({formatCOP(t.valorVencido)})
-                </span>
-              ) : (
-                `${t.pagando} vidrierías pagando, cobros al día`
-              ),
+            nota: `${t.pagando} vidrierías pagando`,
           },
           { etiqueta: 'Vidrierías activas', valor: t.activas, nota: `${t.enPrueba} en prueba · ${t.suspendidas} suspendidas` },
-          { etiqueta: 'Cotizaciones, 30 días', valor: t.cotizaciones, nota: `${t.vendidas} vendidas` },
-          { etiqueta: 'Vendido por ellas, 30 días', valor: formatCOP(t.vendido), nota: 'A sus propios clientes' },
+          {
+            etiqueta: 'Cobros vencidos',
+            valor: formatCOP(t.valorVencido),
+            nota: t.vencidas > 0 ? `${t.vencidas} vidriería${t.vencidas === 1 ? '' : 's'} sin pagar` : 'Ninguno',
+            alerta: t.vencidas > 0,
+          },
+          { etiqueta: 'Usuarios activos', valor: t.usuarios, nota: `De ${t.usuariosTotal} creados en todas las vidrierías` },
         ]}
       />
 

@@ -151,11 +151,16 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
             nota: `Último ingreso: ${haceCuanto(empresa.ultimo_ingreso).toLowerCase()}`,
           },
           { etiqueta: 'Clientes', valor: empresa.clientes },
-          { etiqueta: 'Cotizaciones, 30 días', valor: empresa.cotizaciones_30d, nota: `${empresa.cotizaciones_total} en total` },
+          { etiqueta: 'Cotizaciones en total', valor: empresa.cotizaciones_total, nota: 'Desde que empezó' },
           {
-            etiqueta: 'Vendido, 30 días',
-            valor: formatCOP(empresa.valor_vendido_30d),
-            nota: `${empresa.vendidas_30d} cotizaciones vendidas`,
+            etiqueta: 'Te paga',
+            valor: empresa.plan === 'prueba' || empresa.plan === 'gratis' ? '—' : formatCOP(empresa.valor_plan),
+            nota:
+              empresa.plan === 'prueba'
+                ? 'En prueba'
+                : empresa.plan === 'gratis'
+                  ? 'Plan gratis'
+                  : `${empresa.plan === 'anual' ? 'Al año' : 'Al mes'}${empresa.proximo_cobro ? ` · ${textoCobro(empresa.proximo_cobro).toLowerCase()}` : ''}`,
           },
         ]}
       />
