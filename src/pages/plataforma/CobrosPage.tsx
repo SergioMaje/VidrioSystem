@@ -89,18 +89,16 @@ export function CobrosPage() {
       <Cifras
         cargando={cargandoEmpresas || cargandoPagos}
         items={[
-          { etiqueta: 'Ingreso mensual esperado', color: 'verde', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
-          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, color: 'azul', valor: formatCOP(cifras.cobradoMes) },
+          { etiqueta: 'Ingreso mensual esperado', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
+          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, valor: formatCOP(cifras.cobradoMes) },
           {
             etiqueta: 'Vencido',
-            color: 'naranja',
             valor: formatCOP(cifras.vencido),
             nota: cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
             alerta: cifras.vencido > 0,
           },
           {
             etiqueta: 'Por cobrar, 30 días',
-            color: 'morado',
             valor: formatCOP(cifras.porCobrar),
             nota: cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
           },

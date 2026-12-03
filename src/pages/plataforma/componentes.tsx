@@ -37,13 +37,21 @@ export function Encabezado({
 
 export type ColorCifra = 'azul' | 'verde' | 'naranja' | 'rojo' | 'morado' | 'gris'
 
-const COLORES_CIFRA: Record<ColorCifra, { punto: string }> = {
-  azul: { punto: 'bg-apple-azul' },
-  verde: { punto: 'bg-apple-verde' },
-  naranja: { punto: 'bg-apple-naranja' },
-  rojo: { punto: 'bg-apple-rojo' },
-  morado: { punto: 'bg-apple-morado' },
-  gris: { punto: 'bg-gris-400' },
+const RELLENO: Record<ColorCifra, string> = {
+  azul: 'bg-apple-azul',
+  verde: 'bg-apple-verde',
+  naranja: 'bg-apple-naranja',
+  rojo: 'bg-apple-rojo',
+  morado: 'bg-apple-morado',
+  gris: 'bg-gris-300',
+}
+
+/** Cuánto del total: barra fina de un solo color con el texto «X de Y …» y el porcentaje. */
+export interface ProgresoCifra {
+  valor: number
+  total: number
+  texto: string
+  color?: ColorCifra
 }
 
 export interface Cifra {
@@ -51,44 +59,67 @@ export interface Cifra {
   valor: ReactNode
   nota?: ReactNode
   alerta?: boolean
-  color?: ColorCifra
+  progreso?: ProgresoCifra
 }
 
 /**
- * Cifras principales: nombre con un punto de color, el número grande y una nota corta.
+ * Cifras principales en una sola franja de vidrio dividida por líneas finas (como los
+ * resúmenes de Bolsa o Salud de Apple). Cada cifra puede mostrar de qué está compuesta.
  */
 export function Cifras({ items, cargando }: { items: Cifra[]; cargando?: boolean }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((c) => {
-        const color = COLORES_CIFRA[c.alerta ? 'rojo' : (c.color ?? 'gris')]
-        return (
-          <div key={c.etiqueta} className={cn(vidrio, 'flex flex-col px-5 py-4')}>
-            <p className="flex items-center gap-2 text-[13px] font-medium text-gris-500">
-              {c.color && <span className={cn('h-2 w-2 rounded-full', color.punto)} />}
-              {c.etiqueta}
-            </p>
-            {cargando ? (
-              <>
-                <Esqueleto className="mt-4 h-7 w-28" />
-                <Esqueleto className="mt-3 h-2.5 w-36" />
-              </>
-            ) : (
-              <>
-                <p
-                  className={cn(
-                    'mt-3 text-[30px] font-semibold leading-none tabular-nums tracking-[-0.02em]',
-                    c.alerta ? 'text-apple-rojo-texto' : 'text-gris-900'
-                  )}
-                >
-                  {c.valor}
-                </p>
-                {c.nota && <p className="mt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
-              </>
-            )}
-          </div>
-        )
-      })}
+    <div
+      className={cn(
+        vidrio,
+        'grid divide-y divide-gris-900/[0.06] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x',
+        '[&>*:nth-child(n+3)]:sm:border-t [&>*:nth-child(n+3)]:sm:border-gris-900/[0.06] [&>*:nth-child(n+3)]:lg:border-t-0 [&>*:nth-child(even)]:sm:border-l [&>*:nth-child(even)]:sm:border-gris-900/[0.06] lg:[&>*]:border-l-0'
+      )}
+    >
+      {items.map((c) => (
+        <div key={c.etiqueta} className="flex min-w-0 flex-col px-6 py-5">
+          <p className="text-[13px] font-medium text-gris-500">{c.etiqueta}</p>
+          {cargando ? (
+            <>
+              <Esqueleto className="mt-3 h-8 w-28" />
+              <Esqueleto className="mt-4 h-1.5 w-full rounded-full" />
+            </>
+          ) : (
+            <>
+              <p
+                className={cn(
+                  'mt-1.5 truncate text-[34px] font-semibold leading-tight tabular-nums tracking-[-0.03em]',
+                  c.alerta ? 'text-apple-rojo-texto' : 'text-gris-900'
+                )}
+              >
+                {c.valor}
+              </p>
+              {c.progreso ? <Progreso {...c.progreso} /> : c.nota && <p className="mt-auto pt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Progreso({ valor, total, texto, color = 'azul' }: ProgresoCifra) {
+  const pct = total > 0 ? Math.round((valor / total) * 100) : 0
+  return (
+    <div className="mt-auto pt-4">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
+        <span className="truncate text-gris-500">{texto}</span>
+        <span className="shrink-0 font-medium tabular-nums text-gris-700">{pct} %</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={texto}
+        className="mt-2 h-1 overflow-hidden rounded-full bg-gris-900/[0.07]"
+      >
+        <div className={cn('h-full rounded-full transition-[width] duration-700', RELLENO[color])} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   )
 }

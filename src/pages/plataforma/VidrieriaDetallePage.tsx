@@ -149,15 +149,13 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
         items={[
           {
             etiqueta: 'Usuarios activos',
-            color: 'morado',
             valor: empresa.usuarios_activos,
             nota: `Último ingreso: ${haceCuanto(empresa.ultimo_ingreso).toLowerCase()}`,
           },
-          { etiqueta: 'Clientes', color: 'azul', valor: empresa.clientes },
-          { etiqueta: 'Cotizaciones en total', color: 'naranja', valor: empresa.cotizaciones_total, nota: 'Desde que empezó' },
+          { etiqueta: 'Clientes', valor: empresa.clientes },
+          { etiqueta: 'Cotizaciones en total', valor: empresa.cotizaciones_total, nota: 'Desde que empezó' },
           {
             etiqueta: 'Te paga',
-            color: 'verde',
             valor: empresa.plan === 'prueba' || empresa.plan === 'gratis' ? '—' : formatCOP(empresa.valor_plan),
             nota:
               empresa.plan === 'prueba'

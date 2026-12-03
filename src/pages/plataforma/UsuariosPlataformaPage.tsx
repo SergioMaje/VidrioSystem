@@ -77,10 +77,10 @@ export function UsuariosPlataformaPage() {
       <Cifras
         cargando={isLoading}
         items={[
-          { etiqueta: 'Usuarios', color: 'azul', valor: usuarios?.length ?? 0 },
-          { etiqueta: 'Activos', color: 'verde', valor: conteos.activos },
-          { etiqueta: 'Entraron esta semana', color: 'morado', valor: semana },
-          { etiqueta: 'Nunca han entrado', color: 'naranja', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
+          { etiqueta: 'Usuarios', valor: usuarios?.length ?? 0 },
+          { etiqueta: 'Activos', valor: conteos.activos },
+          { etiqueta: 'Entraron esta semana', valor: semana },
+          { etiqueta: 'Nunca han entrado', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
         ]}
       />
 

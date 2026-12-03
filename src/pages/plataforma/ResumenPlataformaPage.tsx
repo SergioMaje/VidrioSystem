@@ -40,19 +40,33 @@ export function ResumenPlataformaPage() {
         items={[
           {
             etiqueta: 'Ingreso mensual',
-            color: 'verde',
             valor: formatCOP(t.mrr),
-            nota: t.pagando === 1 ? '1 vidriería pagando' : `${t.pagando} vidrierías pagando`,
+            progreso: { valor: t.pagando, total: t.activas, texto: `${t.pagando} de ${t.activas} vidrierías pagan`, color: 'verde' },
           },
-          { etiqueta: 'Vidrierías activas', color: 'azul', valor: t.activas, nota: `${t.enPrueba} en prueba · ${t.suspendidas} suspendida${t.suspendidas === 1 ? '' : 's'}` },
+          {
+            etiqueta: 'Vidrierías activas',
+            valor: t.activas,
+            progreso: {
+              valor: t.activas,
+              total: t.activas + t.suspendidas,
+              texto: t.enPrueba > 0 ? `${t.enPrueba} en prueba` : `${t.suspendidas} suspendida${t.suspendidas === 1 ? '' : 's'}`,
+              color: 'azul',
+            },
+          },
           {
             etiqueta: 'Cobros vencidos',
-            color: 'naranja',
             valor: formatCOP(t.valorVencido),
-            nota: t.vencidas > 0 ? `${t.vencidas} vidriería${t.vencidas === 1 ? '' : 's'} sin pagar` : 'Ninguno',
             alerta: t.vencidas > 0,
+            progreso:
+              t.vencidas > 0
+                ? { valor: t.vencidas, total: t.activas, texto: `${t.vencidas} de ${t.activas} sin pagar`, color: 'rojo' }
+                : { valor: t.activas, total: t.activas, texto: 'Todas al día', color: 'verde' },
           },
-          { etiqueta: 'Usuarios activos', color: 'morado', valor: t.usuarios, nota: `De ${t.usuariosTotal} creado${t.usuariosTotal === 1 ? '' : 's'} en total` },
+          {
+            etiqueta: 'Usuarios activos',
+            valor: t.usuarios,
+            progreso: { valor: t.usuarios, total: t.usuariosTotal, texto: `${t.usuarios} de ${t.usuariosTotal} con acceso`, color: 'morado' },
+          },
         ]}
       />
 
