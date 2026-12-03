@@ -56,6 +56,7 @@ import {
 } from '@/lib/lados'
 import type { LadoCorredizo, LadoMedicion, OpcionCotizacion } from '@/types/database'
 import type { ItemCotizacion } from './PanelCotizacion'
+import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
 
 const MARGEN_VENTA = 1.35
 
@@ -104,6 +105,25 @@ interface ConfiguradorProductoProps {
   edicion?: EdicionItem | null
   onActualizarItem?: (idx: number, item: ItemCotizacion) => void
   onCancelarEdicion?: () => void
+  /**
+   * Dónde respaldar el producto a medio configurar (localStorage), para no
+   * perderlo al salir de la página. Sin clave no se respalda.
+   */
+  claveRespaldo?: string | null
+}
+
+/** Lo que se respalda del producto a medio configurar. La imagen de la ficha no: pesa demasiado. */
+type CamposConfigurador = {
+  medidas: Medidas
+  colorPerfil: string
+  referenciaId: string
+  especificaciones: string
+  notasCotizacion: string
+  ladoMedicion: LadoMedicion
+  ladoCorredizo: LadoCorredizo
+  vidrioSel: SeleccionVidrio
+  chapaItemId: string
+  peliculaItemId: string
 }
 
 export function ConfiguradorProducto({
@@ -111,12 +131,16 @@ export function ConfiguradorProducto({
   edicion,
   onActualizarItem,
   onCancelarEdicion,
+  claveRespaldo,
 }: ConfiguradorProductoProps) {
+  // Lo que se llevaba configurado antes de salir de la página, si quedó respaldado.
+  const [respaldo] = useState(() => leerParte<CamposConfigurador>(claveRespaldo ?? null)?.valor ?? null)
+
   // Las cuatro medidas son la fuente de verdad; ancho y alto se derivan de ellas.
   // Se piden siempre las cuatro: quien mide en obra las toma todas, y con dos inputs
   // producción terminaba cortando a la medida nominal aunque el vano no lo fuera.
   // El 0 es el centinela de "sin capturar"; ninguna medida real vale 0.
-  const [medidas, setMedidas] = useState<Medidas>(() => medidasRegulares(0, 0))
+  const [medidas, setMedidas] = useState<Medidas>(() => respaldo?.medidas ?? medidasRegulares(0, 0))
   const anchoCm = anchoNominal(medidas)
   const altoCm = altoNominal(medidas)
   const medidasCompletas = LADOS_MEDIDA.every(({ campo }) => medidas[campo] > 0)
@@ -124,19 +148,19 @@ export function ConfiguradorProducto({
   const setLado = (lado: keyof Medidas, v: number) =>
     setMedidas((m) => ({ ...m, [lado]: v }))
 
-  const [colorPerfil, setColorPerfil] = useState('#9CA3AF')
-  const [referenciaId, setReferenciaId] = useState<string>('')
-  const [especificaciones, setEspecificaciones] = useState('')
-  const [notasCotizacion, setNotasCotizacion] = useState('')
+  const [colorPerfil, setColorPerfil] = useState(respaldo?.colorPerfil ?? '#9CA3AF')
+  const [referenciaId, setReferenciaId] = useState<string>(respaldo?.referenciaId ?? '')
+  const [especificaciones, setEspecificaciones] = useState(respaldo?.especificaciones ?? '')
+  const [notasCotizacion, setNotasCotizacion] = useState(respaldo?.notasCotizacion ?? '')
 
   // Se guardan crudos, tal como los dicta quien mide. La normalización al marco
   // canónico (exterior) ocurre solo al dibujar, en ladoCorredizoExterior().
-  const [ladoMedicion, setLadoMedicion] = useState<LadoMedicion>('exterior')
-  const [ladoCorredizo, setLadoCorredizo] = useState<LadoCorredizo>('derecha')
+  const [ladoMedicion, setLadoMedicion] = useState<LadoMedicion>(respaldo?.ladoMedicion ?? 'exterior')
+  const [ladoCorredizo, setLadoCorredizo] = useState<LadoCorredizo>(respaldo?.ladoCorredizo ?? 'derecha')
 
-  const [vidrioSel, setVidrioSel] = useState<SeleccionVidrio>(VIDRIO_VACIO)
-  const [chapaItemId, setChapaItemId] = useState(NINGUNO)
-  const [peliculaItemId, setPeliculaItemId] = useState(NINGUNO)
+  const [vidrioSel, setVidrioSel] = useState<SeleccionVidrio>(respaldo?.vidrioSel ?? VIDRIO_VACIO)
+  const [chapaItemId, setChapaItemId] = useState(respaldo?.chapaItemId ?? NINGUNO)
+  const [peliculaItemId, setPeliculaItemId] = useState(respaldo?.peliculaItemId ?? NINGUNO)
 
   const [imagenFicha, setImagenFicha] = useState<string | null>(null)
   // En el render y no en imprimirFicha(), que es sincrona y no puede esperar la query.
@@ -192,7 +216,17 @@ export function ConfiguradorProducto({
    *  catálogo ya tiene con qué resolverlo. null = sin precarga pendiente. */
   const vidrioPendienteRef = useRef<{ itemId: string | null } | null>(null)
 
+  /** Vidrio respaldado: se respeta mientras la referencia sea la misma con la
+   *  que se guardó, en vez de reponer el de la plantilla cuando llegan los datos. */
+  const vidrioRespaldadoRef = useRef<{ referenciaId: string } | null>(
+    respaldo && respaldo.vidrioSel.tipo ? { referenciaId: respaldo.referenciaId } : null
+  )
+
   useEffect(() => {
+    if (vidrioRespaldadoRef.current) {
+      if (vidrioRespaldadoRef.current.referenciaId === referenciaId) return
+      vidrioRespaldadoRef.current = null
+    }
     const pendiente = vidrioPendienteRef.current
     const objetivoId = pendiente ? pendiente.itemId : componenteVidrio?.item_id ?? null
     const preseleccion = objetivoId
@@ -210,10 +244,14 @@ export function ConfiguradorProducto({
           }
         : VIDRIO_VACIO
     )
+    // referenciaId solo se lee para soltar el vidrio respaldado; el reajuste
+    // sigue dependiendo de la plantilla y el catálogo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [componenteVidrio, catalogo])
 
   useEffect(() => {
     if (!edicion) return
+    vidrioRespaldadoRef.current = null
     const it = edicion.item
     setReferenciaId(it.referencia_id ?? '')
     setMedidas(medidasDeItem(it))
@@ -228,6 +266,21 @@ export function ConfiguradorProducto({
       itemId: it.opciones?.find((o) => o.rol === 'vidrio')?.item_id ?? null,
     }
   }, [edicion])
+
+  // Se respalda el producto nuevo a medio configurar; mientras se edita uno ya
+  // agregado, lo editado vive en la cotización y no se respalda aquí.
+  useEffect(() => {
+    if (edicion || !claveRespaldo) return
+    const algo = !!referenciaId || LADOS_MEDIDA.some(({ campo }) => medidas[campo] > 0) ||
+      !!especificaciones.trim() || !!notasCotizacion.trim()
+    guardarParte<CamposConfigurador>(claveRespaldo, algo
+      ? {
+          medidas, colorPerfil, referenciaId, especificaciones, notasCotizacion,
+          ladoMedicion, ladoCorredizo, vidrioSel, chapaItemId, peliculaItemId,
+        }
+      : null)
+  }, [edicion, claveRespaldo, medidas, colorPerfil, referenciaId, especificaciones, notasCotizacion,
+    ladoMedicion, ladoCorredizo, vidrioSel, chapaItemId, peliculaItemId])
 
   const vidriosPorTipo = catalogo.vidrios.filter((o) => claveTipo(o) === vidrioSel.tipo)
   const vidriosPorCalibre = vidriosPorTipo.filter((o) => claveCalibre(o) === vidrioSel.calibre)

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { History, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -18,6 +18,8 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePestanaUrl } from '@/hooks/usePestanaUrl'
 import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
+import { useAuth } from '@/hooks/useAuth'
+import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
 
@@ -55,6 +57,10 @@ function CotizacionesLista() {
   const [searchParams] = useSearchParams()
   const [busqueda, setBusqueda] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
+  // Una cotización nueva que quedó a medias (respaldada en este navegador).
+  const { usuario } = useAuth()
+  const [sinTerminar] = useState(() =>
+    usuario ? ultimoGuardado(claveBorrador(usuario.empresa_id, usuario.id, { modo: 'nueva' })) : null)
 
   const { data: cotizaciones, isLoading } = useCotizaciones()
   const { data: saldos } = useSaldos()
@@ -125,6 +131,19 @@ function CotizacionesLista() {
           Nueva cotización
         </Button>
       </div>
+
+      {sinTerminar && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800"
+        >
+          <History className="h-4 w-4 shrink-0" />
+          <span className="flex-1">Tienes una cotización nueva sin terminar ({haceCuanto(sinTerminar)}).</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => navigate('/cotizaciones/nueva')}>
+            Continuarla
+          </Button>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-0">
