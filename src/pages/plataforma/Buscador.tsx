@@ -85,12 +85,13 @@ export function Buscador({ abierto, onCerrar }: { abierto: boolean; onCerrar: ()
             }}
             placeholder="Nombre de la vidriería, de un usuario o su correo"
             aria-label="Buscar vidriería o usuario"
-            className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-stone-400"
+            maxLength={80}
+            className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-stone-400"
           />
-          <kbd className="rounded border border-stone-200 px-1.5 font-mono text-[11px] text-stone-400">Esc</kbd>
+          <kbd className="shrink-0 rounded border border-stone-200 px-1.5 font-mono text-[11px] text-stone-400">Esc</kbd>
         </div>
-        <ul className="max-h-80 overflow-y-auto py-2">
-          {resultados.length === 0 && <li className="px-4 py-8 text-center text-sm text-stone-400">Nada con «{texto}»</li>}
+        <ul className="max-h-80 overflow-y-auto overflow-x-hidden py-2">
+          {resultados.length === 0 && <li className="truncate px-6 py-8 text-center text-sm text-stone-400">Nada con «{texto.trim()}»</li>}
           {!texto && resultados.length > 0 && (
             <li className="px-4 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-stone-400">Vidrierías</li>
           )}

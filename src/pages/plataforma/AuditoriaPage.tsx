@@ -85,6 +85,7 @@ export function AuditoriaPage() {
         </select>
         <input
           placeholder="Vidriería o detalle"
+          maxLength={80}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           className="h-9 min-w-56 flex-1 rounded-md border border-stone-200 bg-white px-3 text-sm outline-none focus:border-stone-400 sm:flex-none"

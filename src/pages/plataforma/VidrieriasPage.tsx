@@ -89,6 +89,7 @@ export function VidrieriasPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               placeholder="Filtrar por nombre"
+              maxLength={80}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="h-9 w-full rounded-md border border-stone-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-stone-400"
