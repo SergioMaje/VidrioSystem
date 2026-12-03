@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
+import { FondoApple, Marca } from '@/components/shared/FondoApple'
 import { cn } from '@/lib/utils'
 import { CodigoInput, VidaCodigo } from './CodigoInput'
 
@@ -80,53 +81,56 @@ export function DosPasosPage() {
   const vinculando = estado.paso === 'inscribir'
 
   return (
-    <div className="grid min-h-screen bg-stone-100 text-stone-900 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+    <FondoApple>
+    <div className="grid min-h-screen text-gris-900 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
       {/* Contexto: qué es este acceso y en qué paso va. */}
-      <aside className="hidden flex-col justify-between border-r border-stone-200 p-12 lg:flex">
-        <p className="text-sm font-semibold tracking-tight">
-          VidrioSystem <span className="font-normal text-stone-400">/ administración</span>
+      <aside className="hidden flex-col justify-between p-12 lg:flex">
+        <Marca subtitulo="Administración" />
+        <p className="sr-only">
+          VidrioSystem administración
         </p>
 
         <div className="max-w-md">
-          <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight">
+          <h1 className="text-[44px] font-bold leading-[1.05] tracking-[-0.03em]">
             Acceso del equipo
             <br />
-            <span className="text-stone-400">de VidrioSystem.</span>
+            <span className="bg-gradient-to-r from-[#0071e3] to-[#5e5ce6] bg-clip-text text-transparent">de VidrioSystem.</span>
           </h1>
-          <p className="mt-5 text-[15px] leading-relaxed text-stone-600">
+          <p className="mt-5 text-[15px] leading-relaxed text-gris-600">
             Desde aquí se ven todas las vidrierías, sus cobros y sus datos. Por eso, además de la contraseña, pedimos el
             código de tu celular. Cada acción queda registrada con tu nombre.
           </p>
         </div>
 
-        <ol className="space-y-3 text-sm">
-          <Etapa hecho titulo="Contraseña" detalle={user?.email} />
-          <Etapa actual titulo={vinculando ? 'Vincular tu celular' : 'Código del celular'} detalle="App de autenticación" />
+        <ol className="max-w-sm rounded-2xl border border-white/80 bg-white/60 p-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+          <Etapa hecho n={1} titulo="Contraseña" detalle={user?.email} />
+          <Etapa actual n={2} titulo={vinculando ? 'Vincular tu celular' : 'Código del celular'} detalle="Abre tu app de autenticación" />
         </ol>
       </aside>
 
       {/* Formulario. */}
-      <main className="flex flex-col bg-white px-6 py-10 sm:px-12 lg:py-12">
+      <main className="flex flex-col px-4 py-6 sm:px-8 lg:py-8">
+        <div className="flex flex-1 flex-col rounded-[28px] border border-white/80 bg-white/70 px-6 py-8 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_30px_70px_-24px_rgba(0,0,0,0.25)] backdrop-blur-2xl sm:px-10">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold lg:hidden">VidrioSystem</span>
-          <span className="text-stone-400 max-lg:hidden">Paso 2 de 2</span>
-          <button type="button" onClick={signOut} className="text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline">
+          <span className="text-gris-400 max-lg:hidden">Paso 2 de 2</span>
+          <button type="button" onClick={signOut} className="text-gris-500 underline-offset-4 hover:text-gris-900 hover:underline">
             Salir
           </button>
         </div>
 
         <div className="my-auto w-full max-w-sm py-10 lg:mx-auto">
-          {estado.paso === 'cargando' && <Loader2 className="h-5 w-5 animate-spin text-stone-400" />}
+          {estado.paso === 'cargando' && <Loader2 className="h-5 w-5 animate-spin text-gris-400" />}
 
           {estado.paso === 'error' && (
-            <p className="text-sm text-red-700">No se pudo preparar la verificación: {estado.mensaje}</p>
+            <p className="text-sm text-apple-rojo-texto">No se pudo preparar la verificación: {estado.mensaje}</p>
           )}
 
           {estado.paso === 'verificar' && (
             <>
-              <h2 className="text-2xl font-semibold tracking-tight">Código de verificación</h2>
-              <p className="mt-2 text-sm leading-relaxed text-stone-500">
-                Abre tu app de autenticación y escribe el código de <strong className="font-medium text-stone-800">VidrioSystem</strong>.
+              <h2 className="text-[28px] font-semibold tracking-[-0.02em]">Código de verificación</h2>
+              <p className="mt-2 text-sm leading-relaxed text-gris-500">
+                Abre tu app de autenticación y escribe el código de <strong className="font-medium text-gris-800">VidrioSystem</strong>.
               </p>
             </>
           )}
@@ -147,11 +151,11 @@ export function DosPasosPage() {
                 disabled={enviando}
                 error={!!error}
               />
-              {error ? <p className="text-sm text-red-700">{error}</p> : <VidaCodigo />}
+              {error ? <p className="text-sm text-apple-rojo-texto">{error}</p> : <VidaCodigo />}
               <button
                 type="submit"
                 disabled={codigo.length !== 6 || enviando}
-                className="flex h-11 w-full items-center justify-center rounded-md bg-stone-900 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:bg-stone-200 disabled:text-stone-400"
+                className="flex h-11 w-full items-center justify-center rounded-xl bg-apple-azul text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(0,113,227,0.35)] transition-colors hover:bg-apple-azul-oscuro disabled:bg-gris-900/[0.06] disabled:text-gris-400 disabled:shadow-none"
               >
                 {enviando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {vinculando ? 'Vincular y entrar' : 'Entrar al panel'}
@@ -160,31 +164,55 @@ export function DosPasosPage() {
           )}
 
           {estado.paso === 'verificar' && (
-            <p className="mt-8 border-t border-stone-100 pt-5 text-xs leading-relaxed text-stone-400">
+            <p className="mt-8 border-t border-gris-100 pt-5 text-xs leading-relaxed text-gris-400">
               ¿Perdiste el celular? Pide a otro superadmin que te quite la app vinculada; al entrar te saldrá un código QR
               nuevo.
             </p>
           )}
         </div>
+        </div>
       </main>
     </div>
+    </FondoApple>
   )
 }
 
-function Etapa({ titulo, detalle, hecho, actual }: { titulo: string; detalle?: string; hecho?: boolean; actual?: boolean }) {
+function Etapa({
+  titulo,
+  detalle,
+  hecho,
+  actual,
+  n,
+}: {
+  titulo: string
+  detalle?: string
+  hecho?: boolean
+  actual?: boolean
+  n: number
+}) {
   return (
-    <li className="flex items-center gap-3">
+    <li
+      aria-current={actual ? 'step' : undefined}
+      className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5', actual && 'bg-white/90 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.1)]')}
+    >
       <span
         className={cn(
-          'flex h-6 w-6 items-center justify-center rounded-full border text-xs',
-          hecho && 'border-stone-900 bg-stone-900 text-white',
-          actual && 'border-stone-900 text-stone-900'
+          'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold',
+          hecho && 'bg-apple-verde text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]',
+          actual && 'bg-apple-azul/10 text-apple-azul',
+          !hecho && !actual && 'bg-gris-900/[0.05] text-gris-400'
         )}
       >
-        {hecho ? <Check className="h-3.5 w-3.5" /> : '2'}
+        {hecho ? <Check className="h-4 w-4" strokeWidth={2.75} /> : n}
+        {actual && <span className="absolute inset-0 animate-ping rounded-full bg-apple-azul/20 [animation-duration:2.4s] motion-reduce:hidden" />}
       </span>
-      <span className={cn('font-medium', !hecho && !actual && 'text-stone-400')}>{titulo}</span>
-      {detalle && <span className="truncate text-stone-400">{detalle}</span>}
+      <span className="min-w-0">
+        <span className="flex items-center gap-2">
+          <span className="font-semibold text-gris-900">{titulo}</span>
+          <span className={cn('text-xs', hecho ? 'text-apple-verde-texto' : 'text-apple-azul')}>{hecho ? 'Listo' : 'Ahora'}</span>
+        </span>
+        {detalle && <span className="block truncate text-[13px] text-gris-500">{detalle}</span>}
+      </span>
     </li>
   )
 }
@@ -198,8 +226,8 @@ function Vincular({ qr, clave }: { qr: string; clave: string }) {
   }
   return (
     <>
-      <h2 className="text-2xl font-semibold tracking-tight">Vincula tu celular</h2>
-      <p className="mt-2 text-sm leading-relaxed text-stone-500">Solo se hace esta vez. Después basta con el código.</p>
+      <h2 className="text-[28px] font-semibold tracking-[-0.02em]">Vincula tu celular</h2>
+      <p className="mt-2 text-sm leading-relaxed text-gris-500">Solo se hace esta vez. Después basta con el código.</p>
 
       <ol className="mt-8 space-y-6 text-sm">
         <Instruccion n={1} titulo="Abre tu app de autenticación">
@@ -207,22 +235,22 @@ function Vincular({ qr, clave }: { qr: string; clave: string }) {
         </Instruccion>
         <Instruccion n={2} titulo="Toca «+» y escanea este código">
           <div className="mt-3 flex items-end gap-4">
-            <img src={qr} alt="Código QR para vincular la app" className="h-36 w-36 rounded-md border border-stone-200 p-1.5" />
-            <p className="pb-1 text-xs leading-relaxed text-stone-400">
+            <img src={qr} alt="Código QR para vincular la app" className="h-36 w-36 rounded-2xl bg-white p-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_14px_-4px_rgba(0,0,0,0.15)]" />
+            <p className="pb-1 text-xs leading-relaxed text-gris-400">
               Si ya tenías una entrada de VidrioSystem en la app, bórrala: ya no sirve.
             </p>
           </div>
-          <details className="mt-3 text-xs text-stone-500">
-            <summary className="cursor-pointer select-none hover:text-stone-800">No puedo escanear</summary>
+          <details className="mt-3 text-xs text-gris-500">
+            <summary className="cursor-pointer select-none hover:text-gris-800">No puedo escanear</summary>
             <p className="mt-2">Elige «Ingresar clave» en la app y escribe:</p>
             <button
               type="button"
               onClick={copiar}
               data-clave={clave}
-              className="mt-1.5 flex w-full items-center justify-between gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 font-mono text-[11px] text-stone-800 hover:bg-stone-100"
+              className="mt-1.5 flex w-full items-center justify-between gap-2 rounded-xl bg-gris-900/[0.05] px-3 py-2 font-mono text-[11px] text-gris-800 hover:bg-gris-100"
             >
               <span className="break-all text-left">{clave.replace(/(.{4})/g, '$1 ').trim()}</span>
-              {copiada ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
+              {copiada ? <Check className="h-3.5 w-3.5 shrink-0 text-apple-verde" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
             </button>
           </details>
         </Instruccion>
@@ -234,10 +262,10 @@ function Vincular({ qr, clave }: { qr: string; clave: string }) {
 function Instruccion({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
   return (
     <li className="grid grid-cols-[1.5rem_1fr] gap-3">
-      <span className="pt-px font-mono text-xs text-stone-400">0{n}</span>
+      <span className="pt-px font-mono text-xs text-gris-400">0{n}</span>
       <div>
         <p className="font-medium">{titulo}</p>
-        <div className="mt-1 text-stone-500">{children}</div>
+        <div className="mt-1 text-gris-500">{children}</div>
       </div>
     </li>
   )

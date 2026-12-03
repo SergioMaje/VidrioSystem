@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useAuditoria } from '@/hooks/usePlataforma'
-import { cn, formatFechaHora } from '@/lib/utils'
-import { Encabezado, Etiqueta, Vacio } from './componentes'
+import { cn, formatFecha, formatFechaHora, formatHora } from '@/lib/utils'
+import { Encabezado, Vacio, AccionRegistrada, Cargando, Desplegable } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { ACCIONES_AUDITORIA, accionAuditoria } from './negocio'
@@ -53,8 +52,6 @@ export function AuditoriaPage() {
       ])
     )
 
-  const select = 'h-9 rounded-md border border-stone-200 bg-white px-2 text-sm text-stone-700'
-
   return (
     <div className="space-y-6">
       <Encabezado
@@ -67,79 +64,106 @@ export function AuditoriaPage() {
       </Encabezado>
 
       <div className="flex flex-wrap gap-2">
-        <select value={quien} onChange={(e) => setQuien(e.target.value)} aria-label="Quién" className={select}>
-          <option value="todos">Todo el equipo</option>
-          {personas.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-        <select value={accion} onChange={(e) => setAccion(e.target.value)} aria-label="Acción" className={select}>
-          <option value="todas">Todas las acciones</option>
-          {Object.entries(ACCIONES_AUDITORIA).map(([valor, a]) => (
-            <option key={valor} value={valor}>
-              {a.nombre}
-            </option>
-          ))}
-        </select>
+        <Desplegable
+          etiqueta="Quién"
+          valor={quien}
+          onCambio={setQuien}
+          opciones={[{ valor: 'todos', etiqueta: 'Todo el equipo' }, ...personas.map((p) => ({ valor: p, etiqueta: p }))]}
+        />
+        <Desplegable
+          etiqueta="Acción"
+          valor={accion}
+          onCambio={setAccion}
+          opciones={[
+            { valor: 'todas', etiqueta: 'Todas las acciones' },
+            ...Object.entries(ACCIONES_AUDITORIA).map(([valor, a]) => ({ valor, etiqueta: a.nombre })),
+          ]}
+        />
         <input
           placeholder="Vidriería o detalle"
           maxLength={80}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          className="h-9 min-w-56 flex-1 rounded-md border border-stone-200 bg-white px-3 text-sm outline-none focus:border-stone-400 sm:flex-none"
+          className="h-9 min-w-56 flex-1 rounded-lg border border-gris-200 bg-white/80 px-3 text-sm outline-none focus:border-gris-400 sm:flex-none"
         />
-        <span className="ml-auto self-center text-xs text-stone-400">{visibles.length} registros</span>
+        <span className="ml-auto self-center text-xs text-gris-400">{visibles.length} registros</span>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (
-          <LoadingSpinner className="py-16" />
+          <Cargando />
         ) : visibles.length === 0 ? (
           <Vacio>No hay registros con esos filtros.</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-stone-200">
+            <table className="w-full min-w-[760px] table-fixed text-sm">
+              <colgroup>
+                <col className="w-32" />
+                <col />
+                <col className="w-56" />
+                <col className="w-28" />
+              </colgroup>
+              <thead className="border-b border-gris-200">
                 <tr>
                   <th className={th}>Fecha</th>
+                  <th className={th}>Qué pasó</th>
                   <th className={th}>Quién</th>
-                  <th className={th}>Acción</th>
-                  <th className={th}>Vidriería</th>
-                  <th className={th}>Detalle</th>
                   <th className={th}>IP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {visibles.map((f) => {
-                  const a = accionAuditoria(f.accion)
-                  return (
-                    <tr key={f.id} className="align-top">
-                      <td className={cn(td, 'whitespace-nowrap text-xs tabular-nums text-stone-500')}>{formatFechaHora(f.created_at)}</td>
-                      <td className={cn(td, 'whitespace-nowrap')}>{f.actor_email ?? '—'}</td>
-                      <td className={td}>
-                        <Etiqueta tono={a.tono}>{a.nombre}</Etiqueta>
-                      </td>
-                      <td className={td}>
-                        {f.empresa_id ? (
-                          <Link to={`/plataforma/vidrierias/${f.empresa_id}`} className="hover:underline">
+              <tbody className="divide-y divide-gris-100">
+                {visibles.map((f) => (
+                  <tr key={f.id} className="align-top">
+                    <td className={cn(td, 'align-top tabular-nums')}>
+                      <p className="text-gris-900">{formatFecha(f.created_at)}</p>
+                      <p className="text-xs text-gris-500">{formatHora(f.created_at)}</p>
+                    </td>
+                    <td className={cn(td, 'align-top')}>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <AccionRegistrada accion={f.accion} />
+                        {f.empresa_id && (
+                          <Link
+                            to={`/plataforma/vidrierias/${f.empresa_id}`}
+                            className="truncate font-medium text-gris-900 hover:underline"
+                            title={f.empresa_nombre ?? undefined}
+                          >
                             {f.empresa_nombre}
                           </Link>
-                        ) : (
-                          <span className="text-stone-300">—</span>
                         )}
-                      </td>
-                      <td className={cn(td, 'max-w-md whitespace-pre-line text-stone-600')}>{f.detalle}</td>
-                      <td className={cn(td, 'font-mono text-xs text-stone-500')}>{f.ip ?? '—'}</td>
-                    </tr>
-                  )
-                })}
+                      </div>
+                      <Detalle texto={f.detalle} />
+                    </td>
+                    <td className={cn(td, 'align-top')}>
+                      <p className="truncate text-gris-700" title={f.actor_email ?? undefined}>
+                        {f.actor_email ?? '—'}
+                      </p>
+                    </td>
+                    <td className={cn(td, 'align-top whitespace-nowrap font-mono text-xs text-gris-500')}>{f.ip ?? '—'}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Detalle en una o dos líneas; si es más largo se abre con «Ver todo». */
+function Detalle({ texto }: { texto: string | null }) {
+  const [abierto, setAbierto] = useState(false)
+  if (!texto) return null
+  const lineas = texto.split(/\r?\n/).filter(Boolean)
+  const largo = lineas.length > 2 || texto.length > 140
+  return (
+    <div className="mt-1.5 text-xs leading-relaxed text-gris-500">
+      <p className={cn('whitespace-pre-line', !abierto && largo && 'line-clamp-2')}>{lineas.join('\n')}</p>
+      {largo && (
+        <button type="button" onClick={() => setAbierto((v) => !v)} className="mt-0.5 font-medium text-gris-700 hover:underline">
+          {abierto ? 'Ver menos' : 'Ver todo'}
+        </button>
+      )}
     </div>
   )
 }

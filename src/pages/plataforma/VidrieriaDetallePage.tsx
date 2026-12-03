@@ -1,9 +1,8 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import {
@@ -20,22 +19,23 @@ import { nombreRol } from '@/lib/roles'
 import { cn, formatCOP, formatFecha, formatFechaHora, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
-import { Cifras, CobroEmpresa, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio } from './componentes'
+import { Cifras, CobroEmpresa, PiezaVidrio, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando } from './componentes'
 import { boton, td, th } from './estilos'
+import { useIndicador } from './indicador'
 import { haceCuanto } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
 import { COLOR_TINTA, estadoCobro, nombreMotivo, nombrePlan, sinCodigo, textoCobro } from './negocio'
 import { useSudo } from './useSudo'
 
 const mesCorto = new Intl.DateTimeFormat('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' })
-const ejes = { tick: { fontSize: 11, fill: '#a8a29e' }, axisLine: false, tickLine: false } as const
-const tooltip = { contentStyle: { borderRadius: 6, borderColor: '#e7e5e4', fontSize: 12 } }
+const ejes = { tick: { fontSize: 11, fill: '#86868b' }, axisLine: false, tickLine: false } as const
+const tooltip = { contentStyle: { borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 } }
 
 export function VidrieriaDetallePage() {
   const { id } = useParams<{ id: string }>()
   const { data: empresa, isLoading } = useEmpresa(id)
 
-  if (isLoading) return <LoadingSpinner className="py-24" />
+  if (isLoading) return <Cargando filas={6} />
   if (!empresa) {
     return (
       <div className="space-y-6">
@@ -49,7 +49,7 @@ export function VidrieriaDetallePage() {
 
 function Volver() {
   return (
-    <Link to="/plataforma/vidrierias" className="mb-3 inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-900">
+    <Link to="/plataforma/vidrierias" className="mb-3 inline-flex items-center gap-1.5 text-xs text-gris-500 hover:text-gris-900">
       <ArrowLeft className="h-3.5 w-3.5" />
       Vidrierías
     </Link>
@@ -60,6 +60,8 @@ type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'pago' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
+  const pestanas = useRef<HTMLDivElement>(null)
+  const posPestana = useIndicador(pestanas, '[data-state="active"][role="tab"]')
   const { conSudo } = useSudo()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -100,7 +102,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           <span className="flex flex-wrap items-center gap-2">
             <EstadoEmpresa empresa={empresa} />
             <span>Plan {nombrePlan(empresa.plan).toLowerCase()}</span>
-            <span className="text-stone-300">·</span>
+            <span className="text-gris-300">·</span>
             <span>Cliente desde {formatFecha(empresa.created_at)}</span>
           </span>
         }
@@ -147,13 +149,15 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
         items={[
           {
             etiqueta: 'Usuarios activos',
+            color: 'morado',
             valor: empresa.usuarios_activos,
             nota: `Último ingreso: ${haceCuanto(empresa.ultimo_ingreso).toLowerCase()}`,
           },
-          { etiqueta: 'Clientes', valor: empresa.clientes },
-          { etiqueta: 'Cotizaciones en total', valor: empresa.cotizaciones_total, nota: 'Desde que empezó' },
+          { etiqueta: 'Clientes', color: 'azul', valor: empresa.clientes },
+          { etiqueta: 'Cotizaciones en total', color: 'naranja', valor: empresa.cotizaciones_total, nota: 'Desde que empezó' },
           {
             etiqueta: 'Te paga',
+            color: 'verde',
             valor: empresa.plan === 'prueba' || empresa.plan === 'gratis' ? '—' : formatCOP(empresa.valor_plan),
             nota:
               empresa.plan === 'prueba'
@@ -168,7 +172,8 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <UsoModulos empresaId={empresa.id} />
 
       <Tabs defaultValue="actividad">
-        <TabsList className="h-auto w-full justify-start gap-5 rounded-none border-b border-stone-200 bg-transparent p-0">
+        <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1">
+          <PiezaVidrio pos={posPestana} />
           {[
             ['actividad', 'Actividad'],
             ['usuarios', `Usuarios (${usuarios?.length ?? '…'})`],
@@ -179,7 +184,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
             <TabsTrigger
               key={valor}
               value={valor}
-              className="-mb-px rounded-none border-b-2 border-transparent px-0 pb-2.5 pt-0 text-stone-500 shadow-none data-[state=active]:border-stone-900 data-[state=active]:bg-transparent data-[state=active]:text-stone-900 data-[state=active]:shadow-none"
+              className="relative z-10 rounded-[10px] px-3.5 py-1.5 text-[13px] font-medium text-gris-500 shadow-none transition-colors duration-300 hover:text-gris-800 data-[state=active]:bg-transparent data-[state=active]:text-gris-900 data-[state=active]:shadow-none"
             >
               {nombre}
             </TabsTrigger>
@@ -215,7 +220,7 @@ function Aviso({ tono, accion, children }: { tono: 'rojo' | 'ambar'; accion?: Re
     <div
       className={cn(
         'flex flex-col gap-3 border-l-2 py-1 pl-4 text-sm sm:flex-row sm:items-center sm:justify-between',
-        tono === 'rojo' ? 'border-red-600 text-red-900' : 'border-amber-500 text-amber-900'
+        tono === 'rojo' ? 'border-apple-rojo text-apple-rojo-texto' : 'border-apple-naranja text-apple-naranja-texto'
       )}
     >
       <div>{children}</div>
@@ -238,12 +243,12 @@ function UsoModulos({ empresaId }: { empresaId: string }) {
   const { data } = useUsoModulos(empresaId)
   return (
     <Seccion titulo="Qué usan" descripcion="Registros creados en cada módulo en los últimos 30 días" sinRelleno>
-      <div className="grid divide-y divide-stone-100 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+      <div className="grid divide-y divide-gris-100 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
         {(data ?? (Object.keys(MODULOS) as UsoModulo['modulo'][]).map((m) => ({ modulo: m, registros: 0, ultimo: null }))).map((m) => (
           <div key={m.modulo} className="px-5 py-4">
-            <p className="text-xs text-stone-500">{MODULOS[m.modulo]}</p>
-            <p className={cn('mt-1 text-xl font-semibold tabular-nums', m.registros === 0 && 'text-stone-300')}>{m.registros}</p>
-            <p className="mt-0.5 text-[11px] text-stone-400">{m.ultimo ? `Último: ${haceCuanto(m.ultimo).toLowerCase()}` : 'Sin uso'}</p>
+            <p className="text-xs text-gris-500">{MODULOS[m.modulo]}</p>
+            <p className={cn('mt-1 text-xl font-semibold tabular-nums', m.registros === 0 && 'text-gris-300')}>{m.registros}</p>
+            <p className="mt-0.5 text-[11px] text-gris-400">{m.ultimo ? `Último: ${haceCuanto(m.ultimo).toLowerCase()}` : 'Sin uso'}</p>
           </div>
         ))}
       </div>
@@ -263,7 +268,7 @@ function Actividad({ empresaId }: { empresaId: string }) {
       <Seccion titulo="Últimos 12 meses" descripcion="Valor vendido a sus clientes por mes">
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={datosMensuales}>
-            <CartesianGrid stroke="#f0efed" vertical={false} />
+            <CartesianGrid stroke="#ececf0" vertical={false} />
             <XAxis dataKey="etiqueta" {...ejes} interval="preserveStartEnd" minTickGap={8} />
             <YAxis
               {...ejes}
@@ -271,7 +276,7 @@ function Actividad({ empresaId }: { empresaId: string }) {
               width={48}
               tickFormatter={(v: number) => (v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}k` : String(v))}
             />
-            <Tooltip {...tooltip} cursor={{ fill: '#f5f5f4' }} formatter={(v: number) => formatCOP(v)} />
+            <Tooltip {...tooltip} cursor={{ fill: '#f5f5f7' }} formatter={(v: number) => formatCOP(v)} />
             <Bar dataKey="valor_vendido" name="Vendido" fill={COLOR_TINTA} radius={[2, 2, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
@@ -285,14 +290,14 @@ function Actividad({ empresaId }: { empresaId: string }) {
 function UsuariosTabla({ empresaId }: { empresaId: string }) {
   const { data: usuarios, isLoading } = useUsuariosDeEmpresa(empresaId)
   return (
-    <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
       {isLoading ? (
-        <LoadingSpinner className="py-12" />
+        <Cargando />
       ) : (usuarios ?? []).length === 0 ? (
         <Vacio>Esta vidriería todavía no tiene usuarios.</Vacio>
       ) : (
         <table className="w-full text-sm">
-          <thead className="border-b border-stone-200">
+          <thead className="border-b border-gris-200">
             <tr>
               <th className={th}>Usuario</th>
               <th className={th}>Rol</th>
@@ -300,12 +305,12 @@ function UsuariosTabla({ empresaId }: { empresaId: string }) {
               <th className={th}>Último ingreso</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gris-100">
             {(usuarios ?? []).map((u) => (
               <tr key={u.id}>
                 <td className={td}>
                   <p className="font-medium">{nombreCompleto(u)}</p>
-                  <p className="text-xs text-stone-500">{u.email}</p>
+                  <p className="text-xs text-gris-500">{u.email}</p>
                 </td>
                 <td className={td}>{nombreRol(u.rol)}</td>
                 <td className={td}>
@@ -317,7 +322,7 @@ function UsuariosTabla({ empresaId }: { empresaId: string }) {
                     <Etiqueta tono="emerald">Activo</Etiqueta>
                   )}
                 </td>
-                <td className={cn(td, 'text-stone-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
+                <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
                   {haceCuanto(u.ultimo_ingreso)}
                 </td>
               </tr>
@@ -341,7 +346,7 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
       <Seccion
         titulo={`Plan ${nombrePlan(empresa.plan).toLowerCase()}`}
         accion={
-          <button type="button" onClick={onPlan} className="text-xs text-stone-500 underline-offset-4 hover:text-stone-900 hover:underline">
+          <button type="button" onClick={onPlan} className="text-xs text-gris-500 underline-offset-4 hover:text-gris-900 hover:underline">
             Cambiar
           </button>
         }
@@ -368,12 +373,12 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
 
       <Seccion titulo="Pagos" className="lg:col-span-2" sinRelleno>
         {isLoading ? (
-          <LoadingSpinner className="py-12" />
+          <Cargando />
         ) : (pagos ?? []).length === 0 ? (
           <Vacio>Los pagos que registres aparecen aquí.</Vacio>
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-stone-100">
+            <thead className="border-b border-gris-100">
               <tr>
                 <th className={th}>Fecha</th>
                 <th className={cn(th, 'text-right')}>Valor</th>
@@ -382,17 +387,17 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
                 <th className={th}>Registró</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-gris-100">
               {(pagos ?? []).map((p) => (
                 <tr key={p.id}>
                   <td className={cn(td, 'tabular-nums')}>{formatFecha(p.fecha)}</td>
                   <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
                   <td className={td}>
                     {p.metodo}
-                    {p.referencia && <span className="block text-xs text-stone-500">{p.referencia}</span>}
+                    {p.referencia && <span className="block text-xs text-gris-500">{p.referencia}</span>}
                   </td>
                   <td className={cn(td, 'tabular-nums')}>{formatFecha(p.cubre_hasta)}</td>
-                  <td className={cn(td, 'text-xs text-stone-500')}>{p.registrado_por_email ?? '—'}</td>
+                  <td className={cn(td, 'text-xs text-gris-500')}>{p.registrado_por_email ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -406,7 +411,7 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
 function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="text-stone-500">{etiqueta}</dt>
+      <dt className="text-gris-500">{etiqueta}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   )
@@ -415,11 +420,11 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode })
 // ── Historial ────────────────────────────────────────────────────────────────
 
 const COLOR_EVENTO: Record<EventoEmpresa['tipo'], string> = {
-  suspendida: 'bg-red-600',
-  reactivada: 'bg-emerald-600',
-  nota: 'bg-stone-400',
-  plan: 'bg-stone-800',
-  pago: 'bg-emerald-600',
+  suspendida: 'bg-apple-rojo',
+  reactivada: 'bg-apple-verde',
+  nota: 'bg-gris-400',
+  plan: 'bg-gris-800',
+  pago: 'bg-apple-verde',
 }
 
 function Historial({ empresaId }: { empresaId: string }) {
@@ -445,7 +450,7 @@ function Historial({ empresaId }: { empresaId: string }) {
           <textarea
             aria-label="Nueva nota"
             rows={4}
-            className="w-full resize-y rounded-md border border-stone-200 px-3 py-2 text-sm outline-none placeholder:text-stone-400 focus:border-stone-400"
+            className="w-full resize-y rounded-md border border-gris-200 px-3 py-2 text-sm outline-none placeholder:text-gris-400 focus:border-gris-400"
             placeholder="Ej: llamé el 3/12, paga el viernes"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -459,19 +464,19 @@ function Historial({ empresaId }: { empresaId: string }) {
 
       <Seccion titulo="Historial" className="lg:col-span-2">
         {isLoading ? (
-          <LoadingSpinner className="py-8" />
+          <Cargando filas={2} />
         ) : (eventos ?? []).length === 0 ? (
-          <p className="py-6 text-center text-sm text-stone-400">Todavía no hay nada en el historial.</p>
+          <p className="py-6 text-center text-sm text-gris-400">Todavía no hay nada en el historial.</p>
         ) : (
           <ol className="space-y-5">
             {(eventos ?? []).map((ev) => (
               <li key={ev.id} className="grid grid-cols-[7.5rem_1fr] gap-4 text-sm">
-                <time className="pt-0.5 text-xs tabular-nums text-stone-400">{formatFechaHora(ev.created_at)}</time>
-                <div className="relative border-l border-stone-200 pl-4">
+                <time className="pt-0.5 text-xs tabular-nums text-gris-400">{formatFechaHora(ev.created_at)}</time>
+                <div className="relative border-l border-gris-200 pl-4">
                   <span className={cn('absolute -left-[4px] top-1.5 h-[7px] w-[7px] rounded-full', COLOR_EVENTO[ev.tipo])} />
                   <p className="font-medium">{ev.titulo}</p>
-                  {ev.detalle && <p className="mt-0.5 whitespace-pre-line text-stone-600">{ev.detalle}</p>}
-                  {ev.autor_email && <p className="mt-1 text-xs text-stone-400">{ev.autor_email}</p>}
+                  {ev.detalle && <p className="mt-0.5 whitespace-pre-line text-gris-600">{ev.detalle}</p>}
+                  {ev.autor_email && <p className="mt-1 text-xs text-gris-400">{ev.autor_email}</p>}
                 </div>
               </li>
             ))}
@@ -494,24 +499,24 @@ function Accesos({ empresaId }: { empresaId: string }) {
       sinRelleno
     >
       {isLoading ? (
-        <LoadingSpinner className="py-8" />
+        <Cargando filas={2} />
       ) : accesos.length === 0 ? (
         <Vacio>Nadie ha entrado a ver sus datos.</Vacio>
       ) : (
         <table className="w-full text-sm">
-          <thead className="border-b border-stone-100">
+          <thead className="border-b border-gris-100">
             <tr>
               <th className={th}>Fecha</th>
               <th className={th}>Quién</th>
               <th className={th}>IP</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gris-100">
             {accesos.map((f) => (
               <tr key={f.id}>
                 <td className={cn(td, 'tabular-nums')}>{formatFechaHora(f.created_at)}</td>
                 <td className={td}>{f.actor_email}</td>
-                <td className={cn(td, 'font-mono text-xs text-stone-500')}>{f.ip ?? '—'}</td>
+                <td className={cn(td, 'font-mono text-xs text-gris-500')}>{f.ip ?? '—'}</td>
               </tr>
             ))}
           </tbody>

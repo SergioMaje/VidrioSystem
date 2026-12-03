@@ -18,6 +18,34 @@ export default {
     },
     extend: {
       colors: {
+        // Panel superadmin, estilo Apple: grises neutros de apple.com y colores del sistema
+        // en su variante accesible (texto) y la normal (fondos con transparencia).
+        gris: {
+          50: '#fbfbfd',
+          100: '#f5f5f7',
+          200: '#e8e8ed',
+          300: '#d2d2d7',
+          400: '#86868b',
+          500: '#6e6e73',
+          600: '#515154',
+          700: '#424245',
+          800: '#2c2c2e',
+          900: '#1d1d1f',
+        },
+        apple: {
+          azul: '#0071e3',
+          'azul-oscuro': '#0062c4',
+          verde: '#34c759',
+          'verde-texto': '#1e7d3a',
+          rojo: '#ff3b30',
+          'rojo-texto': '#c9001b',
+          naranja: '#ff9500',
+          'naranja-texto': '#b25000',
+          morado: '#af52de',
+          'morado-texto': '#7d3aa8',
+          indigo: '#5e5ce6',
+          'indigo-texto': '#3f3db8',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

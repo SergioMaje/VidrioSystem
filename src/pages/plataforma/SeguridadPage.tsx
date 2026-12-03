@@ -3,9 +3,8 @@ import { useAuditoria } from '@/hooks/usePlataforma'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { formatFechaHora, formatHora } from '@/lib/utils'
-import { Encabezado, Etiqueta, Seccion, Vacio } from './componentes'
+import { Encabezado, Etiqueta, Seccion, Vacio, AccionRegistrada } from './componentes'
 import { boton } from './estilos'
-import { accionAuditoria } from './negocio'
 import { useSudo } from './useSudo'
 
 /** La seguridad de la cuenta propia: 2FA, modo sudo, reglas y lo que hizo esta cuenta. */
@@ -37,13 +36,13 @@ export function SeguridadPage() {
           <div className="flex items-start justify-between gap-4 text-sm">
             <div>
               <p className="font-medium">{factor ? 'App de autenticación vinculada' : 'Sin app vinculada'}</p>
-              <p className="mt-1 text-stone-500">
+              <p className="mt-1 text-gris-500">
                 {factor ? `Desde el ${formatFechaHora(factor.created_at)}.` : 'Se vincula la próxima vez que entres.'}
               </p>
             </div>
             <Etiqueta tono={factor ? 'emerald' : 'red'}>{factor ? 'Activa' : 'Falta'}</Etiqueta>
           </div>
-          <p className="mt-4 border-t border-stone-100 pt-4 text-xs leading-relaxed text-stone-500">
+          <p className="mt-4 border-t border-gris-100 pt-4 text-xs leading-relaxed text-gris-500">
             ¿Cambiaste de celular? Otro superadmin te quita la app vinculada desde Supabase (ver docs/CUENTAS.md) y al
             entrar te sale un código QR nuevo.
           </p>
@@ -53,7 +52,7 @@ export function SeguridadPage() {
           <div className="flex items-start justify-between gap-4 text-sm">
             <div>
               <p className="font-medium">{sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}</p>
-              <p className="mt-1 text-stone-500">
+              <p className="mt-1 text-gris-500">
                 {sudoHasta
                   ? 'Las acciones delicadas no te piden el código hasta esa hora; cada una la corre 2 horas más.'
                   : 'La próxima acción delicada te pedirá el código.'}
@@ -70,7 +69,7 @@ export function SeguridadPage() {
 
       <Seccion titulo="Qué pide cada cosa">
         <table className="w-full text-sm">
-          <tbody className="divide-y divide-stone-100">
+          <tbody className="divide-y divide-gris-100">
             {[
               ['Entrar al panel', 'Contraseña y código de la app'],
               ['Ver los datos de una vidriería, cambiar plan, registrar pagos', 'El código, si pasaron 2 horas sin acciones delicadas'],
@@ -79,13 +78,13 @@ export function SeguridadPage() {
               [`Panel abierto sin uso`, 'Se cierra la sesión a los 30 minutos'],
             ].map(([que, pide]) => (
               <tr key={que}>
-                <td className="py-2.5 pr-4 text-stone-900">{que}</td>
-                <td className="py-2.5 text-stone-500">{pide}</td>
+                <td className="py-2.5 pr-4 text-gris-900">{que}</td>
+                <td className="py-2.5 text-gris-500">{pide}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-4 text-xs text-stone-400">
+        <p className="mt-4 text-xs text-gris-400">
           Todo esto lo comprueba la base de datos, no solo la pantalla: saltarse un paso desde el navegador no sirve.
         </p>
       </Seccion>
@@ -94,15 +93,14 @@ export function SeguridadPage() {
         {mias.length === 0 ? (
           <Vacio>Todavía no hay acciones tuyas registradas.</Vacio>
         ) : (
-          <ul className="divide-y divide-stone-100 text-sm">
+          <ul className="divide-y divide-gris-100 text-sm">
             {mias.map((f) => {
-              const a = accionAuditoria(f.accion)
               return (
                 <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
-                  <span className="w-32 text-xs tabular-nums text-stone-400">{formatFechaHora(f.created_at)}</span>
-                  <Etiqueta tono={a.tono}>{a.nombre}</Etiqueta>
+                  <span className="w-32 text-xs tabular-nums text-gris-400">{formatFechaHora(f.created_at)}</span>
+                  <AccionRegistrada accion={f.accion} />
                   {f.empresa_nombre && <span>{f.empresa_nombre}</span>}
-                  <span className="ml-auto font-mono text-xs text-stone-400">{f.ip}</span>
+                  <span className="ml-auto font-mono text-xs text-gris-400">{f.ip}</span>
                 </li>
               )
             })}

@@ -103,15 +103,17 @@ export function SuspenderDialog({ empresa, open, onOpenChange }: DialogoProps) {
     <Dialog open={open && !pidiendoCodigo} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Suspender {empresa.nombre}</DialogTitle>
-          <DialogDescription>Sus datos se conservan y se puede reactivar cuando quieras.</DialogDescription>
+          <DialogTitle>Suspender vidriería</DialogTitle>
+          <DialogDescription>
+            <span className="font-medium text-gris-900">{empresa.nombre}</span> · Sus datos se conservan y se puede reactivar cuando quieras.
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={enviar} className="space-y-4">
           <div
             className={cn(
               'flex gap-3 rounded-lg border p-3 text-sm',
-              reciente ? 'border-red-200 bg-red-50 text-red-900' : 'border-amber-200 bg-amber-50 text-amber-900'
+              reciente ? 'border-apple-rojo/30 bg-apple-rojo/[0.08] text-apple-rojo-texto' : 'border-apple-naranja/30 bg-apple-naranja/[0.08] text-apple-naranja-texto'
             )}
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -183,7 +185,7 @@ export function SuspenderDialog({ empresa, open, onOpenChange }: DialogoProps) {
             <button type="button" className={boton()} onClick={() => onOpenChange(false)}>
               Cancelar
             </button>
-            <button type="submit" className={cn(boton("tinta"), "bg-red-700 hover:bg-red-800")} disabled={!listo || suspender.isPending}>
+            <button type="submit" className={cn(boton("tinta"), "bg-apple-rojo-texto hover:bg-apple-rojo-texto")} disabled={!listo || suspender.isPending}>
               {suspender.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Suspender vidriería
             </button>
@@ -220,9 +222,9 @@ export function ReactivarDialog({ empresa, open, onOpenChange }: DialogoProps) {
     <Dialog open={open && !pidiendoCodigo} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Reactivar {empresa.nombre}</DialogTitle>
+          <DialogTitle>Reactivar vidriería</DialogTitle>
           <DialogDescription>
-            Sus {empresa.usuarios_activos} usuarios activos podrán volver a entrar y ver todo como antes.
+            <span className="font-medium text-gris-900">{empresa.nombre}</span> · Sus {empresa.usuarios_activos} usuarios activos podrán volver a entrar y ver todo como antes.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
@@ -292,8 +294,10 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
     <Dialog open={open && !pidiendoCodigo} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Plan de {empresa.nombre}</DialogTitle>
-          <DialogDescription>Cuánto paga y cuándo le toca el próximo cobro.</DialogDescription>
+          <DialogTitle>Plan y cobro</DialogTitle>
+          <DialogDescription>
+            <span className="font-medium text-gris-900">{empresa.nombre}</span> · Cuánto paga y cuándo le toca el próximo cobro.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
@@ -304,7 +308,7 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
                 onClick={() => setPlan(p.valor)}
                 className={cn(
                   'rounded-lg border p-3 text-left transition-colors',
-                  plan === p.valor ? 'border-stone-900 ring-1 ring-stone-900' : 'border-stone-200 hover:bg-stone-50'
+                  plan === p.valor ? 'border-gris-900 ring-1 ring-gris-900' : 'border-gris-200 hover:bg-gris-50'
                 )}
               >
                 <p className="text-sm font-medium">{p.nombre}</p>
@@ -377,9 +381,10 @@ export function PagoDialog({ empresa, open, onOpenChange }: DialogoProps) {
     <Dialog open={open && !pidiendoCodigo} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Registrar pago de {empresa.nombre}</DialogTitle>
+          <DialogTitle>Registrar pago</DialogTitle>
           <DialogDescription>
-            El próximo cobro se corre un {empresa.plan === 'anual' ? 'año' : 'mes'} desde la fecha en que vencía.
+            <span className="font-medium text-gris-900">{empresa.nombre}</span> · El próximo cobro se corre un{' '}
+            {empresa.plan === 'anual' ? 'año' : 'mes'} desde la fecha en que vencía.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">

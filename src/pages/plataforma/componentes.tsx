@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { CheckCircle2, Inbox, type LucideIcon } from 'lucide-react'
 import { cn, formatCOP, formatFecha } from '@/lib/utils'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { vidrio } from './estilos'
+import { useIndicador, type Posicion } from './indicador'
 import type { EmpresaResumen } from '@/types/database'
 import { sinUso } from './fechas'
-import { estadoCobro, nombrePlan, textoCobro } from './negocio'
+import { estadoCobro, nombrePlan, textoCobro, accionAuditoria } from './negocio'
 
-// Piezas del panel superadmin. Estilo sobrio: papel (stone), tinta oscura, bordes finos y
-// un color solo cuando dice algo (rojo = problema, ámbar = atención, verde = bien).
+// Piezas del panel superadmin, estilo Apple: vidrio translúcido, grises de apple.com,
+// colores del sistema y animaciones con la curva de Apple (ver .panel-apple en index.css).
 
 /** Título de la página con su descripción y, a la derecha, sus acciones. */
 export function Encabezado({
@@ -20,15 +24,26 @@ export function Encabezado({
   children?: ReactNode
 }) {
   return (
-    <header className="flex flex-col gap-4 border-b border-stone-200 pb-6 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {antes}
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-stone-900">{titulo}</h1>
-        {descripcion && <div className="mt-1.5 text-sm text-stone-500">{descripcion}</div>}
+        <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] text-gris-900">{titulo}</h1>
+        {descripcion && <div className="mt-1 text-[15px] text-gris-500">{descripcion}</div>}
       </div>
       {children && <div className="flex shrink-0 flex-wrap gap-2">{children}</div>}
     </header>
   )
+}
+
+export type ColorCifra = 'azul' | 'verde' | 'naranja' | 'rojo' | 'morado' | 'gris'
+
+const COLORES_CIFRA: Record<ColorCifra, { punto: string }> = {
+  azul: { punto: 'bg-apple-azul' },
+  verde: { punto: 'bg-apple-verde' },
+  naranja: { punto: 'bg-apple-naranja' },
+  rojo: { punto: 'bg-apple-rojo' },
+  morado: { punto: 'bg-apple-morado' },
+  gris: { punto: 'bg-gris-400' },
 }
 
 export interface Cifra {
@@ -36,35 +51,49 @@ export interface Cifra {
   valor: ReactNode
   nota?: ReactNode
   alerta?: boolean
+  color?: ColorCifra
 }
 
-/** Cifras principales en una sola franja, separadas por líneas (no tarjetas sueltas). */
+/**
+ * Cifras principales: nombre con un punto de color, el número grande y una nota corta.
+ */
 export function Cifras({ items, cargando }: { items: Cifra[]; cargando?: boolean }) {
   return (
-    <div className="grid overflow-hidden rounded-lg border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((c, i) => (
-        <div
-          key={c.etiqueta}
-          className={cn(
-            'px-5 py-4',
-            i > 0 && 'border-t border-stone-200 sm:border-t-0',
-            i % 2 === 1 && 'sm:border-l',
-            i >= 2 && 'sm:border-t lg:border-t-0',
-            i > 0 && 'lg:border-l'
-          )}
-        >
-          <p className="text-xs font-medium text-stone-500">{c.etiqueta}</p>
-          <p className={cn('mt-1.5 text-2xl font-semibold tabular-nums tracking-tight', c.alerta ? 'text-red-700' : 'text-stone-900')}>
-            {cargando ? <span className="text-stone-300">—</span> : c.valor}
-          </p>
-          {c.nota && !cargando && <p className="mt-1 text-xs text-stone-500">{c.nota}</p>}
-        </div>
-      ))}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((c) => {
+        const color = COLORES_CIFRA[c.alerta ? 'rojo' : (c.color ?? 'gris')]
+        return (
+          <div key={c.etiqueta} className={cn(vidrio, 'flex flex-col px-5 py-4')}>
+            <p className="flex items-center gap-2 text-[13px] font-medium text-gris-500">
+              {c.color && <span className={cn('h-2 w-2 rounded-full', color.punto)} />}
+              {c.etiqueta}
+            </p>
+            {cargando ? (
+              <>
+                <Esqueleto className="mt-4 h-7 w-28" />
+                <Esqueleto className="mt-3 h-2.5 w-36" />
+              </>
+            ) : (
+              <>
+                <p
+                  className={cn(
+                    'mt-3 text-[30px] font-semibold leading-none tabular-nums tracking-[-0.02em]',
+                    c.alerta ? 'text-apple-rojo-texto' : 'text-gris-900'
+                  )}
+                >
+                  {c.valor}
+                </p>
+                {c.nota && <p className="mt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
+              </>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
 
-/** Bloque con título fino arriba y el contenido en papel blanco. */
+/** Bloque de vidrio con título arriba. */
 export function Seccion({
   titulo,
   descripcion,
@@ -81,43 +110,174 @@ export function Seccion({
   sinRelleno?: boolean
 }) {
   return (
-    <section className={cn('overflow-hidden rounded-lg border border-stone-200 bg-white', className)}>
+    <section className={cn('overflow-hidden', vidrio, className)}>
       {(titulo || accion) && (
-        <div className="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-3.5">
+        <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-4">
           <div className="min-w-0">
-            {titulo && <h2 className="text-sm font-semibold text-stone-900">{titulo}</h2>}
-            {descripcion && <p className="mt-0.5 text-xs text-stone-500">{descripcion}</p>}
+            {titulo && <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-gris-900">{titulo}</h2>}
+            {descripcion && <p className="mt-0.5 text-xs text-gris-500">{descripcion}</p>}
           </div>
           {accion}
         </div>
       )}
-      <div className={cn(!sinRelleno && 'p-5')}>{children}</div>
+      <div className={cn(!sinRelleno ? 'p-5 pt-3' : 'pt-2')}>{children}</div>
     </section>
   )
 }
 
-/** Mensaje centrado para listas vacías. */
-export function Vacio({ children }: { children: ReactNode }) {
-  return <p className="px-5 py-10 text-center text-sm text-stone-400">{children}</p>
+/**
+ * Pieza de vidrio que se desliza bajo el elemento activo con efecto de agua: llega con un
+ * leve rebote (curva con sobrepaso) y la gota se estira en el sentido del movimiento.
+ */
+export function PiezaVidrio({ pos }: { pos: Posicion }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute left-0 top-0 z-0 transition-[transform,width,height,opacity] duration-[560ms] [transition-timing-function:cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none"
+      style={{
+        transform: `translate(${pos.left}px, ${pos.top}px)`,
+        width: pos.width,
+        height: pos.height,
+        opacity: pos.visible ? 1 : 0,
+      }}
+    >
+      <span
+        key={pos.mov}
+        className={cn(
+          'block h-full w-full rounded-[10px] bg-gradient-to-b from-white/95 to-white/70 backdrop-blur-md',
+          'shadow-[inset_0_1px_0_rgba(255,255,255,1),inset_0_0_0_0.5px_rgba(255,255,255,0.8),0_0_0_0.5px_rgba(0,0,0,0.07),0_2px_6px_-1px_rgba(0,0,0,0.1),0_8px_20px_-8px_rgba(0,0,0,0.12)]',
+          pos.mov > 0 && (pos.eje === 'y' ? 'animate-[gota-y_560ms_cubic-bezier(0.32,0.72,0,1)]' : 'animate-[gota-x_560ms_cubic-bezier(0.32,0.72,0,1)]'),
+          'motion-reduce:animate-none'
+        )}
+      />
+    </span>
+  )
 }
 
+export interface Segmento<T extends string> {
+  valor: T
+  etiqueta: ReactNode
+}
+
+/** Control segmentado de Apple: pista gris y una pieza blanca que se desliza a la opción elegida. */
+export function Segmentos<T extends string>({
+  opciones,
+  valor,
+  onCambio,
+  etiqueta,
+  className,
+}: {
+  opciones: Segmento<T>[]
+  valor: T
+  onCambio: (v: T) => void
+  etiqueta: string
+  className?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const pos = useIndicador(ref, '[aria-checked="true"]')
+  return (
+    <div
+      ref={ref}
+      role="radiogroup"
+      aria-label={etiqueta}
+      className={cn('relative inline-flex rounded-xl bg-gris-900/[0.06] p-1', className)}
+    >
+      <PiezaVidrio pos={pos} />
+      {opciones.map((o) => (
+        <button
+          key={o.valor}
+          type="button"
+          role="radio"
+          aria-checked={o.valor === valor}
+          onClick={() => onCambio(o.valor)}
+          className={cn(
+            'relative z-10 whitespace-nowrap rounded-[10px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300',
+            o.valor === valor ? 'text-gris-900' : 'text-gris-500 hover:text-gris-800'
+          )}
+        >
+          {o.etiqueta}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Estado vacío: ícono en un círculo de vidrio y el texto debajo. `bien` = todo en orden (verde). */
+export function Vacio({ children, icono: Icono = Inbox, bien }: { children: ReactNode; icono?: LucideIcon; bien?: boolean }) {
+  const I = bien ? CheckCircle2 : Icono
+  return (
+    <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
+      <span
+        className={cn(
+          'flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-b from-white to-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-4px_rgba(0,0,0,0.12)]',
+          bien ? 'text-apple-verde' : 'text-gris-400'
+        )}
+      >
+        <I className="h-5 w-5" strokeWidth={1.8} />
+      </span>
+      <p className="max-w-xs text-sm text-gris-500">{children}</p>
+    </div>
+  )
+}
+
+/** Bloque gris con brillo que pasa: lo que va a aparecer, mientras carga. */
+export function Esqueleto({ className }: { className?: string }) {
+  return <span aria-hidden className={cn('esqueleto block rounded-lg', className)} />
+}
+
+/** Filas de carga para tablas y listas (en vez de una ruedita). */
+export function Cargando({ filas = 4, className }: { filas?: number; className?: string }) {
+  return (
+    <div role="status" aria-label="Cargando" className={cn('space-y-4 p-5', className)}>
+      {Array.from({ length: filas }, (_, i) => (
+        <div key={i} className="flex items-center gap-4">
+          <Esqueleto className="h-9 w-9 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Esqueleto className={cn('h-3', i % 2 ? 'w-2/5' : 'w-1/2')} />
+            <Esqueleto className={cn('h-2.5', i % 2 ? 'w-1/4' : 'w-1/3')} />
+          </div>
+          <Esqueleto className="h-3 w-16" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Etiquetas de vidrio neutras: el color solo enciende el punto (con un brillo suave). El
+ * texto va en gris oscuro, salvo el rojo, que se reserva para lo grave (suspender).
+ */
 const TONOS = {
-  stone: 'bg-stone-100 text-stone-700',
-  emerald: 'bg-emerald-50 text-emerald-800',
-  amber: 'bg-amber-50 text-amber-800',
-  red: 'bg-red-50 text-red-800',
-  blue: 'bg-sky-50 text-sky-800',
+  stone: { punto: 'bg-gris-400', brillo: '', texto: 'text-gris-700' },
+  emerald: { punto: 'bg-apple-verde', brillo: 'shadow-[0_0_6px_1px_rgba(52,199,89,0.55)]', texto: 'text-gris-800' },
+  amber: { punto: 'bg-apple-naranja', brillo: 'shadow-[0_0_6px_1px_rgba(255,149,0,0.55)]', texto: 'text-gris-800' },
+  red: { punto: 'bg-apple-rojo', brillo: 'shadow-[0_0_6px_1px_rgba(255,59,48,0.55)]', texto: 'text-apple-rojo-texto' },
+  blue: { punto: 'bg-apple-azul', brillo: 'shadow-[0_0_6px_1px_rgba(0,113,227,0.5)]', texto: 'text-gris-800' },
+  violet: { punto: 'bg-apple-morado', brillo: 'shadow-[0_0_6px_1px_rgba(175,82,222,0.5)]', texto: 'text-gris-800' },
 } as const
 
 export type Tono = keyof typeof TONOS
 
-/** Etiqueta pequeña. El color solo cuando significa algo. */
 export function Etiqueta({ tono = 'stone', children }: { tono?: Tono; children: ReactNode }) {
+  const t = TONOS[tono]
   return (
-    <span className={cn('inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium', TONOS[tono])}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-white/90 to-white/60 px-2.5 py-0.5 text-xs font-medium backdrop-blur-md',
+        'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.06)]',
+        t.texto
+      )}
+    >
+      <span className={cn('h-1.5 w-1.5 rounded-full', t.punto, t.brillo)} />
       {children}
     </span>
   )
+}
+
+/** Acción de la auditoría con su color. */
+export function AccionRegistrada({ accion }: { accion: string }) {
+  const a = accionAuditoria(accion)
+  return <Etiqueta tono={a.tono}>{a.nombre}</Etiqueta>
 }
 
 export function EstadoEmpresa({ empresa }: { empresa: EmpresaResumen }) {
@@ -130,9 +290,9 @@ export function PlanEmpresaTexto({ empresa }: { empresa: EmpresaResumen }) {
   const dePago = empresa.plan === 'mensual' || empresa.plan === 'anual'
   return (
     <div className="leading-tight">
-      <p className="text-stone-900">{nombrePlan(empresa.plan)}</p>
+      <p className="text-gris-900">{nombrePlan(empresa.plan)}</p>
       {dePago && (
-        <p className="text-xs text-stone-500 tabular-nums">
+        <p className="text-xs text-gris-500 tabular-nums">
           {formatCOP(empresa.valor_plan)} / {empresa.plan === 'anual' ? 'año' : 'mes'}
         </p>
       )}
@@ -141,15 +301,15 @@ export function PlanEmpresaTexto({ empresa }: { empresa: EmpresaResumen }) {
 }
 
 export function CobroEmpresa({ empresa }: { empresa: EmpresaResumen }) {
-  if (!empresa.proximo_cobro || empresa.plan === 'gratis') return <span className="text-stone-300">—</span>
+  if (!empresa.proximo_cobro || empresa.plan === 'gratis') return <span className="text-gris-300">—</span>
   const estado = estadoCobro(empresa)
   return (
     <div className="leading-tight">
-      <p className="tabular-nums text-stone-900">{formatFecha(empresa.proximo_cobro)}</p>
+      <p className="tabular-nums text-gris-900">{formatFecha(empresa.proximo_cobro)}</p>
       <p
         className={cn(
           'text-xs',
-          estado === 'vencido' ? 'font-medium text-red-700' : estado === 'por_vencer' ? 'text-amber-700' : 'text-stone-500'
+          estado === 'vencido' ? 'font-medium text-apple-rojo-texto' : estado === 'por_vencer' ? 'text-apple-naranja-texto' : 'text-gris-500'
         )}
       >
         {empresa.plan === 'prueba' ? 'Fin de la prueba' : textoCobro(empresa.proximo_cobro)}
@@ -170,11 +330,44 @@ export function Iniciales({ nombre, className }: { nombre: string; className?: s
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-md border border-stone-200 bg-stone-50 font-semibold text-stone-700',
+        'flex shrink-0 items-center justify-center rounded-md border border-gris-200 bg-gris-50 font-semibold text-gris-700',
         className
       )}
     >
       {letras || '?'}
     </span>
+  )
+}
+
+/**
+ * Lista desplegable con el menú de vidrio del panel (la <select> nativa del navegador no se
+ * puede estilizar y se ve de Windows).
+ */
+export function Desplegable<T extends string>({
+  valor,
+  onCambio,
+  opciones,
+  etiqueta,
+  className,
+}: {
+  valor: T
+  onCambio: (v: T) => void
+  opciones: { valor: T; etiqueta: string }[]
+  etiqueta: string
+  className?: string
+}) {
+  return (
+    <Select value={valor} onValueChange={(v) => onCambio(v as T)}>
+      <SelectTrigger aria-label={etiqueta} className={cn('h-9 w-auto min-w-40 gap-2 text-sm text-gris-800', className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" sideOffset={6} className="max-h-80">
+        {opciones.map((o) => (
+          <SelectItem key={o.valor} value={o.valor} className="max-w-[22rem] truncate">
+            {o.etiqueta}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

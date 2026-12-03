@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { ChevronsUpDown, KeyRound, LogOut, Search, ShieldCheck } from 'lucide-react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, ScrollText, Search, ShieldCheck, Store, Users } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,22 +15,24 @@ import { cn, formatHora } from '@/lib/utils'
 import { Buscador } from './Buscador'
 import { SudoProvider } from './sudo'
 import { useSudo } from './useSudo'
+import { PiezaVidrio } from './componentes'
+import { useIndicador } from './indicador'
 
 const SECCIONES = [
   {
     titulo: 'Negocio',
     items: [
-      { to: '/plataforma', label: 'Resumen', end: true },
-      { to: '/plataforma/vidrierias', label: 'Vidrierías' },
-      { to: '/plataforma/cobros', label: 'Cobros' },
-      { to: '/plataforma/usuarios', label: 'Usuarios' },
+      { to: '/plataforma', label: 'Resumen', end: true, icono: LayoutGrid },
+      { to: '/plataforma/vidrierias', label: 'Vidrierías', icono: Store },
+      { to: '/plataforma/cobros', label: 'Cobros', icono: CreditCard },
+      { to: '/plataforma/usuarios', label: 'Usuarios', icono: Users },
     ],
   },
   {
     titulo: 'Control',
     items: [
-      { to: '/plataforma/auditoria', label: 'Auditoría' },
-      { to: '/plataforma/seguridad', label: 'Seguridad' },
+      { to: '/plataforma/auditoria', label: 'Auditoría', icono: ScrollText },
+      { to: '/plataforma/seguridad', label: 'Seguridad', icono: ShieldCheck },
     ],
   },
 ]
@@ -56,6 +58,13 @@ export function PlataformaLayout() {
   }, [])
 
   useCierrePorInactividad()
+  const { pathname } = useLocation()
+
+  // Tema Apple también para diálogos y menús, que se pintan fuera del panel (portales).
+  useEffect(() => {
+    document.body.classList.add('panel-apple')
+    return () => document.body.classList.remove('panel-apple')
+  }, [])
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
@@ -70,12 +79,17 @@ export function PlataformaLayout() {
 
   return (
     <SudoProvider>
-      <div className="flex h-screen overflow-hidden bg-stone-50 text-stone-900">
+      <div className="relative flex h-screen overflow-hidden bg-gris-100 text-gris-900">
+        {/* Luz de fondo suave para que se note el vidrio de menús y tarjetas. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(55rem_38rem_at_95%_-8%,rgba(0,113,227,0.13),transparent_70%),radial-gradient(45rem_32rem_at_-5%_105%,rgba(175,82,222,0.10),transparent_70%),radial-gradient(35rem_25rem_at_45%_55%,rgba(52,199,89,0.05),transparent_70%)]"
+        />
         <Menu />
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <BarraSuperior onBuscar={() => setBuscando(true)} />
           <main className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-6xl px-4 py-8 lg:px-10">
+            <div key={pathname} className="panel-apple-pagina mx-auto max-w-6xl px-4 py-8 lg:px-10">
               <Outlet />
             </div>
           </main>
@@ -110,6 +124,8 @@ function useCierrePorInactividad() {
 function Menu() {
   const { user, usuario, vista, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const pos = useIndicador(navRef, '[aria-current="page"]')
   const navigate = useNavigate()
   const meta = (user?.user_metadata ?? {}) as { nombre?: string; apellido?: string }
   const nombre = [meta.nombre, meta.apellido].filter(Boolean).join(' ') || user?.email?.split('@')[0] || 'Cuenta'
@@ -120,72 +136,80 @@ function Menu() {
     .join('')
 
   return (
-    <aside className="hidden w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
-      <div className="flex h-14 items-center border-b border-stone-200 px-5">
-        <p className="text-sm font-semibold tracking-tight">
-          VidrioSystem <span className="font-normal text-stone-400">/ admin</span>
-        </p>
+    <aside className="relative hidden w-60 shrink-0 flex-col border-r border-gris-900/[0.06] bg-white/55 backdrop-blur-2xl md:flex">
+      <div className="flex h-16 items-center gap-2.5 px-5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-gradient-to-br from-[#2f8cff] to-[#5e5ce6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_6px_-1px_rgba(0,113,227,0.5)]">
+          <Layers className="h-4 w-4" strokeWidth={2.25} />
+        </span>
+        <span className="leading-tight">
+          <span className="block text-[15px] font-semibold tracking-[-0.01em]">VidrioSystem</span>
+          <span className="block text-[11px] text-gris-500">Administración</span>
+        </span>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <nav ref={navRef} className="relative flex-1 space-y-5 overflow-y-auto px-3 py-3">
+        <PiezaVidrio pos={pos} />
         {SECCIONES.map((s) => (
           <div key={s.titulo}>
-            <p className="px-2 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-stone-400">{s.titulo}</p>
-            {s.items.map(({ to, label, end }) => (
+            <p className="px-2.5 pb-1 text-[11px] font-semibold text-gris-400">{s.titulo}</p>
+            {s.items.map(({ to, label, end, icono: Icono }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex items-center rounded-md px-2 py-1.5 text-sm transition-colors',
-                    isActive
-                      ? 'bg-stone-100 font-medium text-stone-900 before:absolute before:-left-3 before:top-1.5 before:h-5 before:w-0.5 before:rounded-full before:bg-stone-900'
-                      : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900'
+                    'relative z-10 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[14px] transition-colors duration-300',
+                    isActive ? 'font-medium text-gris-900' : 'text-gris-700 hover:bg-gris-900/[0.04]'
                   )
                 }
               >
-                {label}
+                {({ isActive }) => (
+                  <>
+                    <Icono className={cn('h-[17px] w-[17px] transition-colors duration-300', isActive ? 'text-apple-azul' : 'text-gris-500')} strokeWidth={1.9} />
+                    {label}
+                  </>
+                )}
               </NavLink>
             ))}
           </div>
         ))}
         {/* Quien además es usuario de una vidriería puede volver a su app. */}
         {usuario && !vista && (
-          <NavLink to="/dashboard" className="block px-2 text-sm text-stone-500 hover:text-stone-900">
+          <NavLink to="/dashboard" className="relative z-10 block px-2.5 text-sm text-gris-500 hover:text-gris-900">
             ← Mi vidriería
           </NavLink>
         )}
       </nav>
 
-      <div className="border-t border-stone-200 p-3">
+      <div className="border-t border-gris-900/[0.06] p-3">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-stone-300 data-[state=open]:bg-stone-100">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-medium text-white">
+          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-gris-900/[0.05] focus-visible:ring-2 focus-visible:ring-gris-300 data-[state=open]:bg-gris-100">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-500 to-gris-700 text-xs font-medium text-white">
               {iniciales}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{nombre}</span>
-              <span className="block truncate text-xs text-stone-500">{user?.email}</span>
+              <span className="block truncate text-xs text-gris-500">{user?.email}</span>
             </span>
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-stone-400" />
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-gris-400" />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-56">
             <DropdownMenuLabel className="font-normal">
-              <p className="text-xs text-stone-500">Equipo VidrioSystem</p>
+              <p className="text-xs text-gris-500">Equipo VidrioSystem</p>
               <p className="truncate text-sm">{user?.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate('/plataforma/seguridad')}>
-              <ShieldCheck className="mr-2 h-4 w-4 text-stone-500" />
+              <ShieldCheck className="mr-2 h-4 w-4 text-gris-500" />
               Seguridad
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setCambiarOpen(true)}>
-              <KeyRound className="mr-2 h-4 w-4 text-stone-500" />
+              <KeyRound className="mr-2 h-4 w-4 text-gris-500" />
               Cambiar contraseña
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void signOut()} className="text-red-700 focus:text-red-700">
+            <DropdownMenuItem onSelect={() => void signOut()} className="text-apple-rojo-texto focus:text-apple-rojo-texto">
               <LogOut className="mr-2 h-4 w-4" />
               Cerrar sesión
             </DropdownMenuItem>
@@ -193,7 +217,7 @@ function Menu() {
         </DropdownMenu>
       </div>
 
-      <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} claseBoton="bg-stone-900 hover:bg-stone-800" />
+      <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} claseBoton="rounded-full bg-apple-azul hover:bg-apple-azul-oscuro" />
     </aside>
   )
 }
@@ -203,16 +227,16 @@ function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
   const { signOut } = useAuth()
   const navigate = useNavigate()
   return (
-    <div className="flex h-14 shrink-0 items-center gap-3 border-b border-stone-200 bg-white px-4 lg:px-6">
+    <div className="flex h-14 shrink-0 items-center gap-3 border-b border-gris-900/[0.06] bg-white/50 px-4 backdrop-blur-xl lg:px-6">
       <p className="text-sm font-semibold md:hidden">VidrioSystem</p>
       <button
         type="button"
         onClick={onBuscar}
-        className="flex h-9 w-full max-w-sm items-center gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 text-sm text-stone-400 hover:border-stone-300"
+        className="flex h-9 w-full max-w-sm items-center gap-2 rounded-lg bg-gris-900/[0.05] px-3 text-sm text-gris-500 transition-colors hover:bg-gris-900/[0.08]"
       >
         <Search className="h-4 w-4" />
         <span className="flex-1 text-left">Buscar vidriería o usuario…</span>
-        <kbd className="hidden rounded border border-stone-200 bg-white px-1.5 font-mono text-[11px] text-stone-500 sm:inline">
+        <kbd className="hidden rounded-md bg-white/80 px-1.5 font-sans text-[11px] text-gris-500 shadow-sm sm:inline">
           Ctrl K
         </kbd>
       </button>
@@ -222,15 +246,19 @@ function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
           type="button"
           onClick={() => navigate('/plataforma/seguridad')}
           className={cn(
-            'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs',
-            sudoHasta ? 'bg-amber-50 text-amber-900' : 'text-stone-500 hover:bg-stone-50'
+            'flex items-center gap-2 rounded-full bg-gradient-to-b from-white/85 px-3 py-1.5 text-xs font-medium backdrop-blur-md transition-shadow',
+            'shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_-4px_rgba(0,0,0,0.12)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.08),0_6px_18px_-4px_rgba(0,0,0,0.16)]',
+            sudoHasta ? 'to-apple-verde/[0.14] text-apple-verde-texto' : 'to-gris-900/[0.06] text-gris-500'
           )}
           title="Confirmaste tu código hace poco: las acciones delicadas no lo piden otra vez hasta esa hora (salvo suspender y reactivar)."
         >
-          <span className={cn('h-1.5 w-1.5 rounded-full', sudoHasta ? 'bg-amber-500' : 'bg-stone-300')} />
+          <span className="relative flex h-2 w-2">
+            {sudoHasta && <span className="absolute inset-0 animate-ping rounded-full bg-apple-verde/50 [animation-duration:2.4s] motion-reduce:hidden" />}
+            <span className={cn('relative h-2 w-2 rounded-full', sudoHasta ? 'bg-apple-verde shadow-[0_0_6px_rgba(52,199,89,0.7)]' : 'bg-gris-400')} />
+          </span>
           {sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}
         </button>
-        <button type="button" onClick={signOut} className="text-xs text-stone-500 hover:text-stone-900 md:hidden">
+        <button type="button" onClick={signOut} className="text-xs text-gris-500 hover:text-gris-900 md:hidden">
           Salir
         </button>
       </div>

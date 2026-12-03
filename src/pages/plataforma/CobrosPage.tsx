@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { usePagosTodos, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, diasHasta, formatCOP, formatFecha, hoyBogota } from '@/lib/utils'
-import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio } from './componentes'
+import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio, Cargando, Desplegable } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
@@ -90,16 +89,18 @@ export function CobrosPage() {
       <Cifras
         cargando={cargandoEmpresas || cargandoPagos}
         items={[
-          { etiqueta: 'Ingreso mensual esperado', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
-          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, valor: formatCOP(cifras.cobradoMes) },
+          { etiqueta: 'Ingreso mensual esperado', color: 'verde', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
+          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, color: 'azul', valor: formatCOP(cifras.cobradoMes) },
           {
             etiqueta: 'Vencido',
+            color: 'naranja',
             valor: formatCOP(cifras.vencido),
             nota: cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
             alerta: cifras.vencido > 0,
           },
           {
             etiqueta: 'Por cobrar, 30 días',
+            color: 'morado',
             valor: formatCOP(cifras.porCobrar),
             nota: cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
           },
@@ -109,16 +110,16 @@ export function CobrosPage() {
       <Seccion titulo="Cobrado por mes" descripcion="Pagos registrados, últimos 12 meses">
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={porMes}>
-            <CartesianGrid stroke="#f5f5f4" vertical={false} />
-            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#a8a29e' }} axisLine={false} tickLine={false} />
+            <CartesianGrid stroke="#f5f5f7" vertical={false} />
+            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#86868b' }} axisLine={false} tickLine={false} />
             <YAxis
-              tick={{ fontSize: 11, fill: '#a8a29e' }}
+              tick={{ fontSize: 11, fill: '#86868b' }}
               axisLine={false}
               tickLine={false}
               width={48}
               tickFormatter={(v: number) => (v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}k` : String(v))}
             />
-            <Tooltip cursor={{ fill: '#f5f5f4' }} contentStyle={{ borderRadius: 6, borderColor: '#e7e5e4', fontSize: 12 }} formatter={(v: number) => formatCOP(v)} />
+            <Tooltip cursor={{ fill: '#f5f5f7' }} contentStyle={{ borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 }} formatter={(v: number) => formatCOP(v)} />
             <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_VENTA} radius={[2, 2, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
@@ -126,13 +127,13 @@ export function CobrosPage() {
 
       <Seccion titulo="Cuentas" descripcion="Cada vidriería con plan, ordenadas por el cobro más cercano" sinRelleno>
         {cargandoEmpresas ? (
-          <LoadingSpinner className="py-10" />
+          <Cargando />
         ) : cuentas.length === 0 ? (
           <Vacio>Ninguna vidriería tiene plan.</Vacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-stone-100">
+              <thead className="border-b border-gris-100">
                 <tr>
                   <th className={th}>Vidriería</th>
                   <th className={th}>Plan</th>
@@ -140,7 +141,7 @@ export function CobrosPage() {
                   <th className={th}>Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-gris-100">
                 {cuentas.map((e) => {
                   const estado = estadoCobro(e)
                   return (
@@ -183,19 +184,16 @@ export function CobrosPage() {
         sinRelleno
         accion={
           <div className="flex items-center gap-2">
-            <select
-              value={mes}
-              onChange={(e) => setMes(e.target.value)}
-              aria-label="Mes"
-              className="h-8 rounded-md border border-stone-200 bg-white px-2 text-xs"
-            >
-              <option value="todos">Todos los meses</option>
-              {mesesConPagos.map((m) => (
-                <option key={m} value={m}>
-                  {mesLargo.format(new Date(m + '-01'))}
-                </option>
-              ))}
-            </select>
+            <Desplegable
+              etiqueta="Mes"
+              valor={mes}
+              onCambio={setMes}
+              className="h-8 text-xs"
+              opciones={[
+                { valor: 'todos', etiqueta: 'Todos los meses' },
+                ...mesesConPagos.map((m) => ({ valor: m, etiqueta: mesLargo.format(new Date(m + '-01')) })),
+              ]}
+            />
             <button type="button" className={boton('contorno', true)} onClick={exportar} disabled={pagosVisibles.length === 0}>
               Exportar a Excel
             </button>
@@ -203,13 +201,13 @@ export function CobrosPage() {
         }
       >
         {cargandoPagos ? (
-          <LoadingSpinner className="py-10" />
+          <Cargando />
         ) : pagosVisibles.length === 0 ? (
           <Vacio>No hay pagos registrados{mes !== 'todos' ? ' en ese mes' : ''}.</Vacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-stone-100">
+              <thead className="border-b border-gris-100">
                 <tr>
                   <th className={th}>Fecha</th>
                   <th className={th}>Vidriería</th>
@@ -219,7 +217,7 @@ export function CobrosPage() {
                   <th className={th}>Registró</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-gris-100">
                 {pagosVisibles.map((p) => (
                   <tr key={p.id}>
                     <td className={cn(td, 'tabular-nums')}>{formatFecha(p.fecha)}</td>
@@ -231,10 +229,10 @@ export function CobrosPage() {
                     <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
                     <td className={td}>
                       {p.metodo}
-                      {p.referencia && <span className="block text-xs text-stone-500">{p.referencia}</span>}
+                      {p.referencia && <span className="block text-xs text-gris-500">{p.referencia}</span>}
                     </td>
                     <td className={cn(td, 'tabular-nums')}>{formatFecha(p.cubre_hasta)}</td>
-                    <td className={cn(td, 'text-xs text-stone-500')}>{p.registrado_por_email ?? '—'}</td>
+                    <td className={cn(td, 'text-xs text-gris-500')}>{p.registrado_por_email ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

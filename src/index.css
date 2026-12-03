@@ -57,3 +57,146 @@
     @apply bg-background text-foreground;
   }
 }
+
+/*
+ * Panel superadmin, estilo Apple. La clase .panel-apple la pone PlataformaLayout en <body>
+ * mientras el panel está abierto, así también alcanza a diálogos y menús (van en portales).
+ * Curva de animación de Apple: cubic-bezier(0.32, 0.72, 0, 1).
+ */
+@layer components {
+  .panel-apple {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: #1d1d1f;
+  }
+
+  /* Diálogos: hoja de vidrio. */
+  .panel-apple [role='dialog'] {
+    border-radius: 20px;
+    border: 1px solid rgb(255 255 255 / 0.7);
+    background: rgb(255 255 255 / 0.82);
+    backdrop-filter: blur(40px) saturate(180%);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 30px 80px -20px rgb(0 0 0 / 0.35);
+  }
+  .panel-apple [role='dialog'] h2 {
+    font-size: 19px;
+    letter-spacing: -0.01em;
+  }
+  .panel-apple [data-state][class*='bg-black/80'] {
+    background: rgb(0 0 0 / 0.2);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Menús y listas desplegables: vidrio, resaltado azul como en macOS. */
+  .panel-apple :is([role='menu'], [role='listbox']) {
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    background: rgb(255 255 255 / 0.78);
+    backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 16px 48px -12px rgb(0 0 0 / 0.28);
+    padding: 6px;
+  }
+  .panel-apple :is([role='menuitem'], [role='option']) {
+    border-radius: 8px;
+    transition: background-color 120ms, color 120ms;
+  }
+  .panel-apple :is([role='menuitem'], [role='option'])[data-highlighted] {
+    background: #0071e3;
+    color: #fff;
+  }
+  .panel-apple :is([role='menuitem'], [role='option'])[data-highlighted] :is(svg, span) {
+    color: inherit;
+  }
+
+  /* Campos: relleno gris suave, sin borde; al enfocar, blanco con aro azul. */
+  .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']) {
+    border-color: transparent;
+    border-radius: 10px;
+    background-color: rgb(0 0 0 / 0.045);
+    transition: background-color 150ms, box-shadow 150ms;
+  }
+  .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']):hover {
+    background-color: rgb(0 0 0 / 0.065);
+  }
+  .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']):focus,
+  .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox'])[data-state='open'] {
+    outline: none;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(0 113 227 / 0.7), 0 0 0 4px rgb(0 113 227 / 0.18);
+  }
+  .panel-apple select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+  }
+  .panel-apple label {
+    color: #424245;
+  }
+
+  /* Entrada suave de cada página. */
+  .panel-apple-pagina {
+    animation: panel-entrar 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes panel-entrar {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel-apple-pagina {
+      animation: none;
+    }
+  }
+}
+
+/* Gota de vidrio del indicador deslizante: se estira en el sentido del movimiento y rebota. */
+@keyframes gota-x {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.1, 0.88); }
+  60% { transform: scale(0.97, 1.04); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes gota-y {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(0.94, 1.16); }
+  60% { transform: scale(1.02, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Pantallas de acceso: botón principal azul de Apple y enlaces en azul. */
+@layer components {
+  .auth-apple form button[type='submit'] {
+    height: 44px;
+    border-radius: 12px;
+    background: #0071e3;
+    font-size: 15px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 113 227 / 0.35);
+  }
+  .auth-apple form button[type='submit']:hover:not(:disabled) {
+    background: #0062c4;
+  }
+  .auth-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0)) {
+    height: 44px;
+    font-size: 15px;
+  }
+  .auth-apple a {
+    color: #0066cc;
+  }
+}
+
+/* Esqueleto de carga: gris suave con un brillo que cruza, como en las apps de Apple. */
+.esqueleto {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.055) 0%, rgb(0 0 0 / 0.09) 40%, rgb(0 0 0 / 0.055) 80%);
+  background-size: 300% 100%;
+  animation: esqueleto-brillo 1.6s ease-in-out infinite;
+}
+@keyframes esqueleto-brillo {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+}

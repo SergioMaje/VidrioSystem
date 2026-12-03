@@ -85,15 +85,16 @@ export function sinCodigo(mensaje: string): string {
 }
 
 /** Cómo se lee cada acción de la auditoría. */
-export const ACCIONES_AUDITORIA: Record<string, { nombre: string; tono: 'stone' | 'emerald' | 'amber' | 'red' | 'blue' }> = {
+/** Acciones de la auditoría y su color (paleta de Etiqueta en componentes.tsx). */
+export const ACCIONES_AUDITORIA: Record<string, { nombre: string; tono: 'stone' | 'emerald' | 'amber' | 'red' | 'blue' | 'violet' }> = {
   suspendida: { nombre: 'Suspendió', tono: 'red' },
   reactivada: { nombre: 'Reactivó', tono: 'emerald' },
-  ver_datos: { nombre: 'Vio sus datos', tono: 'blue' },
   pago: { nombre: 'Registró un pago', tono: 'emerald' },
-  plan: { nombre: 'Cambió el plan', tono: 'stone' },
+  ver_datos: { nombre: 'Vio sus datos', tono: 'blue' },
+  plan: { nombre: 'Cambió el plan', tono: 'violet' },
   nota: { nombre: 'Agregó una nota', tono: 'stone' },
   sudo: { nombre: 'Confirmó su identidad', tono: 'amber' },
-  password: { nombre: 'Cambió su contraseña', tono: 'stone' },
+  password: { nombre: 'Cambió su contraseña', tono: 'amber' },
 }
 
 export function accionAuditoria(accion: string) {
@@ -101,5 +102,5 @@ export function accionAuditoria(accion: string) {
 }
 
 /** Colores de los gráficos del panel. */
-export const COLOR_TINTA = '#292524'
-export const COLOR_VENTA = '#059669'
+export const COLOR_TINTA = '#0071e3'
+export const COLOR_VENTA = '#34c759'

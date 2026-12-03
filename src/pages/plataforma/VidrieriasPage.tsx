@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio } from './componentes'
+import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, Desplegable } from './componentes'
 import { td, th } from './estilos'
 import { haceCuanto } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
@@ -50,63 +49,63 @@ export function VidrieriasPage() {
       <Encabezado titulo="Vidrierías" descripcion={empresas ? `${empresas.length} en total` : undefined} />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {FILTROS.map((f) => (
-            <button
-              key={f.valor}
-              type="button"
-              onClick={() => setFiltro(f.valor)}
-              className={cn(
-                'border-b-2 pb-1.5',
-                filtro === f.valor ? 'border-stone-900 font-medium text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'
-              )}
-            >
-              {f.nombre}
-              <span
-                className={cn(
-                  'ml-1.5 tabular-nums',
-                  f.valor === 'atencion' && conteos.atencion > 0 ? 'text-amber-700' : 'text-stone-400'
-                )}
-              >
-                {conteos[f.valor] ?? 0}
-              </span>
-            </button>
-          ))}
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <Segmentos
+            etiqueta="Filtrar"
+            valor={filtro}
+            onCambio={setFiltro}
+            opciones={FILTROS.map((f) => ({
+              valor: f.valor,
+              etiqueta: (
+                <>
+                  {f.nombre}
+                  <span
+                    className={cn(
+                      'ml-1.5 tabular-nums',
+                      f.valor === 'atencion' && conteos.atencion > 0 ? 'text-apple-naranja-texto' : 'text-gris-400'
+                    )}
+                  >
+                    {conteos[f.valor] ?? 0}
+                  </span>
+                </>
+              ),
+            }))}
+          />
         </div>
         <div className="flex gap-2">
-          <select
-            value={orden}
-            onChange={(e) => setOrden(e.target.value as Orden)}
-            aria-label="Ordenar"
-            className="h-9 rounded-md border border-stone-200 bg-white px-2 text-sm text-stone-700"
-          >
-            <option value="nombre">Por nombre</option>
-            <option value="actividad">Más recientes primero</option>
-            <option value="vendido">Más ventas primero</option>
-            <option value="cobro">Cobro más cercano</option>
-          </select>
+          <Desplegable
+            etiqueta="Ordenar"
+            valor={orden}
+            onCambio={setOrden}
+            opciones={[
+              { valor: 'nombre', etiqueta: 'Por nombre' },
+              { valor: 'actividad', etiqueta: 'Más recientes primero' },
+              { valor: 'vendido', etiqueta: 'Más ventas primero' },
+              { valor: 'cobro', etiqueta: 'Cobro más cercano' },
+            ]}
+          />
           <div className="relative w-full lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
             <input
               placeholder="Filtrar por nombre"
               maxLength={80}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="h-9 w-full rounded-md border border-stone-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-stone-400"
+              className="h-9 w-full rounded-lg border border-gris-200 bg-white/80 pl-9 pr-3 text-sm outline-none focus:border-gris-400"
             />
           </div>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (
-          <LoadingSpinner className="py-16" />
+          <Cargando />
         ) : visibles.length === 0 ? (
           <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-stone-200">
+              <thead className="border-b border-gris-200">
                 <tr>
                   <th className={th}>Vidriería</th>
                   <th className={th}>Estado</th>
@@ -118,12 +117,12 @@ export function VidrieriasPage() {
                   <th className={th}>Actividad</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-gris-100">
                 {visibles.map((e) => (
                   <tr
                     key={e.id}
                     tabIndex={0}
-                    className="cursor-pointer hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
+                    className="cursor-pointer hover:bg-gris-50 focus:bg-gris-50 focus:outline-none"
                     onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
                     onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
                   >
@@ -131,8 +130,8 @@ export function VidrieriasPage() {
                       <div className="flex items-center gap-3">
                         <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-stone-900">{e.nombre}</p>
-                          <p className="text-xs text-stone-400">Desde {formatFecha(e.created_at)}</p>
+                          <p className="truncate font-medium text-gris-900">{e.nombre}</p>
+                          <p className="text-xs text-gris-400">Desde {formatFecha(e.created_at)}</p>
                         </div>
                       </div>
                     </td>
@@ -147,11 +146,11 @@ export function VidrieriasPage() {
                     </td>
                     <td className={cn(td, 'text-right tabular-nums')}>
                       {e.usuarios_activos}
-                      {e.usuarios_total > e.usuarios_activos && <span className="text-stone-400"> / {e.usuarios_total}</span>}
+                      {e.usuarios_total > e.usuarios_activos && <span className="text-gris-400"> / {e.usuarios_total}</span>}
                     </td>
                     <td className={cn(td, 'text-right tabular-nums')}>{e.cotizaciones_30d}</td>
                     <td className={cn(td, 'text-right tabular-nums')}>{formatCOP(e.valor_vendido_30d)}</td>
-                    <td className={cn(td, 'text-stone-500')} title={e.ultima_actividad ? formatFechaHora(e.ultima_actividad) : undefined}>
+                    <td className={cn(td, 'text-gris-500')} title={e.ultima_actividad ? formatFechaHora(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
                   </tr>

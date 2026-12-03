@@ -880,6 +880,15 @@ export interface PagoEmpresa {
   registrado_por_email: string | null
 }
 
+export interface ActividadPeriodo {
+  periodo: string
+  cotizaciones: number
+  vendidas: number
+  valor_vendido: number
+}
+
+export type GrupoActividad = 'dia' | 'semana' | 'mes'
+
 export interface ActividadDiaria {
   dia: string
   cotizaciones: number

@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { useAuditoria, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, diasHasta, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { Cifras, Encabezado, Etiqueta, Iniciales, Seccion, Vacio, type Tono } from './componentes'
+import { Cifras, Encabezado, Etiqueta, Iniciales, Seccion, Vacio, type Tono, AccionRegistrada } from './componentes'
 import { GraficoEstudio } from './GraficoEstudio'
 import { DIAS_SIN_USO, haceCuanto, sinUso } from './fechas'
-import { accionAuditoria, estadoCobro, ingresoMensual, textoCobro } from './negocio'
+import { estadoCobro, ingresoMensual, textoCobro } from './negocio'
 
 const hoyLargo = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
@@ -40,17 +40,19 @@ export function ResumenPlataformaPage() {
         items={[
           {
             etiqueta: 'Ingreso mensual',
+            color: 'verde',
             valor: formatCOP(t.mrr),
-            nota: `${t.pagando} vidrierías pagando`,
+            nota: t.pagando === 1 ? '1 vidriería pagando' : `${t.pagando} vidrierías pagando`,
           },
-          { etiqueta: 'Vidrierías activas', valor: t.activas, nota: `${t.enPrueba} en prueba · ${t.suspendidas} suspendidas` },
+          { etiqueta: 'Vidrierías activas', color: 'azul', valor: t.activas, nota: `${t.enPrueba} en prueba · ${t.suspendidas} suspendida${t.suspendidas === 1 ? '' : 's'}` },
           {
             etiqueta: 'Cobros vencidos',
+            color: 'naranja',
             valor: formatCOP(t.valorVencido),
             nota: t.vencidas > 0 ? `${t.vencidas} vidriería${t.vencidas === 1 ? '' : 's'} sin pagar` : 'Ninguno',
             alerta: t.vencidas > 0,
           },
-          { etiqueta: 'Usuarios activos', valor: t.usuarios, nota: `De ${t.usuariosTotal} creados en todas las vidrierías` },
+          { etiqueta: 'Usuarios activos', color: 'morado', valor: t.usuarios, nota: `De ${t.usuariosTotal} creado${t.usuariosTotal === 1 ? '' : 's'} en total` },
         ]}
       />
 
@@ -99,12 +101,12 @@ function Atencion({ empresas }: { empresas: EmpresaResumen[] }) {
       sinRelleno
     >
       {alertas.length === 0 ? (
-        <Vacio>Todo en orden.</Vacio>
+        <Vacio bien>Todo en orden.</Vacio>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-gris-100">
           {alertas.slice(0, 7).map((a, i) => (
             <li key={`${a.empresa.id}-${i}`}>
-              <Link to={`/plataforma/vidrierias/${a.empresa.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-stone-50">
+              <Link to={`/plataforma/vidrierias/${a.empresa.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-gris-50">
                 <Iniciales nombre={a.empresa.nombre} className="h-8 w-8 text-[11px]" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm">{a.empresa.nombre}</p>
@@ -136,15 +138,15 @@ function MasActivas({ empresas }: { empresas: EmpresaResumen[] }) {
               <Link to={`/plataforma/vidrierias/${e.id}`} className="group block">
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                   <span className="truncate group-hover:underline">
-                    <span className="mr-2 font-mono text-xs text-stone-400">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="mr-2 font-mono text-xs text-gris-400">{String(i + 1).padStart(2, '0')}</span>
                     {e.nombre}
                   </span>
-                  <span className="shrink-0 tabular-nums text-stone-500">
+                  <span className="shrink-0 tabular-nums text-gris-500">
                     {e.cotizaciones_30d} · {formatCOP(e.valor_vendido_30d)}
                   </span>
                 </div>
-                <div className="h-1 bg-stone-100">
-                  <div className="h-1 bg-stone-800" style={{ width: `${(e.cotizaciones_30d / max) * 100}%` }} />
+                <div className="h-1 bg-gris-100">
+                  <div className="h-1 bg-gris-800" style={{ width: `${(e.cotizaciones_30d / max) * 100}%` }} />
                 </div>
               </Link>
             </li>
@@ -169,7 +171,7 @@ function ProximosCobros({ empresas }: { empresas: EmpresaResumen[] }) {
       titulo="Próximos cobros"
       descripcion="Vencidos y los de los próximos 30 días"
       accion={
-        <Link to="/plataforma/cobros" className="text-xs text-stone-500 hover:text-stone-900">
+        <Link to="/plataforma/cobros" className="text-xs text-gris-500 hover:text-gris-900">
           Ver cobros →
         </Link>
       }
@@ -178,15 +180,15 @@ function ProximosCobros({ empresas }: { empresas: EmpresaResumen[] }) {
       {proximos.length === 0 ? (
         <Vacio>Ningún cobro en los próximos 30 días.</Vacio>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-gris-100">
           {proximos.map((e) => {
             const cobro = estadoCobro(e)
             return (
               <li key={e.id}>
-                <Link to={`/plataforma/vidrierias/${e.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-stone-50">
+                <Link to={`/plataforma/vidrierias/${e.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-gris-50">
                   <div className="min-w-0">
                     <p className="truncate">{e.nombre}</p>
-                    <p className={cn('text-xs', cobro === 'vencido' ? 'text-red-700' : cobro === 'por_vencer' ? 'text-amber-700' : 'text-stone-500')}>
+                    <p className={cn('text-xs', cobro === 'vencido' ? 'text-apple-rojo-texto' : cobro === 'por_vencer' ? 'text-apple-naranja-texto' : 'text-gris-500')}>
                       {e.plan === 'prueba' ? 'Fin de la prueba' : textoCobro(e.proximo_cobro!)} · {formatFecha(e.proximo_cobro!)}
                     </p>
                   </div>
@@ -207,7 +209,7 @@ function ActividadEquipo() {
     <Seccion
       titulo="Lo último que hizo el equipo"
       accion={
-        <Link to="/plataforma/auditoria" className="text-xs text-stone-500 hover:text-stone-900">
+        <Link to="/plataforma/auditoria" className="text-xs text-gris-500 hover:text-gris-900">
           Ver auditoría →
         </Link>
       }
@@ -216,16 +218,15 @@ function ActividadEquipo() {
       {(filas ?? []).length === 0 ? (
         <Vacio>Todavía no hay acciones registradas.</Vacio>
       ) : (
-        <ul className="divide-y divide-stone-100 text-sm">
+        <ul className="divide-y divide-gris-100 text-sm">
           {(filas ?? []).map((f) => {
-            const a = accionAuditoria(f.accion)
             return (
               <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
-                <span className="w-32 shrink-0 text-xs tabular-nums text-stone-400">{formatFechaHora(f.created_at)}</span>
-                <span className="text-stone-600">{f.actor_email}</span>
-                <Etiqueta tono={a.tono}>{a.nombre}</Etiqueta>
+                <span className="w-32 shrink-0 text-xs tabular-nums text-gris-400">{formatFechaHora(f.created_at)}</span>
+                <span className="text-gris-600">{f.actor_email}</span>
+                <AccionRegistrada accion={f.accion} />
                 {f.empresa_nombre && (
-                  <Link to={`/plataforma/vidrierias/${f.empresa_id}`} className="truncate text-stone-900 hover:underline">
+                  <Link to={`/plataforma/vidrierias/${f.empresa_id}`} className="truncate text-gris-900 hover:underline">
                     {f.empresa_nombre}
                   </Link>
                 )}

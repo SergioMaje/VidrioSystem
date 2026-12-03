@@ -139,8 +139,8 @@ function SudoDialog({ pedido, onTerminar }: { pedido: Pedido | null; onTerminar:
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar(false)}>
       <DialogContent className="gap-0 p-0 sm:max-w-[420px]">
-        <div className="border-b border-stone-200 px-6 py-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-400">Verificación</p>
+        <div className="border-b border-gris-200 px-6 py-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-gris-400">Verificación</p>
           <DialogTitle className="mt-1 text-lg">{titulo}</DialogTitle>
           <DialogDescription className="mt-1.5 leading-relaxed">{descripcion}</DialogDescription>
         </div>
@@ -156,7 +156,7 @@ function SudoDialog({ pedido, onTerminar }: { pedido: Pedido | null; onTerminar:
             disabled={enviando}
             error={!!error}
           />
-          {error ? <p className="text-sm text-red-700">{error}</p> : <VidaCodigo />}
+          {error ? <p className="text-sm text-apple-rojo-texto">{error}</p> : <VidaCodigo />}
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" className={boton()} onClick={() => cerrar(false)}>
               Cancelar

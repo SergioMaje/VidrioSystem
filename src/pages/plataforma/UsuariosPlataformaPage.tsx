@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useUsuariosTodos } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
 import { cn, formatFechaHora, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
-import { Cifras, Encabezado, Etiqueta, Vacio } from './componentes'
+import { Cifras, Encabezado, Etiqueta, Vacio, Segmentos, Cargando } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { diasDesde, haceCuanto } from './fechas'
@@ -78,51 +77,51 @@ export function UsuariosPlataformaPage() {
       <Cifras
         cargando={isLoading}
         items={[
-          { etiqueta: 'Usuarios', valor: usuarios?.length ?? 0 },
-          { etiqueta: 'Activos', valor: conteos.activos },
-          { etiqueta: 'Entraron esta semana', valor: semana },
-          { etiqueta: 'Nunca han entrado', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
+          { etiqueta: 'Usuarios', color: 'azul', valor: usuarios?.length ?? 0 },
+          { etiqueta: 'Activos', color: 'verde', valor: conteos.activos },
+          { etiqueta: 'Entraron esta semana', color: 'morado', valor: semana },
+          { etiqueta: 'Nunca han entrado', color: 'naranja', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
         ]}
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {FILTROS.map((f) => (
-            <button
-              key={f.valor}
-              type="button"
-              onClick={() => setFiltro(f.valor)}
-              className={cn(
-                'border-b-2 pb-1.5',
-                filtro === f.valor ? 'border-stone-900 font-medium text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'
-              )}
-            >
-              {f.nombre}
-              <span className="ml-1.5 tabular-nums text-stone-400">{conteos[f.valor] ?? 0}</span>
-            </button>
-          ))}
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <Segmentos
+            etiqueta="Filtrar"
+            valor={filtro}
+            onCambio={setFiltro}
+            opciones={FILTROS.map((f) => ({
+              valor: f.valor,
+              etiqueta: (
+                <>
+                  {f.nombre}
+                  <span className="ml-1.5 tabular-nums text-gris-400">{conteos[f.valor] ?? 0}</span>
+                </>
+              ),
+            }))}
+          />
         </div>
         <div className="relative lg:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
           <input
             placeholder="Nombre, correo o vidriería"
             maxLength={80}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            className="h-9 w-full rounded-md border border-stone-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-stone-400"
+            className="h-9 w-full rounded-lg border border-gris-200 bg-white/80 pl-9 pr-3 text-sm outline-none focus:border-gris-400"
           />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (
-          <LoadingSpinner className="py-16" />
+          <Cargando />
         ) : visibles.length === 0 ? (
           <Vacio>Ningún usuario coincide.</Vacio>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-stone-200">
+              <thead className="border-b border-gris-200">
                 <tr>
                   <th className={th}>Usuario</th>
                   <th className={th}>Vidriería</th>
@@ -131,18 +130,18 @@ export function UsuariosPlataformaPage() {
                   <th className={th}>Último ingreso</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-gris-100">
                 {visibles.map((u) => (
                   <tr key={u.id}>
                     <td className={td}>
                       <p className="font-medium">{nombreCompleto(u)}</p>
-                      <p className="text-xs text-stone-500">{u.email}</p>
+                      <p className="text-xs text-gris-500">{u.email}</p>
                     </td>
                     <td className={td}>
                       <Link to={`/plataforma/vidrierias/${u.empresa_id}`} className="hover:underline">
                         {u.empresa_nombre}
                       </Link>
-                      {!u.empresa_activa && <span className="ml-2 text-xs text-red-700">suspendida</span>}
+                      {!u.empresa_activa && <span className="ml-2 text-xs text-apple-rojo-texto">suspendida</span>}
                     </td>
                     <td className={td}>{nombreRol(u.rol)}</td>
                     <td className={td}>
@@ -154,7 +153,7 @@ export function UsuariosPlataformaPage() {
                         <Etiqueta tono="emerald">Activo</Etiqueta>
                       )}
                     </td>
-                    <td className={cn(td, 'text-stone-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
+                    <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
                       {haceCuanto(u.ultimo_ingreso)}
                     </td>
                   </tr>

@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type {
+  ActividadPeriodo,
+  GrupoActividad,
   ActividadDiaria,
   AuditoriaFila,
   PagoGlobal,
@@ -59,6 +61,32 @@ export function useActividadDiaria(dias = 30, empresaId: string | null = null) {
       if (error) throw error
       return (data as ActividadDiaria[]).map((d) => ({
         ...d,
+        cotizaciones: Number(d.cotizaciones),
+        vendidas: Number(d.vendidas),
+        valor_vendido: Number(d.valor_vendido),
+      }))
+    },
+  })
+}
+
+/** Actividad de un rango, agrupada por día, semana o mes. `desde` null = desde la primera cotización. */
+export function useActividadRango(
+  rango: { desde: string | null; hasta: string; grupo: GrupoActividad } | null,
+  empresaId: string | null = null
+) {
+  return useQuery({
+    queryKey: [...KEY, 'rango', rango, empresaId],
+    enabled: rango !== null,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_actividad_rango', {
+        p_desde: rango!.desde,
+        p_hasta: rango!.hasta,
+        p_empresa_id: empresaId,
+        p_grupo: rango!.grupo,
+      })
+      if (error) throw error
+      return (data as ActividadPeriodo[]).map((d) => ({
+        periodo: d.periodo,
         cotizaciones: Number(d.cotizaciones),
         vendidas: Number(d.vendidas),
         valor_vendido: Number(d.valor_vendido),

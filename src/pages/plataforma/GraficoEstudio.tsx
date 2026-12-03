@@ -1,11 +1,32 @@
-import { useMemo, useState } from 'react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowDown, ArrowUp } from 'lucide-react'
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { useActividadDiaria } from '@/hooks/usePlataforma'
+import { useId, useMemo, useState } from 'react'
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowDown, ArrowUp, Check, ChevronDown } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useActividadRango } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
-import type { ActividadDiaria } from '@/types/database'
+import type { ActividadPeriodo, GrupoActividad } from '@/types/database'
+import { boton } from './estilos'
+import { Esqueleto } from './componentes'
 import { COLOR_TINTA } from './negocio'
+import {
+  MENU_PERIODOS,
+  diasEntre,
+  etiquetaEje,
+  etiquetaLarga,
+  hoyISO,
+  periodo,
+  personalizado,
+  textoRango,
+  type IdPeriodo,
+  type Periodo,
+} from './periodos'
 
 /**
  * Gráfico al estilo de las estadísticas de YouTube Studio: arriba las métricas como
@@ -21,10 +42,13 @@ const METRICAS: { clave: Clave; nombre: string; formato: (n: number) => string }
   { clave: 'valor_vendido', nombre: 'Vendido a sus clientes', formato: (n) => formatCOP(n) },
 ]
 
-const PERIODOS = [7, 28, 90] as const
+const CLAVE_GUARDADA = 'plataforma-periodo'
+const NOMBRE_GRUPO: Record<GrupoActividad, string> = { dia: 'Por día', semana: 'Por semana', mes: 'Por mes' }
 
-const diaCorto = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const diaLargo = new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+function periodoGuardado(): Periodo {
+  const id = localStorage.getItem(CLAVE_GUARDADA) as IdPeriodo | null
+  return id && id !== 'personalizado' && MENU_PERIODOS.flat().includes(id) ? periodo(id) : periodo('d28')
+}
 
 function compacto(n: number, dinero: boolean): string {
   const pre = dinero ? '$' : ''
@@ -34,55 +58,49 @@ function compacto(n: number, dinero: boolean): string {
 }
 
 export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: string | null; titulo?: string }) {
-  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]>(28)
+  const [elegido, setElegido] = useState<Periodo>(periodoGuardado)
   const [clave, setClave] = useState<Clave>('cotizaciones')
-  // Se piden el doble de días: la primera mitad es el periodo anterior, para comparar.
-  const { data, isLoading } = useActividadDiaria(periodo * 2, empresaId)
+  const idDegradado = `relleno-${useId().replace(/:/g, '')}`
+  const { data: actual, isLoading } = useActividadRango(elegido.actual, empresaId)
+  const { data: anterior, isLoading: cargandoAnterior } = useActividadRango(elegido.anterior, empresaId)
+  const cargando = isLoading || (elegido.anterior !== null && cargandoAnterior)
 
-  const { actual, anterior } = useMemo(() => {
-    const dias = data ?? []
-    return { anterior: dias.slice(0, periodo), actual: dias.slice(periodo) }
-  }, [data, periodo])
+  const elegir = (p: Periodo) => {
+    setElegido(p)
+    if (p.id !== 'personalizado') localStorage.setItem(CLAVE_GUARDADA, p.id)
+  }
 
-  const total = (dias: ActividadDiaria[], c: Clave) => dias.reduce((s, d) => s + d[c], 0)
+  const total = (filas: ActividadPeriodo[] | undefined, c: Clave) => (filas ?? []).reduce((s, d) => s + d[c], 0)
   const metrica = METRICAS.find((m) => m.clave === clave)!
+  const grupo = elegido.actual.grupo
+  const desdeReal = elegido.actual.desde ?? actual?.[0]?.periodo ?? null
 
   const serie = useMemo(
     () =>
-      actual.map((d, i) => ({
-        dia: d.dia,
-        etiqueta: diaCorto.format(new Date(d.dia)),
+      (actual ?? []).map((d, i) => ({
+        periodo: d.periodo,
+        etiqueta: etiquetaEje(d.periodo, grupo),
         actual: d[clave],
-        anterior: anterior[i]?.[clave] ?? 0,
-        diaAnterior: anterior[i]?.dia,
+        anterior: anterior?.[i]?.[clave] ?? null,
+        periodoAnterior: anterior?.[i]?.periodo,
       })),
-    [actual, anterior, clave]
+    [actual, anterior, clave, grupo]
   )
 
   return (
-    <section className="overflow-hidden rounded-lg border border-stone-200 bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-3">
+    <section className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+      <div className="flex items-center justify-between gap-3 border-b border-gris-200 px-5 py-3">
         <h2 className="text-sm font-semibold">{titulo ?? 'Actividad'}</h2>
-        <select
-          value={periodo}
-          onChange={(e) => setPeriodo(Number(e.target.value) as (typeof PERIODOS)[number])}
-          aria-label="Periodo"
-          className="h-8 rounded-md border border-stone-200 bg-white px-2 text-xs text-stone-700"
-        >
-          {PERIODOS.map((p) => (
-            <option key={p} value={p}>
-              Últimos {p} días
-            </option>
-          ))}
-        </select>
+        <SelectorPeriodo elegido={elegido} desdeReal={desdeReal} onElegir={elegir} />
       </div>
 
       {/* Métricas como pestañas. */}
-      <div className="grid grid-cols-3 border-b border-stone-200" role="tablist">
+      <div className="grid grid-cols-3 border-b border-gris-200" role="tablist">
         {METRICAS.map((m, i) => {
           const ahora = total(actual, m.clave)
           const antes = total(anterior, m.clave)
-          const variacion = antes === 0 ? (ahora > 0 ? null : 0) : ((ahora - antes) / antes) * 100
+          const variacion =
+            elegido.anterior === null ? undefined : antes === 0 ? (ahora > 0 ? null : 0) : ((ahora - antes) / antes) * 100
           const elegida = m.clave === clave
           return (
             <button
@@ -93,39 +111,45 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
               onClick={() => setClave(m.clave)}
               className={cn(
                 'relative px-5 py-4 text-left transition-colors',
-                i > 0 && 'border-l border-stone-200',
-                elegida ? 'bg-white' : 'bg-stone-50 hover:bg-stone-100/70'
+                i > 0 && 'border-l border-gris-200',
+                elegida ? 'bg-white/60' : 'bg-gris-900/[0.025] hover:bg-gris-900/[0.045]'
               )}
             >
-              {elegida && <span className="absolute inset-x-0 top-0 h-0.5 bg-stone-900" />}
-              <p className={cn('text-xs', elegida ? 'font-medium text-stone-900' : 'text-stone-500')}>{m.nombre}</p>
+              {elegida && <span className="absolute inset-x-0 top-0 h-0.5 bg-apple-azul" />}
+              <p className={cn('text-xs', elegida ? 'font-medium text-gris-900' : 'text-gris-500')}>{m.nombre}</p>
               <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
-                {isLoading ? <span className="text-stone-300">—</span> : m.formato(ahora)}
+                {cargando ? <span className="text-gris-300">—</span> : m.formato(ahora)}
               </p>
-              {!isLoading && <Variacion valor={variacion} />}
+              {!cargando && variacion !== undefined && <Variacion valor={variacion} antes={m.formato(antes)} />}
             </button>
           )
         })}
       </div>
 
       <div className="px-3 pb-3 pt-5">
-        {isLoading ? (
-          <LoadingSpinner className="py-20" />
+        {cargando ? (
+          <Esqueleto className="h-[280px] w-full rounded-xl" />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={serie} margin={{ left: 8, right: 4 }}>
-              <CartesianGrid stroke="#f0efed" vertical={false} />
+          <ResponsiveContainer width="100%" height={280}>
+            <ComposedChart data={serie} margin={{ left: 8, right: 4 }}>
+              <defs>
+                <linearGradient id={idDegradado} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={COLOR_TINTA} stopOpacity={0.22} />
+                  <stop offset="100%" stopColor={COLOR_TINTA} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="#ececf0" vertical={false} />
               <XAxis
                 dataKey="etiqueta"
-                tick={{ fontSize: 11, fill: '#a8a29e' }}
-                axisLine={{ stroke: '#e7e5e4' }}
+                tick={{ fontSize: 11, fill: '#86868b' }}
+                axisLine={{ stroke: '#e8e8ed' }}
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={40}
               />
               <YAxis
                 orientation="right"
-                tick={{ fontSize: 11, fill: '#a8a29e' }}
+                tick={{ fontSize: 11, fill: '#86868b' }}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
@@ -133,64 +157,200 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
                 tickFormatter={(v: number) => compacto(v, clave === 'valor_vendido')}
               />
               <Tooltip
-                cursor={{ stroke: '#a8a29e', strokeWidth: 1 }}
-                content={(props) => <Burbuja active={props.active} payload={props.payload} formato={metrica.formato} nombre={metrica.nombre} />}
+                cursor={{ stroke: '#86868b', strokeWidth: 1 }}
+                content={(props) => (
+                  <Burbuja active={props.active} payload={props.payload} formato={metrica.formato} nombre={metrica.nombre} grupo={grupo} />
+                )}
               />
-              <Line
-                type="monotone"
-                dataKey="anterior"
-                stroke="#c7c3bf"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-              />
+              {elegido.anterior && (
+                <Line
+                  type="monotone"
+                  dataKey="anterior"
+                  stroke="#aeaeb2"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                  dot={false}
+                  activeDot={false}
+                  isAnimationActive={false}
+                />
+              )}
+              <Area type="monotone" dataKey="actual" stroke="none" fill={`url(#${idDegradado})`} isAnimationActive={false} activeDot={false} />
               <Line
                 type="monotone"
                 dataKey="actual"
                 stroke={COLOR_TINTA}
-                strokeWidth={2}
-                dot={false}
+                strokeWidth={2.25}
+                dot={serie.length <= 16 ? { r: 2.5, fill: COLOR_TINTA, strokeWidth: 0 } : false}
                 activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff', fill: COLOR_TINTA }}
                 isAnimationActive={false}
               />
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         )}
-        <div className="mt-1 flex items-center gap-5 px-2 text-[11px] text-stone-500">
+        <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 px-2 text-[11px] text-gris-500">
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-4" style={{ background: COLOR_TINTA }} />
-            Últimos {periodo} días
+            {textoRango(desdeReal, elegido.actual.hasta)}
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-4 border-t-[1.5px] border-dashed border-stone-300" />
-            {periodo} días anteriores
-          </span>
+          {elegido.anterior && (
+            <span className="flex items-center gap-1.5">
+              <span className="w-4 border-t-[1.5px] border-dashed border-gris-300" />
+              {textoRango(elegido.anterior.desde, elegido.anterior.hasta)}
+            </span>
+          )}
+          <span className="ml-auto text-gris-400">{NOMBRE_GRUPO[grupo]}</span>
         </div>
       </div>
     </section>
   )
 }
 
-function Variacion({ valor }: { valor: number | null }) {
-  if (valor === null) return <p className="mt-1 text-xs text-stone-400">Sin datos del periodo anterior</p>
-  if (Math.abs(valor) < 0.5) return <p className="mt-1 text-xs text-stone-400">Igual que el periodo anterior</p>
+/** Selector de periodo al estilo de YouTube Studio: rango arriba, nombre abajo. */
+function SelectorPeriodo({
+  elegido,
+  desdeReal,
+  onElegir,
+}: {
+  elegido: Periodo
+  desdeReal: string | null
+  onElegir: (p: Periodo) => void
+}) {
+  const [propio, setPropio] = useState(false)
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex items-center gap-3 rounded-lg border border-gris-200 bg-white/80 py-1.5 pl-3 pr-2 text-left outline-none hover:border-gris-300 focus-visible:ring-2 focus-visible:ring-gris-300 data-[state=open]:border-gris-400">
+          <span className="leading-tight">
+            <span className="block whitespace-nowrap text-[11px] text-gris-500">{textoRango(desdeReal, elegido.actual.hasta)}</span>
+            <span className="block whitespace-nowrap text-sm font-medium">{elegido.nombre}</span>
+          </span>
+          <ChevronDown className="h-4 w-4 text-gris-400" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          collisionPadding={12}
+          className="w-80 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto"
+        >
+          {MENU_PERIODOS.map((grupo, i) => (
+            <div key={grupo.join()}>
+              {i > 0 && <DropdownMenuSeparator />}
+              {grupo.map((id) => {
+                const p = periodo(id)
+                return (
+                  <DropdownMenuItem key={id} onSelect={() => onElegir(p)} className="flex items-center gap-2 whitespace-nowrap py-2">
+                    <Check className={cn('h-4 w-4 shrink-0', elegido.id === id ? 'opacity-100' : 'opacity-0')} />
+                    <span className="flex-1">{p.nombre}</span>
+                    <span className="text-xs tabular-nums text-gris-400">{p.actual.desde ? textoRango(p.actual.desde, p.actual.hasta) : ''}</span>
+                  </DropdownMenuItem>
+                )
+              })}
+            </div>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setPropio(true)} className="flex items-center gap-2 py-2">
+            <Check className={cn('h-4 w-4 shrink-0', elegido.id === 'personalizado' ? 'opacity-100' : 'opacity-0')} />
+            Personalizado…
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <RangoPropioDialog
+        open={propio}
+        onOpenChange={setPropio}
+        inicial={elegido.actual.desde ? elegido.actual : null}
+        onElegir={(desde, hasta) => {
+          onElegir(personalizado(desde, hasta))
+          setPropio(false)
+        }}
+      />
+    </>
+  )
+}
+
+const MAX_DIAS_PROPIO = 3660 // diez años
+
+function RangoPropioDialog({
+  open,
+  onOpenChange,
+  inicial,
+  onElegir,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  inicial: { desde: string | null; hasta: string } | null
+  onElegir: (desde: string, hasta: string) => void
+}) {
+  const hoy = hoyISO()
+  const [desde, setDesde] = useState(inicial?.desde ?? hoy)
+  const [hasta, setHasta] = useState(inicial?.hasta ?? hoy)
+  const error = !desde || !hasta
+    ? 'Elige las dos fechas'
+    : desde > hasta
+      ? 'La fecha de inicio va antes que la final'
+      : hasta > hoy
+        ? 'La fecha final no puede ser futura'
+        : diasEntre(desde, hasta) > MAX_DIAS_PROPIO
+          ? 'Máximo 10 años'
+          : null
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Periodo personalizado</DialogTitle>
+          <DialogDescription>Se compara con la misma cantidad de días justo antes.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!error) onElegir(desde, hasta)
+          }}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm">
+              <span className="mb-1.5 block font-medium">Desde</span>
+              <input type="date" value={desde} max={hoy} onChange={(e) => setDesde(e.target.value)} className="h-10 w-full rounded-md border border-gris-200 px-2 text-sm" />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1.5 block font-medium">Hasta</span>
+              <input type="date" value={hasta} max={hoy} onChange={(e) => setHasta(e.target.value)} className="h-10 w-full rounded-md border border-gris-200 px-2 text-sm" />
+            </label>
+          </div>
+          <p className={cn('text-xs', error ? 'text-apple-rojo-texto' : 'text-gris-500')} role={error ? 'alert' : undefined}>
+            {error ?? `${diasEntre(desde, hasta).toLocaleString('es-CO')} días`}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={boton('contorno')} onClick={() => onOpenChange(false)}>
+              Cancelar
+            </button>
+            <button type="submit" className={boton('tinta')} disabled={!!error}>
+              Aplicar
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Variacion({ valor, antes }: { valor: number | null; antes: string }) {
+  if (valor === null) return <p className="mt-1 text-xs text-gris-400">Antes: 0</p>
+  if (Math.abs(valor) < 0.5) return <p className="mt-1 text-xs text-gris-400">Igual que antes ({antes})</p>
   const sube = valor > 0
   const Icono = sube ? ArrowUp : ArrowDown
   return (
-    <p className={cn('mt-1 flex items-center gap-1 text-xs', sube ? 'text-emerald-700' : 'text-red-700')}>
+    <p className={cn('mt-1 flex items-center gap-1 text-xs', sube ? 'text-apple-verde-texto' : 'text-apple-rojo-texto')}>
       <Icono className="h-3 w-3" />
-      {Math.abs(valor).toLocaleString('es-CO', { maximumFractionDigits: 0 })} % vs. periodo anterior
+      {Math.abs(valor).toLocaleString('es-CO', { maximumFractionDigits: 0 })} %
+      <span className="text-gris-400">· antes {antes}</span>
     </p>
   )
 }
 
 interface Punto {
-  dia: string
+  periodo: string
   actual: number
-  anterior: number
-  diaAnterior?: string
+  anterior: number | null
+  periodoAnterior?: string
 }
 
 function Burbuja({
@@ -198,24 +358,26 @@ function Burbuja({
   payload,
   formato,
   nombre,
+  grupo,
 }: {
   active?: boolean
   payload?: { payload?: unknown }[]
   formato: (n: number) => string
   nombre: string
+  grupo: GrupoActividad
 }) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload as Punto
   return (
-    <div className="min-w-48 rounded-md border border-stone-200 bg-white px-3 py-2.5 text-xs shadow-lg">
-      <p className="text-stone-500">{nombre}</p>
+    <div className="min-w-52 rounded-lg border border-gris-200 bg-white/80 px-3 py-2.5 text-xs shadow-lg">
+      <p className="text-gris-500">{nombre}</p>
       <div className="mt-2 flex items-baseline justify-between gap-4">
-        <span className="first-letter:uppercase">{diaLargo.format(new Date(p.dia))}</span>
+        <span>{etiquetaLarga(p.periodo, grupo)}</span>
         <span className="font-semibold tabular-nums">{formato(p.actual)}</span>
       </div>
-      {p.diaAnterior && (
-        <div className="mt-1 flex items-baseline justify-between gap-4 text-stone-400">
-          <span className="first-letter:uppercase">{diaLargo.format(new Date(p.diaAnterior))}</span>
+      {p.periodoAnterior && p.anterior !== null && (
+        <div className="mt-1 flex items-baseline justify-between gap-4 text-gris-400">
+          <span>{etiquetaLarga(p.periodoAnterior, grupo)}</span>
           <span className="tabular-nums">{formato(p.anterior)}</span>
         </div>
       )}

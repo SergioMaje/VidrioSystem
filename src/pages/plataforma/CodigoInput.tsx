@@ -55,13 +55,17 @@ export function CodigoInput({
             <div
               key={i}
               className={cn(
-                'flex h-14 items-center justify-center rounded-md border bg-white font-mono text-2xl font-medium text-stone-900 transition-colors',
+                'flex h-14 items-center justify-center rounded-xl text-[26px] font-semibold tabular-nums text-gris-900 transition-all duration-200',
                 i === 2 && 'mr-2',
-                error ? 'border-red-300 bg-red-50/40' : actual ? 'border-stone-900 ring-1 ring-stone-900' : 'border-stone-300',
+                error
+                  ? 'bg-apple-rojo/[0.08] shadow-[0_0_0_1px_rgba(255,59,48,0.45)]'
+                  : actual
+                    ? 'bg-white shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]'
+                    : 'bg-gris-900/[0.05]',
                 disabled && 'opacity-60'
               )}
             >
-              {value[i] ?? (actual ? <span className="h-6 w-px animate-pulse bg-stone-900" /> : null)}
+              {value[i] ?? (actual ? <span className="h-7 w-0.5 animate-pulse rounded-full bg-apple-azul" /> : null)}
             </div>
           )
         })}
@@ -79,14 +83,14 @@ export function VidaCodigo() {
   }, [])
   const poco = restante <= 5
   return (
-    <div className="flex items-center gap-3 text-xs text-stone-500">
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-stone-200">
+    <div className="flex items-center gap-3 text-xs text-gris-500">
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-gris-900/[0.08]">
         <div
-          className={cn('h-full rounded-full transition-[width] duration-300 ease-linear', poco ? 'bg-amber-500' : 'bg-stone-800')}
+          className={cn('h-full rounded-full transition-[width] duration-300 ease-linear', poco ? 'bg-apple-naranja' : 'bg-apple-azul')}
           style={{ width: `${(restante / 30) * 100}%` }}
         />
       </div>
-      <span className={cn('w-36 text-right tabular-nums', poco && 'text-amber-700')}>
+      <span className={cn('w-36 text-right tabular-nums', poco && 'text-apple-naranja-texto')}>
         {poco ? 'Mejor espera el siguiente' : `El código cambia en ${restante} s`}
       </span>
     </div>
