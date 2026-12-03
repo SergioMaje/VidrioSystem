@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LogOut, Search, ShieldCheck } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { cn, formatHora } from '@/lib/utils'
@@ -102,6 +110,14 @@ function useCierrePorInactividad() {
 function Menu() {
   const { user, usuario, vista, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
+  const navigate = useNavigate()
+  const meta = (user?.user_metadata ?? {}) as { nombre?: string; apellido?: string }
+  const nombre = [meta.nombre, meta.apellido].filter(Boolean).join(' ') || user?.email?.split('@')[0] || 'Cuenta'
+  const iniciales = nombre
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('')
 
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
@@ -142,18 +158,39 @@ function Menu() {
         )}
       </nav>
 
-      <div className="border-t border-stone-200 px-5 py-4 text-sm">
-        <p className="truncate font-medium" title={user?.email}>
-          {user?.email}
-        </p>
-        <div className="mt-2 flex gap-4 text-xs text-stone-500">
-          <button type="button" onClick={() => setCambiarOpen(true)} className="hover:text-stone-900">
-            Contraseña
-          </button>
-          <button type="button" onClick={signOut} className="hover:text-stone-900">
-            Salir
-          </button>
-        </div>
+      <div className="border-t border-stone-200 p-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-stone-300 data-[state=open]:bg-stone-100">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-medium text-white">
+              {iniciales}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{nombre}</span>
+              <span className="block truncate text-xs text-stone-500">{user?.email}</span>
+            </span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-stone-400" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-56">
+            <DropdownMenuLabel className="font-normal">
+              <p className="text-xs text-stone-500">Equipo VidrioSystem</p>
+              <p className="truncate text-sm">{user?.email}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => navigate('/plataforma/seguridad')}>
+              <ShieldCheck className="mr-2 h-4 w-4 text-stone-500" />
+              Seguridad
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setCambiarOpen(true)}>
+              <KeyRound className="mr-2 h-4 w-4 text-stone-500" />
+              Cambiar contraseña
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void signOut()} className="text-red-700 focus:text-red-700">
+              <LogOut className="mr-2 h-4 w-4" />
+              Cerrar sesión
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} />
