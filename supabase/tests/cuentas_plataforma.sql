@@ -22,6 +22,15 @@ create function pg_temp.como(k text) returns void language sql as
   $$ select set_config('request.jwt.claims',
        json_build_object('sub', current_setting('t.' || k), 'role', 'authenticated')::text, true) $$;
 
+-- Sesión con 2FA (aal2) cuyo código TOTP se confirmó hace p_totp_hace segundos.
+create function pg_temp.como_mfa(k text, p_totp_hace integer default 0) returns void language sql as
+  $$ select set_config('request.jwt.claims', json_build_object(
+       'sub', current_setting('t.' || k), 'role', 'authenticated', 'aal', 'aal2',
+       'amr', json_build_array(
+         json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint - 3600),
+         json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - p_totp_hace))
+     )::text, true) $$;
+
 create function pg_temp.afirmar(p_ok boolean, p_mensaje text) returns void language plpgsql as $$
 begin
   if p_ok is not true then
@@ -120,16 +129,31 @@ select pg_temp.falla($q$ select * from public.plataforma_actividad_diaria(7) $q$
   'administradores de la plataforma', 'un usuario normal no ve la actividad');
 select pg_temp.falla($q$ select * from public.plataforma_usuarios_empresa(current_setting('t.e2')::uuid) $q$,
   'administradores de la plataforma', 'un usuario normal no ve usuarios de otra vidriería');
-select pg_temp.falla($q$ select public.plataforma_set_empresa_activa(current_setting('t.e2')::uuid, false) $q$,
+select pg_temp.falla($q$ select public.plataforma_suspender_empresa(current_setting('t.e2')::uuid, 'otro', 'nota larga', 'msg', 'Prueba cuentas 2') $q$,
   'administradores de la plataforma', 'un usuario normal no suspende vidrierías');
 select pg_temp.falla($q$ select * from public.plataforma_admins $q$,
   'permission denied', 'la tabla plataforma_admins no se lee por la API');
+select pg_temp.falla($q$ select * from public.empresa_eventos $q$,
+  'permission denied', 'el historial no se lee por la API');
+select pg_temp.falla($q$ select * from public.empresa_pagos $q$,
+  'permission denied', 'los pagos no se leen por la API');
 reset role;
 
 insert into public.plataforma_admins (user_id) values (pg_temp.id('admin2'));
+
+-- Con solo contraseña (aal1) el panel no responde.
 select pg_temp.como('admin2');
 set local role authenticated;
 select pg_temp.afirmar(public.es_admin_plataforma(), 'el admin de la plataforma se reconoce');
+select pg_temp.falla($q$ select * from public.plataforma_resumen_empresas() $q$,
+  'MFA_REQUERIDO', 'sin 2FA el superadmin no ve el resumen');
+select pg_temp.falla($q$ select public.plataforma_iniciar_sudo() $q$,
+  'MFA_REQUERIDO', 'sin 2FA no abre el modo sudo');
+reset role;
+
+-- Con 2FA (aal2) ve el panel.
+select pg_temp.como_mfa('admin2', 3600);
+set local role authenticated;
 select pg_temp.afirmar(
   (select count(*) >= 2 from public.plataforma_resumen_empresas()
    where id in (pg_temp.id('e1'), pg_temp.id('e2'))),
@@ -141,16 +165,124 @@ select pg_temp.afirmar(
   (select count(*) = 7 from public.plataforma_actividad_diaria(7)),
   'la actividad trae un registro por día, incluidos los días sin movimiento');
 select pg_temp.afirmar(
+  (select count(*) = 7 from public.plataforma_actividad_diaria(7, pg_temp.id('e1'))),
+  'la actividad diaria también sale por vidriería');
+select pg_temp.afirmar(
+  (select count(*) = 12 from public.plataforma_actividad_mensual(12)),
+  'la actividad mensual trae 12 meses');
+select pg_temp.afirmar(
   (select count(*) = 1 from public.plataforma_usuarios_empresa(pg_temp.id('e1'))),
   'lista los usuarios de otra vidriería');
 
--- Suspender una vidriería corta el acceso de sus usuarios.
-select public.plataforma_set_empresa_activa(pg_temp.id('e1'), false);
+-- Modo sudo: el código de 2FA tiene que ser reciente.
+select pg_temp.afirmar(public.plataforma_estado_sudo() is null, 'sin modo sudo al empezar');
+select pg_temp.falla(
+  $q$ select public.plataforma_suspender_empresa(current_setting('t.e1')::uuid, 'falta_pago', 'Debe dos meses', 'Paga y vuelves', 'Prueba cuentas 1') $q$,
+  'SUDO_REQUERIDO', 'sin modo sudo no se suspende');
+select pg_temp.falla($q$ select public.plataforma_ver_empresa(current_setting('t.e1')::uuid) $q$,
+  'SUDO_REQUERIDO', 'sin modo sudo no se entra a ver una vidriería');
+select pg_temp.falla($q$ select public.plataforma_iniciar_sudo() $q$,
+  'reciente', 'un código de hace una hora no abre el modo sudo');
 reset role;
+select pg_temp.como_mfa('admin2', 10);
+set local role authenticated;
+select pg_temp.afirmar(public.plataforma_iniciar_sudo() > now() + interval '119 minutes',
+  'con un código reciente abre el modo sudo por 2 horas');
+select pg_temp.afirmar(public.plataforma_estado_sudo() is not null, 'el estado del modo sudo se lee');
+reset role;
+
+-- Suspender pide un código nuevo aunque el modo sudo esté activo.
+select pg_temp.como_mfa('admin2', 200);
+set local role authenticated;
+select pg_temp.afirmar(public.plataforma_estado_sudo() is not null, 'el modo sudo sigue activo');
+select pg_temp.falla(
+  $q$ select public.plataforma_suspender_empresa(current_setting('t.e1')::uuid, 'falta_pago', 'Debe dos meses', 'Paga y vuelves', 'Prueba cuentas 1') $q$,
+  'CODIGO_REQUERIDO', 'con modo sudo pero código de hace 3 minutos no suspende');
+reset role;
+select pg_temp.como_mfa('admin2', 10);
+set local role authenticated;
+
+-- Suspender pide motivo, nota, mensaje y el nombre exacto.
+select pg_temp.falla(
+  $q$ select public.plataforma_suspender_empresa(current_setting('t.e1')::uuid, 'falta_pago', 'Debe dos meses', 'Paga y vuelves', 'Prueba') $q$,
+  'no coincide', 'con el nombre mal escrito no suspende');
+select pg_temp.falla(
+  $q$ select public.plataforma_suspender_empresa(current_setting('t.e1')::uuid, 'falta_pago', '', 'Paga y vuelves', 'Prueba cuentas 1') $q$,
+  'nota', 'sin nota no suspende');
+select pg_temp.falla(
+  $q$ select public.plataforma_suspender_empresa(current_setting('t.e1')::uuid, 'falta_pago', 'Debe dos meses', '  ', 'Prueba cuentas 1') $q$,
+  'mensaje', 'sin mensaje para sus usuarios no suspende');
+select public.plataforma_suspender_empresa(pg_temp.id('e1'), 'falta_pago', 'Debe dos meses', 'Paga y vuelves', '  prueba CUENTAS 1 ');
+select pg_temp.afirmar(
+  (select not activa and suspension_motivo = 'falta_pago' from public.plataforma_resumen_empresas() where id = pg_temp.id('e1')),
+  'queda suspendida con su motivo');
+select pg_temp.afirmar(
+  (select count(*) = 1 and bool_and(tipo = 'suspendida' and autor_email is not null)
+   from public.plataforma_eventos_empresa(pg_temp.id('e1'))),
+  'la suspensión queda en el historial con su autor');
+reset role;
+
+-- El usuario de la vidriería suspendida no resuelve empresa y ve el mensaje.
 select pg_temp.como('vendedor');
 set local role authenticated;
 select pg_temp.afirmar(public.current_empresa_id() is null,
   'con la vidriería suspendida el usuario no resuelve empresa');
+select pg_temp.afirmar(
+  (select not activa and mensaje = 'Paga y vuelves' from public.mi_estado_empresa()),
+  'el usuario ve el mensaje de la suspensión');
+reset role;
+
+select pg_temp.como_mfa('admin2', 10);
+set local role authenticated;
+select pg_temp.falla($q$ select public.plataforma_reactivar_empresa(current_setting('t.e1')::uuid, 'ok') $q$,
+  'nota', 'reactivar pide una nota');
+select public.plataforma_reactivar_empresa(pg_temp.id('e1'), 'Pagó por transferencia');
+select pg_temp.afirmar(
+  (select activa and suspension_motivo is null from public.plataforma_resumen_empresas() where id = pg_temp.id('e1')),
+  'reactivada y sin motivo');
+
+-- Plan y pagos.
+select pg_temp.falla($q$ select public.plataforma_registrar_pago(current_setting('t.e1')::uuid, current_date, 100000, 'Nequi', null) $q$,
+  'plan mensual o anual', 'sin plan de pago no se registran pagos');
+select pg_temp.falla($q$ select public.plataforma_guardar_plan(current_setting('t.e1')::uuid, 'mensual', 0, null) $q$,
+  'necesita un valor', 'un plan mensual necesita valor');
+select public.plataforma_guardar_plan(pg_temp.id('e1'), 'mensual', 120000, '2026-12-10');
+select pg_temp.afirmar(
+  public.plataforma_registrar_pago(pg_temp.id('e1'), '2026-12-09', 120000, 'Nequi', 'ref-1') = '2027-01-10',
+  'un pago corre el próximo cobro un mes desde el que vencía');
+select pg_temp.afirmar(
+  (select proximo_cobro = '2027-01-10' and valor_plan = 120000 from public.plataforma_resumen_empresas() where id = pg_temp.id('e1')),
+  'el resumen trae plan y próximo cobro');
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.plataforma_pagos_empresa(pg_temp.id('e1'))),
+  'el pago queda listado');
+select public.plataforma_agregar_nota(pg_temp.id('e1'), 'Llamar el viernes');
+select pg_temp.afirmar(
+  (select count(*) = 5 from public.plataforma_eventos_empresa(pg_temp.id('e1'))),
+  'el historial tiene suspensión, reactivación, plan, pago y nota');
+-- Auditoría: cada acción queda registrada con su autor, y nadie la lee por la API.
+select pg_temp.afirmar(
+  (select count(*) = 5 and bool_and(actor_email is not null)
+   from public.plataforma_auditoria_listar(100, pg_temp.id('e1'))),
+  'la auditoría registra suspensión, reactivación, plan, pago y nota con su autor');
+select pg_temp.afirmar(
+  (select count(*) >= 1 from public.plataforma_auditoria_listar(100) where accion = 'sudo'),
+  'abrir el modo sudo queda en la auditoría');
+select pg_temp.falla($q$ select * from public.plataforma_auditoria $q$,
+  'permission denied', 'la auditoría no se lee directo por la API');
+select pg_temp.falla($q$ delete from public.plataforma_auditoria $q$,
+  'permission denied', 'la auditoría no se borra por la API');
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.plataforma_pagos_todos() where empresa_id = pg_temp.id('e1')),
+  'el listado de pagos trae los de cada vidriería');
+select pg_temp.afirmar(
+  (select count(*) >= 1 from public.plataforma_usuarios_todos() where empresa_id = pg_temp.id('e1')),
+  'el listado de usuarios trae los de todas las vidrierías');
+select pg_temp.afirmar(
+  (select count(*) = 5 from public.plataforma_uso_modulos(pg_temp.id('e1'))),
+  'el uso por módulo trae los cinco módulos');
+select public.plataforma_terminar_sudo();
+select pg_temp.afirmar(public.plataforma_estado_sudo() is null, 'cerrar sesión termina el modo sudo');
 reset role;
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -165,10 +297,14 @@ select set_config('request.jwt.claims', '', true);  -- insertar como postgres, s
 insert into public.clientes (empresa_id, nombre, apellido, tipo, documento)
 values (pg_temp.id('e2'), 'Cliente', 'De E2', 'natural', 'doc-e2-vista');
 
-select pg_temp.como('super');
+select pg_temp.como_mfa('super', 5);
 set local role authenticated;
 select pg_temp.afirmar(public.current_empresa_id() is null, 'el superadmin sin vista no tiene vidriería');
+select public.plataforma_iniciar_sudo();
 select public.plataforma_ver_empresa(pg_temp.id('e2'));
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.plataforma_auditoria_listar(10, pg_temp.id('e2')) where accion = 'ver_datos'),
+  'entrar a ver los datos de una vidriería queda en la auditoría');
 select pg_temp.afirmar(
   (select nombre = 'Prueba cuentas 2' from public.plataforma_empresa_vista()),
   'plataforma_empresa_vista devuelve la vidriería elegida');
@@ -184,7 +320,12 @@ reset role;
 
 -- Como lo hace PostgREST con un GET: transacción de solo lectura.
 set local transaction_read_only = on;
+-- Con una sesión sin 2FA la vista no se resuelve ni para leer.
 select pg_temp.como('super');
+set local role authenticated;
+select pg_temp.afirmar(public.current_empresa_id() is null, 'viendo sin 2FA, ni en lectura hay vidriería');
+reset role;
+select pg_temp.como_mfa('super', 5);
 set local role authenticated;
 select pg_temp.afirmar(public.current_empresa_id() = pg_temp.id('e2'), 'viendo, en lectura la vidriería es la elegida');
 select pg_temp.afirmar(public.get_user_rol() = 'admin', 'viendo, en lectura lee como admin');

@@ -32,20 +32,59 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
 - **Una vidriería** (panel de la plataforma): `empresas.activa = false`. Sus usuarios ven
   «La vidriería está suspendida» y el RLS no les devuelve nada.
 
-## Superadmin y «ver como»
+## Superadmin
 
 El superadmin es una **cuenta aparte, sin vidriería**, registrada en `plataforma_admins`.
-Entra por el mismo login y va directo a su panel (layout propio, menú oscuro): **Resumen**
-(cifras de 30 días, actividad diaria, vidrierías sin uso) y **Vidrierías** (tabla, usuarios
-de cada una, suspender/reactivar).
+Pueden ser varias (una por persona: así la auditoría dice quién hizo qué). Entra por el
+mismo login y va a su panel: Resumen, Vidrierías (ficha de cada una con actividad,
+usuarios, plan y pagos, historial y accesos), Cobros, Usuarios, Auditoría y Seguridad.
+Ctrl+K busca cualquier vidriería o usuario.
+
+### Seguridad (la exige la base, no la pantalla)
+
+| Qué | Pide |
+|---|---|
+| Entrar al panel | Contraseña + código de la app de 2FA (TOTP: Google/Microsoft Authenticator, Authy…). La primera vez muestra el QR para vincularla |
+| Ver los datos de una vidriería, cambiar plan, registrar pagos | **Modo sudo** (como GitHub): código de 2FA si pasaron 2 horas sin acciones delicadas; cada una reinicia el contador |
+| Suspender o reactivar | **Siempre un código nuevo** (de los últimos 2 minutos), además de motivo, nota y escribir el nombre |
+| Panel abierto sin uso | Se cierra la sesión a los 30 minutos |
+
+- El 2FA lo verifica Supabase Auth y queda en el JWT (`aal`, `amr`); las funciones
+  `plataforma_*` lo leen y rechazan la acción si falta (`MFA_REQUERIDO`, `SUDO_REQUERIDO`,
+  `CODIGO_REQUERIDO`). Saltarse la pantalla o llamar la API a mano no sirve.
+- **Auditoría** (`plataforma_auditoria`): la llenan triggers, con autor, fecha e IP. Registra
+  suspensiones, reactivaciones, planes, pagos, notas, cada apertura del modo sudo y **cada
+  vez que alguien entra a ver los datos de una vidriería**. Nadie la edita ni la borra por la API.
+- El 2FA por app (TOTP) es gratis en todos los planes de Supabase y viene activo en
+  producción ([docs](https://supabase.com/docs/guides/auth/auth-mfa/totp),
+  [precios](https://supabase.com/pricing)). En local se activa en `supabase/config.toml`.
+
+### Crear, quitar y recuperar superadmins (solo desde Supabase, a propósito)
+
+No hay botón en la app: nadie con una sesión robada puede darse permisos.
+
+```sql
+-- Crear: primero Authentication → Users → Add user (correo, contraseña, Auto Confirm).
+insert into public.plataforma_admins (user_id)
+select id from auth.users where email = 'correo@...';
+
+-- Quitar el acceso al panel (la cuenta sigue existiendo):
+delete from public.plataforma_admins
+where user_id = (select id from auth.users where email = 'correo@...');
+
+-- Perdió el celular: se le borra la app vinculada y al entrar le sale un QR nuevo.
+delete from auth.mfa_factors
+where user_id = (select id from auth.users where email = 'correo@...');
+```
+
+### «Ver como» (solo lectura)
 
 «Ver sus datos» abre la app normal con los datos de esa vidriería y una franja arriba
-(«Viendo X · Solo lectura» y «Volver al panel»). Es **solo lectura y lo garantiza la base**:
-PostgREST corre las lecturas en transacciones READ ONLY y las escrituras no; mientras el
-superadmin está viendo, `current_empresa_id()` y `get_user_rol()` solo devuelven la vidriería
-(y rol admin) en transacciones de solo lectura. Cualquier escritura ve «sin empresa» y falla.
-La app además corta las escrituras antes de enviarlas para mostrar un aviso claro
-(`src/lib/supabase.ts`).
+(«Viendo X · Solo lectura» y «Volver al panel»). **Lo garantiza la base**: PostgREST corre
+las lecturas en transacciones READ ONLY y las escrituras no; mientras el superadmin está
+viendo, `current_empresa_id()` y `get_user_rol()` solo devuelven la vidriería (y rol admin)
+en transacciones de solo lectura y con sesión aal2. Cualquier escritura ve «sin empresa» y
+falla. La app además corta las escrituras antes de enviarlas (`src/lib/supabase.ts`).
 
 Si en el futuro se agrega una función de **lectura** que la app llame por `supabase.rpc`,
 debe declararse `stable` (si queda `volatile`, el superadmin no verá su resultado). Si la
@@ -57,10 +96,12 @@ llama el front, sumarla también a `RPC_PERMITIDAS` en `src/lib/supabase.ts`.
 |---|---|
 | Migración (columna, admins de plataforma, funciones del panel, trigger de alta) | `supabase/migrations/20261203120000_cuentas_y_plataforma.sql` |
 | Migración «ver como» solo lectura | `supabase/migrations/20261203130000_plataforma_ver_como.sql` |
+| Migración 2FA, modo sudo, suspensión, plan y pagos | `supabase/migrations/20261203140000_plataforma_sudo_y_cobro.sql` |
+| Migración auditoría y lecturas de Cobros/Usuarios | `supabase/migrations/20261203150000_plataforma_auditoria.sql` |
 | Edge Function que crea y administra usuarios (usa la service_role key) | `supabase/functions/usuarios-empresa/index.ts` |
 | Pantallas de login, recuperar, restablecer y cambio obligatorio | `src/pages/auth/` |
 | Tarjeta de usuarios | `src/pages/configuracion/UsuariosCard.tsx` |
-| Panel superadmin | `src/pages/plataforma/` (layout, Resumen, Vidrierías) |
+| Panel superadmin | `src/pages/plataforma/` (2FA, modo sudo, páginas, gráfico estilo YouTube Studio) |
 | Franja de «ver como» | `src/components/layout/VistaPlataformaBanner.tsx` |
 
 ## Puesta en producción (una sola vez)

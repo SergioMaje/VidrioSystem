@@ -32,3 +32,13 @@ site_url = "http://localhost:5180"
 additional_redirect_urls = ["https://localhost:5180", "http://localhost:5180/**", "http://127.0.0.1:5180/**"]
 jwt_expiry = 3600
 enable_signup = true
+
+# 2FA con app de autenticacion (TOTP). Lo exigen las cuentas de superadmin para entrar
+# al panel y para el «modo sudo» (ver docs/CUENTAS.md). En produccion viene activo por
+# defecto en todos los planes.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

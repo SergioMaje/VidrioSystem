@@ -4,7 +4,7 @@ import { PageLoader } from '@/components/shared/LoadingSpinner'
 import { AccesoBloqueadoPage } from '@/pages/auth/AccesoBloqueadoPage'
 
 export function ProtectedRoute() {
-  const { user, usuario, loading, perfilCargado, accesoBloqueado, esAdminPlataforma } = useAuth()
+  const { user, usuario, loading, perfilCargado, accesoBloqueado, esAdminPlataforma, vista, aal } = useAuth()
   const { pathname } = useLocation()
 
   if (loading) return <PageLoader />
@@ -14,6 +14,10 @@ export function ProtectedRoute() {
   if (usuario?.debe_cambiar_password) return <Navigate to="/cambiar-password" replace />
 
   const enPanel = pathname === '/plataforma' || pathname.startsWith('/plataforma/')
+
+  // «Ver como» exige 2FA: sin él la base no resuelve la vidriería y todo saldría vacío.
+  // El panel pide el código y, al montarse, sale de la vista.
+  if (vista && aal !== 'aal2' && !enPanel) return <Navigate to="/plataforma" replace />
 
   if (accesoBloqueado) {
     // El superadmin sin vidriería propia (y sin estar viendo una) solo usa su panel.

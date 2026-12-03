@@ -187,5 +187,10 @@ begin
     insert into public.clientes (empresa_id, nombre, apellido, tipo, documento, telefono, ciudad) values
       (v_demo, 'Marta', 'Gomez', 'natural'::public.tipo_cliente, '52000111', '3101112233', 'Medellin'),
       (v_demo, 'Construcciones Andes', '', 'juridico'::public.tipo_cliente, '900555222', '6045556677', 'Medellin');
+    -- Planes de ejemplo para el panel: una con el cobro por vencer y otra vencida.
+    update public.empresas set plan = 'mensual', valor_plan = 90000, proximo_cobro = current_date - 6
+    where id = v_demo;
+    update public.empresas set plan = 'mensual', valor_plan = 150000, proximo_cobro = current_date + 5
+    where id <> v_demo and plan = 'prueba';
   end if;
 end $$;

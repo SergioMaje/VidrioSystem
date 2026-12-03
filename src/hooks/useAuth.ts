@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { User } from '@supabase/supabase-js'
+import type { Session, User } from '@supabase/supabase-js'
 import { supabase, setModoSoloLectura } from '@/lib/supabase'
 import type { Usuario } from '@/types/database'
 
@@ -27,6 +27,11 @@ interface AuthContextType {
    * dure, `usuario` es un admin sintético de esa vidriería y la base rechaza escrituras.
    */
   vista: EmpresaVista | null
+  /**
+   * Nivel de la sesión: `aal1` = solo contraseña, `aal2` = también el código de la app de
+   * 2FA. El panel superadmin y «ver como» exigen aal2 (lo revisa la base).
+   */
+  aal: NivelSesion
   verVidrieria: (empresaId: string) => Promise<void>
   salirDeVista: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
@@ -42,6 +47,20 @@ export function useAuth(): AuthContextType {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider')
   return ctx
+}
+
+export type NivelSesion = 'aal1' | 'aal2' | null
+
+/** Lee `aal` del JWT de la sesión (lo firma Supabase Auth; aquí solo se muestra). */
+function nivelDe(session: Session | null): NivelSesion {
+  if (!session) return null
+  try {
+    const base64 = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const aal = (JSON.parse(atob(base64)) as { aal?: string }).aal
+    return aal === 'aal2' ? 'aal2' : 'aal1'
+  } catch {
+    return 'aal1'
+  }
 }
 
 export interface EmpresaVista {
@@ -111,6 +130,7 @@ export function useAuthState() {
   const [perfil, setPerfil] = useState<Perfil>(SIN_PERFIL)
   const [perfilDe, setPerfilDe] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [aal, setAal] = useState<NivelSesion>(null)
   const queryClient = useQueryClient()
   const ultimoUsuarioId = useRef<string | null | undefined>(undefined)
 
@@ -141,7 +161,10 @@ export function useAuthState() {
       ultimoUsuarioId.current = id
     }
 
-    const aplicarSesion = (sessionUser: User | null) => {
+    const aplicarSesion = (session: Session | null) => {
+      const sessionUser = session?.user ?? null
+      // Cambia al verificar el código de 2FA, sin cambiar de usuario.
+      setAal(nivelDe(session))
       const id = sessionUser?.id ?? null
       const cambio = ultimoUsuarioId.current !== id
       alCambiarUsuario(id)
@@ -156,13 +179,13 @@ export function useAuthState() {
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      aplicarSesion(session?.user ?? null)
+      aplicarSesion(session)
       setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       // Sin await adentro: supabase-js recomienda no llamar a la API desde este callback.
-      setTimeout(() => aplicarSesion(session?.user ?? null), 0)
+      setTimeout(() => aplicarSesion(session), 0)
     })
 
     return () => subscription.unsubscribe()
@@ -176,6 +199,8 @@ export function useAuthState() {
   const signOut = async () => {
     // Que el próximo ingreso del superadmin arranque en su panel, no dentro de una vidriería.
     if (perfil.vista) await supabase.rpc('plataforma_ver_empresa', { p_empresa_id: null })
+    // Y que el modo sudo no sobreviva a la sesión.
+    if (perfil.esAdminPlataforma) await supabase.rpc('plataforma_terminar_sudo')
     await supabase.auth.signOut()
   }
 
@@ -214,6 +239,7 @@ export function useAuthState() {
     accesoBloqueado: perfil.accesoBloqueado,
     esAdminPlataforma: perfil.esAdminPlataforma,
     vista: perfil.vista,
+    aal,
     verVidrieria,
     salirDeVista,
     signIn,

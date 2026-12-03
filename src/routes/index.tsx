@@ -11,6 +11,12 @@ import { CambiarPasswordPage } from '@/pages/auth/CambiarPasswordPage'
 import { PlataformaLayout } from '@/pages/plataforma/PlataformaLayout'
 import { ResumenPlataformaPage } from '@/pages/plataforma/ResumenPlataformaPage'
 import { VidrieriasPage } from '@/pages/plataforma/VidrieriasPage'
+import { VidrieriaDetallePage } from '@/pages/plataforma/VidrieriaDetallePage'
+import { DosPasosPage } from '@/pages/plataforma/DosPasosPage'
+import { CobrosPage } from '@/pages/plataforma/CobrosPage'
+import { UsuariosPlataformaPage } from '@/pages/plataforma/UsuariosPlataformaPage'
+import { AuditoriaPage } from '@/pages/plataforma/AuditoriaPage'
+import { SeguridadPage } from '@/pages/plataforma/SeguridadPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
 import { InventarioPage } from '@/pages/inventario/InventarioPage'
 import { ProductosPage } from '@/pages/productos/ProductosPage'
@@ -36,11 +42,15 @@ function SoloAdmin({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-/** Solo los dueños del sistema (tabla plataforma_admins); la base igual rechaza a los demás. */
+/**
+ * Solo los dueños del sistema (tabla plataforma_admins) y con 2FA confirmado en esta
+ * sesión. La base igual rechaza a los demás.
+ */
 function SoloPlataforma({ children }: { children: React.ReactNode }) {
-  const { user, loading, perfilCargado, esAdminPlataforma } = useAuth()
+  const { user, loading, perfilCargado, esAdminPlataforma, aal } = useAuth()
   if (loading || (user && !perfilCargado)) return <PageLoader />
   if (!esAdminPlataforma) return <Navigate to="/dashboard" replace />
+  if (aal !== 'aal2') return <DosPasosPage />
   return <>{children}</>
 }
 
@@ -75,6 +85,11 @@ export function AppRoutes() {
         <Route element={<SoloPlataforma><PlataformaLayout /></SoloPlataforma>}>
           <Route path="/plataforma" element={<ResumenPlataformaPage />} />
           <Route path="/plataforma/vidrierias" element={<VidrieriasPage />} />
+          <Route path="/plataforma/vidrierias/:id" element={<VidrieriaDetallePage />} />
+          <Route path="/plataforma/cobros" element={<CobrosPage />} />
+          <Route path="/plataforma/usuarios" element={<UsuariosPlataformaPage />} />
+          <Route path="/plataforma/auditoria" element={<AuditoriaPage />} />
+          <Route path="/plataforma/seguridad" element={<SeguridadPage />} />
         </Route>
 
         <Route element={<DashboardLayout />}>

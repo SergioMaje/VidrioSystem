@@ -1,0 +1,247 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { usePagosTodos, useResumenEmpresas } from '@/hooks/usePlataforma'
+import { cn, diasHasta, formatCOP, formatFecha, hoyBogota } from '@/lib/utils'
+import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio } from './componentes'
+import { boton, td, th } from './estilos'
+import { exportarExcel } from './exportar'
+import { COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
+
+const mesCorto = new Intl.DateTimeFormat('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+const mesLargo = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** Cobros: lo que entra por planes, lo que se debe y todos los pagos recibidos. */
+export function CobrosPage() {
+  const { data: empresas, isLoading: cargandoEmpresas } = useResumenEmpresas()
+  const { data: pagos, isLoading: cargandoPagos } = usePagosTodos()
+  const [mes, setMes] = useState<string>('todos')
+
+  const mesActual = hoyBogota().slice(0, 7)
+
+  const cifras = useMemo(() => {
+    const lista = empresas ?? []
+    const vencidas = lista.filter((e) => estadoCobro(e) === 'vencido')
+    const proximos = lista.filter((e) => e.activa && e.proximo_cobro && (e.plan === 'mensual' || e.plan === 'anual') && diasHasta(e.proximo_cobro) >= 0 && diasHasta(e.proximo_cobro) <= 30)
+    return {
+      mrr: lista.reduce((s, e) => s + ingresoMensual(e), 0),
+      cobradoMes: (pagos ?? []).filter((p) => p.fecha.startsWith(mesActual)).reduce((s, p) => s + p.valor, 0),
+      vencido: vencidas.reduce((s, e) => s + e.valor_plan, 0),
+      nVencidas: vencidas.length,
+      porCobrar: proximos.reduce((s, e) => s + e.valor_plan, 0),
+      nProximos: proximos.length,
+    }
+  }, [empresas, pagos, mesActual])
+
+  // Cobrado por mes, últimos 12 meses (incluye los meses en cero).
+  const porMes = useMemo(() => {
+    const [a, m] = mesActual.split('-').map(Number)
+    const meses = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(Date.UTC(a, m - 1 - (11 - i), 1))
+      return d.toISOString().slice(0, 7)
+    })
+    return meses.map((clave) => ({
+      clave,
+      etiqueta: mesCorto.format(new Date(clave + '-01')),
+      cobrado: (pagos ?? []).filter((p) => p.fecha.startsWith(clave)).reduce((s, p) => s + p.valor, 0),
+    }))
+  }, [pagos, mesActual])
+
+  const cuentas = useMemo(
+    () =>
+      (empresas ?? [])
+        .filter((e) => e.plan !== 'gratis')
+        .sort((a, b) => (a.proximo_cobro ?? '9999').localeCompare(b.proximo_cobro ?? '9999')),
+    [empresas]
+  )
+
+  const mesesConPagos = useMemo(() => [...new Set((pagos ?? []).map((p) => p.fecha.slice(0, 7)))].sort().reverse(), [pagos])
+  const pagosVisibles = (pagos ?? []).filter((p) => mes === 'todos' || p.fecha.startsWith(mes))
+
+  const exportar = () =>
+    exportarExcel(
+      `pagos-vidriosystem-${mes}`,
+      'Pagos',
+      [
+        { titulo: 'Fecha', ancho: 12 },
+        { titulo: 'Vidriería', ancho: 32 },
+        { titulo: 'Valor', ancho: 14, dinero: true },
+        { titulo: 'Medio', ancho: 14 },
+        { titulo: 'Referencia', ancho: 20 },
+        { titulo: 'Cubre hasta', ancho: 12 },
+        { titulo: 'Registró', ancho: 28 },
+      ],
+      pagosVisibles.map((p) => [
+        formatFecha(p.fecha),
+        p.empresa_nombre,
+        p.valor,
+        p.metodo,
+        p.referencia,
+        formatFecha(p.cubre_hasta),
+        p.registrado_por_email,
+      ])
+    )
+
+  return (
+    <div className="space-y-8">
+      <Encabezado titulo="Cobros" descripcion="Lo que pagan las vidrierías por usar VidrioSystem" />
+
+      <Cifras
+        cargando={cargandoEmpresas || cargandoPagos}
+        items={[
+          { etiqueta: 'Ingreso mensual esperado', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
+          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, valor: formatCOP(cifras.cobradoMes) },
+          {
+            etiqueta: 'Vencido',
+            valor: formatCOP(cifras.vencido),
+            nota: cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
+            alerta: cifras.vencido > 0,
+          },
+          {
+            etiqueta: 'Por cobrar, 30 días',
+            valor: formatCOP(cifras.porCobrar),
+            nota: cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
+          },
+        ]}
+      />
+
+      <Seccion titulo="Cobrado por mes" descripcion="Pagos registrados, últimos 12 meses">
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart data={porMes}>
+            <CartesianGrid stroke="#f5f5f4" vertical={false} />
+            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#a8a29e' }} axisLine={false} tickLine={false} />
+            <YAxis
+              tick={{ fontSize: 11, fill: '#a8a29e' }}
+              axisLine={false}
+              tickLine={false}
+              width={48}
+              tickFormatter={(v: number) => (v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}k` : String(v))}
+            />
+            <Tooltip cursor={{ fill: '#f5f5f4' }} contentStyle={{ borderRadius: 6, borderColor: '#e7e5e4', fontSize: 12 }} formatter={(v: number) => formatCOP(v)} />
+            <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_VENTA} radius={[2, 2, 0, 0]} maxBarSize={28} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Seccion>
+
+      <Seccion titulo="Cuentas" descripcion="Cada vidriería con plan, ordenadas por el cobro más cercano" sinRelleno>
+        {cargandoEmpresas ? (
+          <LoadingSpinner className="py-10" />
+        ) : cuentas.length === 0 ? (
+          <Vacio>Ninguna vidriería tiene plan.</Vacio>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-stone-100">
+                <tr>
+                  <th className={th}>Vidriería</th>
+                  <th className={th}>Plan</th>
+                  <th className={th}>Próximo cobro</th>
+                  <th className={th}>Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {cuentas.map((e) => {
+                  const estado = estadoCobro(e)
+                  return (
+                    <tr key={e.id}>
+                      <td className={td}>
+                        <Link to={`/plataforma/vidrierias/${e.id}`} className="font-medium hover:underline">
+                          {e.nombre}
+                        </Link>
+                      </td>
+                      <td className={td}>
+                        <PlanEmpresaTexto empresa={e} />
+                      </td>
+                      <td className={td}>
+                        <CobroEmpresa empresa={e} />
+                      </td>
+                      <td className={td}>
+                        {!e.activa ? (
+                          <Etiqueta tono="red">Suspendida</Etiqueta>
+                        ) : e.plan === 'prueba' ? (
+                          <Etiqueta tono="blue">En prueba</Etiqueta>
+                        ) : estado === 'vencido' ? (
+                          <Etiqueta tono="red">Vencido</Etiqueta>
+                        ) : estado === 'por_vencer' ? (
+                          <Etiqueta tono="amber">Por vencer</Etiqueta>
+                        ) : (
+                          <Etiqueta tono="emerald">Al día</Etiqueta>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Seccion>
+
+      <Seccion
+        titulo="Pagos recibidos"
+        sinRelleno
+        accion={
+          <div className="flex items-center gap-2">
+            <select
+              value={mes}
+              onChange={(e) => setMes(e.target.value)}
+              aria-label="Mes"
+              className="h-8 rounded-md border border-stone-200 bg-white px-2 text-xs"
+            >
+              <option value="todos">Todos los meses</option>
+              {mesesConPagos.map((m) => (
+                <option key={m} value={m}>
+                  {mesLargo.format(new Date(m + '-01'))}
+                </option>
+              ))}
+            </select>
+            <button type="button" className={boton('contorno', true)} onClick={exportar} disabled={pagosVisibles.length === 0}>
+              Exportar a Excel
+            </button>
+          </div>
+        }
+      >
+        {cargandoPagos ? (
+          <LoadingSpinner className="py-10" />
+        ) : pagosVisibles.length === 0 ? (
+          <Vacio>No hay pagos registrados{mes !== 'todos' ? ' en ese mes' : ''}.</Vacio>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-stone-100">
+                <tr>
+                  <th className={th}>Fecha</th>
+                  <th className={th}>Vidriería</th>
+                  <th className={cn(th, 'text-right')}>Valor</th>
+                  <th className={th}>Medio</th>
+                  <th className={th}>Cubre hasta</th>
+                  <th className={th}>Registró</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {pagosVisibles.map((p) => (
+                  <tr key={p.id}>
+                    <td className={cn(td, 'tabular-nums')}>{formatFecha(p.fecha)}</td>
+                    <td className={td}>
+                      <Link to={`/plataforma/vidrierias/${p.empresa_id}`} className="hover:underline">
+                        {p.empresa_nombre}
+                      </Link>
+                    </td>
+                    <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
+                    <td className={td}>
+                      {p.metodo}
+                      {p.referencia && <span className="block text-xs text-stone-500">{p.referencia}</span>}
+                    </td>
+                    <td className={cn(td, 'tabular-nums')}>{formatFecha(p.cubre_hasta)}</td>
+                    <td className={cn(td, 'text-xs text-stone-500')}>{p.registrado_por_email ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Seccion>
+    </div>
+  )
+}

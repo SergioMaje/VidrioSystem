@@ -22,6 +22,12 @@ export function LoginPage() {
   const { signIn, user } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
+  // El panel superadmin cierra la sesión tras 30 minutos sin uso y lo avisa aquí.
+  const [porInactividad] = useState(() => {
+    const marcado = sessionStorage.getItem('cierre-inactividad') === '1'
+    sessionStorage.removeItem('cierre-inactividad')
+    return marcado
+  })
 
   useEffect(() => {
     if (user) navigate('/dashboard', { replace: true })
@@ -44,6 +50,11 @@ export function LoginPage() {
   return (
     <AuthShell titulo="Iniciar sesión" descripcion="Ingresa tus credenciales para continuar">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {porInactividad && !error && (
+          <Alert>
+            <AlertDescription>Cerramos tu sesión por 30 minutos sin uso. Vuelve a entrar.</AlertDescription>
+          </Alert>
+        )}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>

@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth, type AccesoBloqueado } from '@/hooks/useAuth'
+import { supabase } from '@/lib/supabase'
 import { AuthShell } from './AuthShell'
 
 const MENSAJES: Record<AccesoBloqueado, { titulo: string; texto: string }> = {
@@ -21,6 +23,15 @@ const MENSAJES: Record<AccesoBloqueado, { titulo: string; texto: string }> = {
 export function AccesoBloqueadoPage({ motivo }: { motivo: AccesoBloqueado }) {
   const { user, signOut } = useAuth()
   const { titulo, texto } = MENSAJES[motivo]
+  // Si la plataforma dejó un mensaje al suspender la vidriería, se muestra ese.
+  const { data: mensaje } = useQuery({
+    queryKey: ['mi-estado-empresa', user?.id],
+    enabled: motivo === 'vidrieria_inactiva',
+    queryFn: async () => {
+      const { data } = await supabase.rpc('mi_estado_empresa')
+      return ((data as { mensaje: string | null }[] | null) ?? [])[0]?.mensaje ?? null
+    },
+  })
 
   return (
     <AuthShell titulo={titulo} descripcion={user?.email}>
@@ -28,7 +39,7 @@ export function AccesoBloqueadoPage({ motivo }: { motivo: AccesoBloqueado }) {
         <div className="flex justify-center">
           <ShieldOff className="h-10 w-10 text-muted-foreground" />
         </div>
-        <p>{texto}</p>
+        <p>{mensaje || texto}</p>
         <Button variant="outline" className="w-full" onClick={signOut}>
           Cerrar sesión
         </Button>

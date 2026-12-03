@@ -1,11 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { ActividadDiaria, EmpresaResumen, UsuarioPlataforma } from '@/types/database'
+import type {
+  ActividadDiaria,
+  AuditoriaFila,
+  PagoGlobal,
+  UsoModulo,
+  UsuarioGlobal,
+  ActividadMensual,
+  EmpresaResumen,
+  EventoEmpresa,
+  MotivoSuspension,
+  PagoEmpresa,
+  PlanEmpresa,
+  UsuarioPlataforma,
+} from '@/types/database'
 
 const KEY = ['plataforma']
 
-// Las funciones plataforma_* son SECURITY DEFINER y revisan es_admin_plataforma()
-// adentro: un usuario normal recibe un error aunque llame la API a mano.
+// Las funciones plataforma_* son SECURITY DEFINER: revisan adentro que quien llama sea
+// admin de la plataforma con 2FA (aal2), y las delicadas además el modo sudo. Un usuario
+// normal recibe un error aunque llame la API a mano.
 
 export function useResumenEmpresas() {
   return useQuery({
@@ -23,21 +37,50 @@ export function useResumenEmpresas() {
         cotizaciones_30d: Number(e.cotizaciones_30d),
         vendidas_30d: Number(e.vendidas_30d),
         valor_vendido_30d: Number(e.valor_vendido_30d),
+        valor_plan: Number(e.valor_plan),
       }))
     },
   })
 }
 
-export function useActividadDiaria(dias = 30) {
+export function useEmpresa(id: string | undefined) {
+  const query = useResumenEmpresas()
+  return { ...query, data: query.data?.find((e) => e.id === id) }
+}
+
+export function useActividadDiaria(dias = 30, empresaId: string | null = null) {
   return useQuery({
-    queryKey: [...KEY, 'actividad', dias],
+    queryKey: [...KEY, 'actividad', dias, empresaId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_actividad_diaria', { p_dias: dias })
+      const { data, error } = await supabase.rpc('plataforma_actividad_diaria', {
+        p_dias: dias,
+        p_empresa_id: empresaId,
+      })
       if (error) throw error
       return (data as ActividadDiaria[]).map((d) => ({
         ...d,
         cotizaciones: Number(d.cotizaciones),
         vendidas: Number(d.vendidas),
+        valor_vendido: Number(d.valor_vendido),
+      }))
+    },
+  })
+}
+
+export function useActividadMensual(meses = 12, empresaId: string | null = null) {
+  return useQuery({
+    queryKey: [...KEY, 'mensual', meses, empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_actividad_mensual', {
+        p_meses: meses,
+        p_empresa_id: empresaId,
+      })
+      if (error) throw error
+      return (data as ActividadMensual[]).map((d) => ({
+        ...d,
+        cotizaciones: Number(d.cotizaciones),
+        vendidas: Number(d.vendidas),
+        valor_vendido: Number(d.valor_vendido),
       }))
     },
   })
@@ -55,13 +98,131 @@ export function useUsuariosDeEmpresa(empresaId: string | null) {
   })
 }
 
-export function useCambiarEstadoEmpresa() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ id, activa }: { id: string; activa: boolean }) => {
-      const { error } = await supabase.rpc('plataforma_set_empresa_activa', { p_empresa_id: id, p_activa: activa })
+export function useEventosEmpresa(empresaId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'eventos', empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_eventos_empresa', { p_empresa_id: empresaId })
       if (error) throw error
+      return data as EventoEmpresa[]
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
+}
+
+export function usePagosEmpresa(empresaId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'pagos', empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_pagos_empresa', { p_empresa_id: empresaId })
+      if (error) throw error
+      return (data as PagoEmpresa[]).map((p) => ({ ...p, valor: Number(p.valor) }))
+    },
+  })
+}
+
+export function useAuditoria(empresaId: string | null = null, limite = 300) {
+  return useQuery({
+    queryKey: [...KEY, 'auditoria', empresaId, limite],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_auditoria_listar', {
+        p_limite: limite,
+        p_empresa_id: empresaId,
+      })
+      if (error) throw error
+      return data as AuditoriaFila[]
+    },
+  })
+}
+
+export function usePagosTodos() {
+  return useQuery({
+    queryKey: [...KEY, 'pagos-todos'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_pagos_todos')
+      if (error) throw error
+      return (data as PagoGlobal[]).map((p) => ({ ...p, valor: Number(p.valor) }))
+    },
+  })
+}
+
+export function useUsuariosTodos() {
+  return useQuery({
+    queryKey: [...KEY, 'usuarios-todos'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_usuarios_todos')
+      if (error) throw error
+      return data as UsuarioGlobal[]
+    },
+  })
+}
+
+export function useUsoModulos(empresaId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'uso', empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_uso_modulos', { p_empresa_id: empresaId, p_dias: 30 })
+      if (error) throw error
+      return (data as UsoModulo[]).map((m) => ({ ...m, registros: Number(m.registros) }))
+    },
+  })
+}
+
+function useMutacionPlataforma<T>(fn: (vars: T) => Promise<void>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: KEY }) })
+}
+
+async function rpc(nombre: string, args: Record<string, unknown>) {
+  const { error } = await supabase.rpc(nombre, args)
+  if (error) throw error
+}
+
+export function useSuspenderEmpresa() {
+  return useMutacionPlataforma(
+    (v: { id: string; motivo: MotivoSuspension; nota: string; mensaje: string; confirmacion: string }) =>
+      rpc('plataforma_suspender_empresa', {
+        p_empresa_id: v.id,
+        p_motivo: v.motivo,
+        p_nota: v.nota,
+        p_mensaje: v.mensaje,
+        p_confirmacion: v.confirmacion,
+      })
+  )
+}
+
+export function useReactivarEmpresa() {
+  return useMutacionPlataforma((v: { id: string; nota: string }) =>
+    rpc('plataforma_reactivar_empresa', { p_empresa_id: v.id, p_nota: v.nota })
+  )
+}
+
+export function useAgregarNota() {
+  return useMutacionPlataforma((v: { id: string; texto: string }) =>
+    rpc('plataforma_agregar_nota', { p_empresa_id: v.id, p_texto: v.texto })
+  )
+}
+
+export function useGuardarPlan() {
+  return useMutacionPlataforma(
+    (v: { id: string; plan: PlanEmpresa; valor: number; proximoCobro: string | null }) =>
+      rpc('plataforma_guardar_plan', {
+        p_empresa_id: v.id,
+        p_plan: v.plan,
+        p_valor: v.valor,
+        p_proximo_cobro: v.proximoCobro,
+      })
+  )
+}
+
+export function useRegistrarPago() {
+  return useMutacionPlataforma(
+    (v: { id: string; fecha: string; valor: number; metodo: string; referencia: string }) =>
+      rpc('plataforma_registrar_pago', {
+        p_empresa_id: v.id,
+        p_fecha: v.fecha,
+        p_valor: v.valor,
+        p_metodo: v.metodo,
+        p_referencia: v.referencia,
+      })
+  )
 }

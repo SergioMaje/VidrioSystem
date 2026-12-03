@@ -843,12 +843,48 @@ export interface EmpresaResumen {
   valor_vendido_30d: number
   ultimo_ingreso: string | null
   ultima_actividad: string | null
+  plan: PlanEmpresa
+  valor_plan: number
+  proximo_cobro: string | null
+  suspension_motivo: MotivoSuspension | null
+  suspension_mensaje: string | null
+  suspendida_at: string | null
+}
+
+export type PlanEmpresa = 'prueba' | 'mensual' | 'anual' | 'gratis'
+export type MotivoSuspension = 'falta_pago' | 'solicitud_cliente' | 'uso_indebido' | 'otro'
+
+export interface ActividadMensual {
+  mes: string
+  cotizaciones: number
+  vendidas: number
+  valor_vendido: number
+}
+
+export interface EventoEmpresa {
+  id: string
+  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago'
+  titulo: string
+  detalle: string | null
+  autor_email: string | null
+  created_at: string
+}
+
+export interface PagoEmpresa {
+  id: string
+  fecha: string
+  valor: number
+  metodo: string
+  referencia: string | null
+  cubre_hasta: string
+  registrado_por_email: string | null
 }
 
 export interface ActividadDiaria {
   dia: string
   cotizaciones: number
   vendidas: number
+  valor_vendido: number
 }
 
 export interface UsuarioPlataforma {
@@ -860,4 +896,33 @@ export interface UsuarioPlataforma {
   activo: boolean
   debe_cambiar_password: boolean
   ultimo_ingreso: string | null
+}
+
+export interface AuditoriaFila {
+  id: number
+  actor_email: string | null
+  accion: string
+  empresa_id: string | null
+  empresa_nombre: string | null
+  detalle: string | null
+  ip: string | null
+  created_at: string
+}
+
+export interface PagoGlobal extends PagoEmpresa {
+  empresa_id: string
+  empresa_nombre: string
+}
+
+export interface UsuarioGlobal extends UsuarioPlataforma {
+  created_at: string
+  empresa_id: string
+  empresa_nombre: string
+  empresa_activa: boolean
+}
+
+export interface UsoModulo {
+  modulo: 'cotizaciones' | 'ordenes' | 'caja' | 'inventario' | 'clientes'
+  registros: number
+  ultimo: string | null
 }

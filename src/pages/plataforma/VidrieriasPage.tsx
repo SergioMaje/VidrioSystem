@@ -1,225 +1,165 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building2, Eye, Loader2, Power } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { Search } from 'lucide-react'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { useAuth } from '@/hooks/useAuth'
-import { useToast } from '@/hooks/useToast'
-import { useCambiarEstadoEmpresa, useResumenEmpresas, useUsuariosDeEmpresa } from '@/hooks/usePlataforma'
-import { nombreRol } from '@/lib/roles'
-import { formatCOP, formatFecha, formatFechaHora, mensajeError, nombreCompleto } from '@/lib/utils'
+import { useResumenEmpresas } from '@/hooks/usePlataforma'
+import { cn, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { haceCuanto, sinUso } from './fechas'
+import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio } from './componentes'
+import { td, th } from './estilos'
+import { haceCuanto } from './fechas'
+import { necesitaAtencion, type Filtro } from './negocio'
 
-/** Todas las vidrierías, con acceso a ver cada una en solo lectura o suspenderla. */
+const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen) => boolean }[] = [
+  { valor: 'todas', nombre: 'Todas', aplica: () => true },
+  { valor: 'activas', nombre: 'Activas', aplica: (e) => e.activa },
+  { valor: 'atencion', nombre: 'Requieren atención', aplica: necesitaAtencion },
+  { valor: 'suspendidas', nombre: 'Suspendidas', aplica: (e) => !e.activa },
+]
+
+type Orden = 'nombre' | 'actividad' | 'vendido' | 'cobro'
+
+/** Todas las vidrierías. Clic en una para ver su ficha. */
 export function VidrieriasPage() {
   const { data: empresas, isLoading } = useResumenEmpresas()
-  const [detalle, setDetalle] = useState<EmpresaResumen | null>(null)
+  const navigate = useNavigate()
+  const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const [orden, setOrden] = useState<Orden>('nombre')
+
+  const conteos = useMemo(
+    () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
+    [empresas]
+  )
+
+  const visibles = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    const aplica = FILTROS.find((f) => f.valor === filtro)!.aplica
+    const lista = (empresas ?? []).filter((e) => aplica(e) && (!texto || e.nombre.toLowerCase().includes(texto)))
+    const por: Record<Orden, (a: EmpresaResumen, b: EmpresaResumen) => number> = {
+      nombre: (a, b) => a.nombre.localeCompare(b.nombre),
+      actividad: (a, b) => (b.ultima_actividad ?? '').localeCompare(a.ultima_actividad ?? ''),
+      vendido: (a, b) => b.valor_vendido_30d - a.valor_vendido_30d,
+      cobro: (a, b) => (a.proximo_cobro ?? '9999').localeCompare(b.proximo_cobro ?? '9999'),
+    }
+    return [...lista].sort(por[orden])
+  }, [empresas, busqueda, filtro, orden])
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Vidrierías</h1>
-        <p className="text-sm text-muted-foreground">
-          Clic en una para ver sus usuarios, entrar a ver sus datos (solo lectura) o suspenderla
-        </p>
+    <div className="space-y-6">
+      <Encabezado titulo="Vidrierías" descripcion={empresas ? `${empresas.length} en total` : undefined} />
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {FILTROS.map((f) => (
+            <button
+              key={f.valor}
+              type="button"
+              onClick={() => setFiltro(f.valor)}
+              className={cn(
+                'border-b-2 pb-1.5',
+                filtro === f.valor ? 'border-stone-900 font-medium text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-900'
+              )}
+            >
+              {f.nombre}
+              <span
+                className={cn(
+                  'ml-1.5 tabular-nums',
+                  f.valor === 'atencion' && conteos.atencion > 0 ? 'text-amber-700' : 'text-stone-400'
+                )}
+              >
+                {conteos[f.valor] ?? 0}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <select
+            value={orden}
+            onChange={(e) => setOrden(e.target.value as Orden)}
+            aria-label="Ordenar"
+            className="h-9 rounded-md border border-stone-200 bg-white px-2 text-sm text-stone-700"
+          >
+            <option value="nombre">Por nombre</option>
+            <option value="actividad">Más recientes primero</option>
+            <option value="vendido">Más ventas primero</option>
+            <option value="cobro">Cobro más cercano</option>
+          </select>
+          <div className="relative w-full lg:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              placeholder="Filtrar por nombre"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              className="h-9 w-full rounded-md border border-stone-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-stone-400"
+            />
+          </div>
+        </div>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <LoadingSpinner className="py-12" />
-          ) : !empresas || empresas.length === 0 ? (
-            <EmptyState icon={Building2} title="Sin vidrierías" description="Da de alta la primera con scripts/alta-vidrieria.mjs" />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-3">Vidriería</th>
-                    <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3 text-right">Usuarios</th>
-                    <th className="px-4 py-3 text-right">Clientes</th>
-                    <th className="px-4 py-3 text-right">Cotizaciones 30 d</th>
-                    <th className="px-4 py-3 text-right">Vendido 30 d</th>
-                    <th className="px-4 py-3">Última actividad</th>
-                    <th className="px-4 py-3">Desde</th>
+      <div className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+        {isLoading ? (
+          <LoadingSpinner className="py-16" />
+        ) : visibles.length === 0 ? (
+          <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-stone-200">
+                <tr>
+                  <th className={th}>Vidriería</th>
+                  <th className={th}>Estado</th>
+                  <th className={th}>Plan</th>
+                  <th className={th}>Próximo cobro</th>
+                  <th className={cn(th, 'text-right')}>Usuarios</th>
+                  <th className={cn(th, 'text-right')}>Cotiz. 30 d</th>
+                  <th className={cn(th, 'text-right')}>Vendido 30 d</th>
+                  <th className={th}>Actividad</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {visibles.map((e) => (
+                  <tr
+                    key={e.id}
+                    tabIndex={0}
+                    className="cursor-pointer hover:bg-stone-50 focus:bg-stone-50 focus:outline-none"
+                    onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
+                    onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
+                  >
+                    <td className={td}>
+                      <div className="flex items-center gap-3">
+                        <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-stone-900">{e.nombre}</p>
+                          <p className="text-xs text-stone-400">Desde {formatFecha(e.created_at)}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={td}>
+                      <EstadoEmpresa empresa={e} />
+                    </td>
+                    <td className={td}>
+                      <PlanEmpresaTexto empresa={e} />
+                    </td>
+                    <td className={td}>
+                      <CobroEmpresa empresa={e} />
+                    </td>
+                    <td className={cn(td, 'text-right tabular-nums')}>
+                      {e.usuarios_activos}
+                      {e.usuarios_total > e.usuarios_activos && <span className="text-stone-400"> / {e.usuarios_total}</span>}
+                    </td>
+                    <td className={cn(td, 'text-right tabular-nums')}>{e.cotizaciones_30d}</td>
+                    <td className={cn(td, 'text-right tabular-nums')}>{formatCOP(e.valor_vendido_30d)}</td>
+                    <td className={cn(td, 'text-stone-500')} title={e.ultima_actividad ? formatFechaHora(e.ultima_actividad) : undefined}>
+                      {haceCuanto(e.ultima_actividad)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {empresas.map((e) => (
-                    <tr
-                      key={e.id}
-                      className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
-                      onClick={() => setDetalle(e)}
-                    >
-                      <td className="px-4 py-3 font-medium">{e.nombre}</td>
-                      <td className="px-4 py-3">
-                        {!e.activa ? (
-                          <Badge variant="secondary">Suspendida</Badge>
-                        ) : sinUso(e) ? (
-                          <Badge variant="warning">Sin uso</Badge>
-                        ) : (
-                          <Badge variant="success">Activa</Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {e.usuarios_activos}
-                        {e.usuarios_total > e.usuarios_activos && (
-                          <span className="text-muted-foreground"> / {e.usuarios_total}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{e.clientes}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {e.cotizaciones_30d}
-                        <span className="text-muted-foreground"> de {e.cotizaciones_total}</span>
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{formatCOP(e.valor_vendido_30d)}</td>
-                      <td className="px-4 py-3" title={e.ultima_actividad ? formatFechaHora(e.ultima_actividad) : undefined}>
-                        {haceCuanto(e.ultima_actividad)}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{formatFecha(e.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <DetalleEmpresaDialog empresa={detalle} onClose={() => setDetalle(null)} />
-    </div>
-  )
-}
-
-function DetalleEmpresaDialog({ empresa, onClose }: { empresa: EmpresaResumen | null; onClose: () => void }) {
-  const { data: usuarios, isLoading } = useUsuariosDeEmpresa(empresa?.id ?? null)
-  const cambiarEstado = useCambiarEstadoEmpresa()
-  const { verVidrieria } = useAuth()
-  const navigate = useNavigate()
-  const { toast } = useToast()
-  const [confirmar, setConfirmar] = useState(false)
-  const [entrando, setEntrando] = useState(false)
-
-  if (!empresa) return null
-
-  const alternar = async () => {
-    try {
-      await cambiarEstado.mutateAsync({ id: empresa.id, activa: !empresa.activa })
-      toast({
-        title: empresa.activa ? `${empresa.nombre} quedó suspendida` : `${empresa.nombre} está activa de nuevo`,
-        variant: 'success',
-      })
-      setConfirmar(false)
-      onClose()
-    } catch (err) {
-      toast({ title: 'No se pudo cambiar el estado', description: mensajeError(err, ''), variant: 'destructive' })
-    }
-  }
-
-  const entrar = async () => {
-    setEntrando(true)
-    try {
-      await verVidrieria(empresa.id)
-      navigate('/dashboard')
-    } catch (err) {
-      toast({ title: 'No se pudo abrir la vidriería', description: mensajeError(err, ''), variant: 'destructive' })
-      setEntrando(false)
-    }
-  }
-
-  return (
-    <>
-      <Dialog open onOpenChange={(abierto) => !abierto && onClose()}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {empresa.nombre}
-              {!empresa.activa && <Badge variant="secondary">Suspendida</Badge>}
-            </DialogTitle>
-            <DialogDescription>
-              Desde {formatFecha(empresa.created_at)} · {empresa.clientes} clientes · {empresa.cotizaciones_total} cotizaciones en total
-            </DialogDescription>
-          </DialogHeader>
-
-          {isLoading ? (
-            <LoadingSpinner className="py-8" />
-          ) : (
-            <div className="max-h-80 overflow-auto rounded-md border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <th className="px-3 py-2">Usuario</th>
-                    <th className="px-3 py-2">Rol</th>
-                    <th className="px-3 py-2">Estado</th>
-                    <th className="px-3 py-2">Último ingreso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(usuarios ?? []).length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Sin usuarios</td>
-                    </tr>
-                  )}
-                  {(usuarios ?? []).map((u) => (
-                    <tr key={u.id} className="border-b last:border-0">
-                      <td className="px-3 py-2">
-                        <p className="font-medium">{nombreCompleto(u)}</p>
-                        <p className="text-xs text-muted-foreground">{u.email}</p>
-                      </td>
-                      <td className="px-3 py-2">{nombreRol(u.rol)}</td>
-                      <td className="px-3 py-2">
-                        {!u.activo ? (
-                          <Badge variant="secondary">Desactivado</Badge>
-                        ) : u.debe_cambiar_password ? (
-                          <Badge variant="warning">Sin primer ingreso</Badge>
-                        ) : (
-                          <Badge variant="success">Activo</Badge>
-                        )}
-                      </td>
-                      <td className="px-3 py-2" title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
-                        {haceCuanto(u.ultimo_ingreso)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant={empresa.activa ? 'outline' : 'default'} onClick={() => setConfirmar(true)}>
-              <Power className="mr-2 h-4 w-4" />
-              {empresa.activa ? 'Suspender' : 'Reactivar'}
-            </Button>
-            <Button onClick={entrar} disabled={entrando}>
-              {entrando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
-              Ver sus datos (solo lectura)
-            </Button>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={confirmar}
-        onOpenChange={setConfirmar}
-        title={empresa.activa ? `¿Suspender ${empresa.nombre}?` : `¿Reactivar ${empresa.nombre}?`}
-        description={
-          empresa.activa
-            ? 'Ninguno de sus usuarios podrá ver ni registrar nada hasta que la reactives. Sus datos se conservan.'
-            : 'Sus usuarios activos podrán volver a entrar y ver todo como antes.'
-        }
-        confirmLabel={empresa.activa ? 'Suspender' : 'Reactivar'}
-        variant={empresa.activa ? 'destructive' : 'default'}
-        loading={cambiarEstado.isPending}
-        onConfirm={alternar}
-      />
-    </>
+        )}
+      </div>
+    </div>
   )
 }
