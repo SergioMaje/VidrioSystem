@@ -188,10 +188,10 @@ function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
             'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs',
             sudoHasta ? 'bg-amber-50 text-amber-900' : 'text-stone-500 hover:bg-stone-50'
           )}
-          title="Modo sudo: las acciones delicadas no piden el código mientras está activo (salvo suspender y reactivar)."
+          title="Confirmaste tu código hace poco: las acciones delicadas no lo piden otra vez hasta esa hora (salvo suspender y reactivar)."
         >
           <span className={cn('h-1.5 w-1.5 rounded-full', sudoHasta ? 'bg-amber-500' : 'bg-stone-300')} />
-          {sudoHasta ? `Sudo hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sudo inactivo'}
+          {sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}
         </button>
         <button type="button" onClick={signOut} className="text-xs text-stone-500 hover:text-stone-900 md:hidden">
           Salir

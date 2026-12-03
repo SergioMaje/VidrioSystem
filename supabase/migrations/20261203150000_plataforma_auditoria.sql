@@ -71,7 +71,7 @@ begin
     perform public.plataforma_auditar('ver_datos', new.empresa_vista, 'Entró a ver sus datos (solo lectura)');
   end if;
   if new.sudo_hasta is not null and (old.sudo_hasta is null or old.sudo_hasta <= now()) then
-    perform public.plataforma_auditar('sudo', null, 'Abrió el modo sudo');
+    perform public.plataforma_auditar('sudo', null, 'Confirmó su identidad con el código de 2FA');
   end if;
   return new;
 end;

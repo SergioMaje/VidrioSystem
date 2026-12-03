@@ -49,19 +49,19 @@ export function SeguridadPage() {
           </p>
         </Seccion>
 
-        <Seccion titulo="Modo sudo">
+        <Seccion titulo="Verificación reciente">
           <div className="flex items-start justify-between gap-4 text-sm">
             <div>
-              <p className="font-medium">{sudoHasta ? `Activo hasta las ${formatHora(sudoHasta.toISOString())}` : 'Inactivo'}</p>
+              <p className="font-medium">{sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}</p>
               <p className="mt-1 text-stone-500">
                 {sudoHasta
-                  ? 'Cada acción delicada lo extiende 2 horas.'
+                  ? 'Las acciones delicadas no te piden el código hasta esa hora; cada una la corre 2 horas más.'
                   : 'La próxima acción delicada te pedirá el código.'}
               </p>
             </div>
             {sudoHasta && (
               <button type="button" className={boton('contorno', true)} onClick={cerrarSudo}>
-                Cerrarlo ahora
+                Terminar ahora
               </button>
             )}
           </div>
@@ -73,7 +73,7 @@ export function SeguridadPage() {
           <tbody className="divide-y divide-stone-100">
             {[
               ['Entrar al panel', 'Contraseña y código de la app'],
-              ['Ver los datos de una vidriería, cambiar plan, registrar pagos', 'Modo sudo: código si pasaron 2 horas sin acciones delicadas'],
+              ['Ver los datos de una vidriería, cambiar plan, registrar pagos', 'El código, si pasaron 2 horas sin acciones delicadas'],
               ['Suspender o reactivar una vidriería', 'Siempre un código nuevo, además del nombre escrito'],
               ['Notas internas', 'Solo la sesión con 2FA'],
               [`Panel abierto sin uso`, 'Se cierra la sesión a los 30 minutos'],
