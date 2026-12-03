@@ -37,7 +37,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   /** Cambia la contraseña de la sesión actual y quita la marca de contraseña temporal. */
-  cambiarPassword: (password: string) => Promise<void>
+  cambiarPassword: (password: string, actual?: string) => Promise<void>
   enviarRecuperacion: (email: string) => Promise<void>
 }
 
@@ -216,9 +216,13 @@ export function useAuthState() {
   const verVidrieria = (empresaId: string) => cambiarVista(empresaId)
   const salirDeVista = () => cambiarVista(null)
 
-  const cambiarPassword = async (password: string) => {
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) throw new Error(traducirError(error.message))
+  const cambiarPassword = async (password: string, actual?: string) => {
+    // Auth exige la actual (config.toml: require_current_password), salvo con el enlace
+    // de recuperación, que ya prueba que es la dueña del correo.
+    const { error } = await supabase.auth.updateUser(actual ? { password, current_password: actual } : { password })
+    if (error) throw new Error(traducirError(error.message, error.code))
+    // Quien tenga la contraseña vieja y una sesión abierta en otro equipo queda fuera.
+    await supabase.auth.signOut({ scope: 'others' })
     const { error: errMarca } = await supabase.rpc('marcar_password_cambiada')
     if (errMarca) throw new Error('La contraseña se cambió, pero no se pudo registrar. Recarga la página.')
     setPerfil((p) => (p.usuario ? { ...p, usuario: { ...p.usuario, debe_cambiar_password: false } } : p))
@@ -249,7 +253,11 @@ export function useAuthState() {
   }
 }
 
-function traducirError(msg: string): string {
+function traducirError(msg: string, codigo?: string): string {
+  if (codigo === 'current_password_invalid') return 'La contraseña actual no es correcta'
+  if (codigo === 'current_password_required') return 'Escribe tu contraseña actual'
+  if (codigo === 'weak_password') return 'La contraseña nueva es muy débil: usa al menos 8 caracteres con letras y números'
+  if (codigo === 'insufficient_aal') return 'Vuelve a entrar con tu código de verificación para cambiar la contraseña'
   if (msg.includes('Invalid login credentials')) return 'Correo o contraseña incorrectos'
   if (msg.includes('Email not confirmed')) return 'Confirma tu correo electrónico'
   if (msg.includes('User is banned')) return 'Tu cuenta está desactivada. Habla con el administrador de tu vidriería.'

@@ -32,6 +32,25 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
 - **Una vidriería** (panel de la plataforma): `empresas.activa = false`. Sus usuarios ven
   «La vidriería está suspendida» y el RLS no les devuelve nada.
 
+## Cambiar la contraseña
+
+| Desde | Pide | Después |
+|---|---|---|
+| Menú de la cuenta (app y panel) | La contraseña **actual** | Cierra las otras sesiones y llega un correo de aviso |
+| Primer ingreso | La **temporal** que dio el admin | Igual |
+| Enlace de «olvidé mi contraseña» | Nada más (el enlace del correo ya lo prueba) | Igual |
+
+- Reglas: mínimo 8 caracteres con letras y números (las exige Supabase Auth); la app además
+  pide que no contenga el correo y sea distinta de la actual, y muestra la fortaleza.
+- El cambio de un superadmin queda en la Auditoría (trigger en `auth.users`).
+- También llega correo al vincular o quitar la app de 2FA.
+- Local: `supabase/config.toml` (`[auth.email] require_current_password`, `password_requirements`,
+  `[auth.email.notification.*]`) y plantillas en `supabase/templates/aviso_*.html`; se ven en
+  Mailpit (http://127.0.0.1:54324). **Producción (a mano, una vez):** Authentication → Sign In /
+  Providers → Email: «Require current password when updating», mínimo 8 y «Letters and digits»;
+  Authentication → Emails → Security notifications: activar «Password changed», «MFA factor
+  enrolled» y «MFA factor unenrolled» y pegar las plantillas de `supabase/templates/`.
+
 ## Superadmin
 
 El superadmin es una **cuenta aparte, sin vidriería**, registrada en `plataforma_admins`.

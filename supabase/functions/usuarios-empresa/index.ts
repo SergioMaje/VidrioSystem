@@ -36,8 +36,12 @@ function responder(cuerpo: unknown, status = 200) {
 // Sin 0/O, 1/l/I: se dicta por telefono o se copia a mano.
 const ALFABETO = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 function passwordTemporal(largo = 10): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(largo))
-  return Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join('')
+  // Auth exige letras y números (config.toml: password_requirements): se repite hasta tener ambos.
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(largo))
+    const clave = Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join('')
+    if (/[a-zA-Z]/.test(clave) && /\d/.test(clave)) return clave
+  }
 }
 
 function texto(valor: unknown, campo: string, { opcional = false } = {}): string {

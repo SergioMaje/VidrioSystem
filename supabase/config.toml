@@ -36,6 +36,33 @@ enable_signup = true
 # 2FA con app de autenticacion (TOTP). Lo exigen las cuentas de superadmin para entrar
 # al panel y para el «modo sudo» (ver docs/CUENTAS.md). En produccion viene activo por
 # defecto en todos los planes.
+# Contraseñas: mínimo 8 con letras y números (la app además pide que no se parezca al correo).
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enabled = true
+enable_confirmations = false
+double_confirm_changes = true
+# Cambiar la contraseña con la sesión abierta exige la actual (una sesión robada no basta).
+require_current_password = true
+
+# Avisos de seguridad por correo (en producción: Authentication → Emails → Security notifications).
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Tu contraseña de VidrioSystem cambió"
+content_path = "./supabase/templates/aviso_password_cambiada.html"
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = true
+subject = "Vinculaste una app de verificación a VidrioSystem"
+content_path = "./supabase/templates/aviso_2fa_vinculado.html"
+
+[auth.email.notification.mfa_factor_unenrolled]
+enabled = true
+subject = "Se quitó la app de verificación de tu cuenta de VidrioSystem"
+content_path = "./supabase/templates/aviso_2fa_quitado.html"
+
 [auth.mfa]
 max_enrolled_factors = 10
 

@@ -93,6 +93,7 @@ export const ACCIONES_AUDITORIA: Record<string, { nombre: string; tono: 'stone' 
   plan: { nombre: 'Cambió el plan', tono: 'stone' },
   nota: { nombre: 'Agregó una nota', tono: 'stone' },
   sudo: { nombre: 'Confirmó su identidad', tono: 'amber' },
+  password: { nombre: 'Cambió su contraseña', tono: 'stone' },
 }
 
 export function accionAuditoria(accion: string) {

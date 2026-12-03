@@ -19,7 +19,7 @@ export function CambiarPasswordPage() {
       titulo={`Hola, ${usuario.nombre}`}
       descripcion="Entraste con una contraseña temporal. Elige una propia para continuar."
     >
-      <NuevaPasswordForm textoBoton="Guardar y entrar" onListo={() => navigate('/dashboard', { replace: true })} />
+      <NuevaPasswordForm pedirActual="Contraseña temporal (la que te dieron)" textoBoton="Guardar y entrar" onListo={() => navigate('/dashboard', { replace: true })} />
       <Button variant="link" className="mt-2 w-full text-muted-foreground" onClick={signOut}>
         Cerrar sesión
       </Button>

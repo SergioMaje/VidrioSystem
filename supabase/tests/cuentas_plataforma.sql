@@ -318,6 +318,16 @@ with x as (update public.clientes set telefono = '0' where documento = 'doc-e2-v
 select pg_temp.afirmar((select count(*) = 0 from x), 'viendo no se pueden editar clientes');
 reset role;
 
+-- Cambio de contraseña: el de un superadmin queda en la auditoría; el de otros no.
+update auth.users set encrypted_password = extensions.crypt('otra12345', extensions.gen_salt('bf'))
+where id in (pg_temp.id('super'), pg_temp.id('vendedor'));
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.plataforma_auditoria where accion = 'password' and actor_id = pg_temp.id('super')),
+  'el cambio de contraseña del superadmin queda en la auditoría');
+select pg_temp.afirmar(
+  (select count(*) = 0 from public.plataforma_auditoria where accion = 'password' and actor_id = pg_temp.id('vendedor')),
+  'el cambio de contraseña de un usuario de vidriería no va a la auditoría de la plataforma');
+
 -- Como lo hace PostgREST con un GET: transacción de solo lectura.
 set local transaction_read_only = on;
 -- Con una sesión sin 2FA la vista no se resuelve ni para leer.

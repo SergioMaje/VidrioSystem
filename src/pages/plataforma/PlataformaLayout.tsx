@@ -193,7 +193,7 @@ function Menu() {
         </DropdownMenu>
       </div>
 
-      <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} />
+      <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} claseBoton="bg-stone-900 hover:bg-stone-800" />
     </aside>
   )
 }
