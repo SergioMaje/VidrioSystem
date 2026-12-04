@@ -918,6 +918,29 @@ export interface AuditoriaFila {
   created_at: string
 }
 
+/** Todo lo que lleva el comprobante de un pago de una vidriería a VidrioSystem. */
+export interface ComprobantePago {
+  id: string
+  numero: number
+  fecha: string
+  valor: number
+  metodo: string
+  referencia: string | null
+  cubre_desde: string | null
+  cubre_hasta: string
+  registrado_at: string
+  registrado_por_email: string | null
+  empresa_id: string
+  empresa_nombre: string
+  plan: PlanEmpresa
+  valor_plan: number
+  nit: string | null
+  direccion: string | null
+  ciudad: string | null
+  telefono: string | null
+  email: string | null
+}
+
 export interface PagoGlobal extends PagoEmpresa {
   empresa_id: string
   empresa_nombre: string

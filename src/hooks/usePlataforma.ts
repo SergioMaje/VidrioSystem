@@ -6,6 +6,7 @@ import type {
   ActividadDiaria,
   AuditoriaFila,
   PagoGlobal,
+  ComprobantePago,
   UsoModulo,
   UsuarioGlobal,
   ActividadMensual,
@@ -169,6 +170,19 @@ export function usePagosTodos() {
       const { data, error } = await supabase.rpc('plataforma_pagos_todos')
       if (error) throw error
       return (data as PagoGlobal[]).map((p) => ({ ...p, valor: Number(p.valor) }))
+    },
+  })
+}
+
+export function useComprobantePago(pagoId: string | null) {
+  return useQuery({
+    queryKey: [...KEY, 'comprobante', pagoId],
+    enabled: !!pagoId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_comprobante_pago', { p_pago_id: pagoId })
+      if (error) throw error
+      const c = data as ComprobantePago
+      return { ...c, valor: Number(c.valor), valor_plan: Number(c.valor_plan), numero: Number(c.numero) }
     },
   })
 }

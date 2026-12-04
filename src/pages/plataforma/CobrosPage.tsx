@@ -7,6 +7,7 @@ import { fechaCorta, etiquetaMesEje } from './fechas'
 import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio, Cargando, Desplegable } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
+import { ComprobantePagoDialog } from './ComprobantePagoDialog'
 import { cambioIngresoDelMes, COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
 
 const mesLargo = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -16,6 +17,7 @@ export function CobrosPage() {
   const { data: empresas, isLoading: cargandoEmpresas } = useResumenEmpresas()
   const { data: pagos, isLoading: cargandoPagos } = usePagosTodos()
   const [mes, setMes] = useState<string>('todos')
+  const [pagoAbierto, setPagoAbierto] = useState<string | null>(null)
 
   const mesActual = hoyBogota().slice(0, 7)
 
@@ -258,7 +260,14 @@ export function CobrosPage() {
               </thead>
               <tbody className="divide-y divide-gris-100">
                 {pagosVisibles.map((p) => (
-                  <tr key={p.id}>
+                  <tr
+                    key={p.id}
+                    tabIndex={0}
+                    aria-label={`Ver el pago de ${formatCOP(p.valor)} del ${fechaCorta(p.fecha)}`}
+                    onClick={(e) => !(e.target as HTMLElement).closest('a') && setPagoAbierto(p.id)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPagoAbierto(p.id))}
+                    className="cursor-pointer transition-colors hover:bg-gris-900/[0.03] focus-visible:bg-apple-azul/[0.06] focus-visible:outline-none"
+                  >
                     <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.fecha)}</td>
                     <td className={td}>
                       <Link to={`/plataforma/vidrierias/${p.empresa_id}`} className="hover:underline">
@@ -279,6 +288,7 @@ export function CobrosPage() {
           </div>
         )}
       </Seccion>
+      <ComprobantePagoDialog pagoId={pagoAbierto} onCerrar={() => setPagoAbierto(null)} />
     </div>
   )
 }

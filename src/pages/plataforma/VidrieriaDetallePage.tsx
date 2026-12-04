@@ -24,6 +24,7 @@ import { boton, td, th } from './estilos'
 import { useIndicador } from './indicador'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
+import { ComprobantePagoDialog } from './ComprobantePagoDialog'
 import { COLOR_TINTA, estadoCobro, nombreMotivo, nombrePlan, sinCodigo, textoCobro } from './negocio'
 import { useSudo } from './useSudo'
 
@@ -324,6 +325,7 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
   const { data: pagos, isLoading } = usePagosEmpresa(empresa.id)
   const dePago = empresa.plan === 'mensual' || empresa.plan === 'anual'
   const total = (pagos ?? []).reduce((s, p) => s + p.valor, 0)
+  const [pagoAbierto, setPagoAbierto] = useState<string | null>(null)
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -373,7 +375,14 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
             </thead>
             <tbody className="divide-y divide-gris-100">
               {(pagos ?? []).map((p) => (
-                <tr key={p.id}>
+                <tr
+                  key={p.id}
+                  tabIndex={0}
+                  aria-label={`Ver el pago de ${formatCOP(p.valor)} del ${fechaCorta(p.fecha)}`}
+                  onClick={(e) => !(e.target as HTMLElement).closest('a') && setPagoAbierto(p.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPagoAbierto(p.id))}
+                  className="cursor-pointer transition-colors hover:bg-gris-900/[0.03] focus-visible:bg-apple-azul/[0.06] focus-visible:outline-none"
+                >
                   <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.fecha)}</td>
                   <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
                   <td className={td}>
@@ -388,6 +397,7 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
           </table>
         )}
       </Seccion>
+      <ComprobantePagoDialog pagoId={pagoAbierto} onCerrar={() => setPagoAbierto(null)} />
     </div>
   )
 }

@@ -256,6 +256,11 @@ select pg_temp.afirmar(
 select pg_temp.afirmar(
   (select count(*) = 1 from public.plataforma_pagos_empresa(pg_temp.id('e1'))),
   'el pago queda listado');
+select pg_temp.afirmar(
+  (select (c->>'numero')::bigint > 0 and c->>'cubre_desde' = '2026-12-10' and c->>'cubre_hasta' = '2027-01-10'
+          and c->>'empresa_nombre' is not null and c->>'registrado_por_email' is not null
+   from (select public.plataforma_comprobante_pago(id) as c from public.plataforma_pagos_empresa(pg_temp.id('e1'))) x),
+  'el comprobante trae número, periodo, vidriería y quién lo registró');
 select public.plataforma_agregar_nota(pg_temp.id('e1'), 'Llamar el viernes');
 select pg_temp.afirmar(
   (select count(*) = 5 from public.plataforma_eventos_empresa(pg_temp.id('e1'))),
