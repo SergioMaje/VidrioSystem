@@ -19,7 +19,7 @@ import { nombreRol } from '@/lib/roles'
 import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
-import { Cifras, CobroEmpresa, PiezaVidrio, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando } from './componentes'
+import { Cifras, CobroEmpresa, PiezaVidrio, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
 import { boton, td, th } from './estilos'
 import { useIndicador } from './indicador'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
@@ -122,25 +122,26 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       </Encabezado>
 
       {!empresa.activa && (
-        <Aviso tono="rojo">
-          <p className="font-medium">
-            Suspendida{empresa.suspendida_at ? ` el ${fechaHoraCorta(empresa.suspendida_at)}` : ''} · {nombreMotivo(empresa.suspension_motivo)}
-          </p>
-          {empresa.suspension_mensaje && <p className="mt-1 opacity-90">Sus usuarios ven: «{empresa.suspension_mensaje}»</p>}
+        <Aviso
+          tono="rojo"
+          titulo={`Suspendida · ${nombreMotivo(empresa.suspension_motivo)}`}
+        >
+          {empresa.suspendida_at && <p>Desde el {fechaHoraCorta(empresa.suspendida_at)}</p>}
+          {empresa.suspension_mensaje && <p className="mt-0.5">Sus usuarios ven: «{empresa.suspension_mensaje}»</p>}
         </Aviso>
       )}
 
       {cobro === 'vencido' && empresa.proximo_cobro && (
         <Aviso
-          tono="ambar"
+          tono="naranja"
+          titulo={`Cobro vencido · ${formatCOP(empresa.valor_plan)}`}
           accion={
             <button type="button" className={boton('contorno', true)} onClick={abrir('pago')}>
               Registrar pago
             </button>
           }
         >
-          <span className="font-medium">Cobro vencido:</span> {textoCobro(empresa.proximo_cobro).toLowerCase()} (
-          {fechaCorta(empresa.proximo_cobro)}, {formatCOP(empresa.valor_plan)}).
+          Debía pagar el {fechaCorta(empresa.proximo_cobro)} ({textoCobro(empresa.proximo_cobro).toLowerCase()}).
         </Aviso>
       )}
 
@@ -208,20 +209,6 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <ReactivarDialog empresa={empresa} open={dialogo === 'reactivar'} onOpenChange={cerrar} />
       <PlanDialog empresa={empresa} open={dialogo === 'plan'} onOpenChange={cerrar} />
       <PagoDialog empresa={empresa} open={dialogo === 'pago'} onOpenChange={cerrar} />
-    </div>
-  )
-}
-
-function Aviso({ tono, accion, children }: { tono: 'rojo' | 'ambar'; accion?: ReactNode; children: ReactNode }) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 border-l-2 py-1 pl-4 text-sm sm:flex-row sm:items-center sm:justify-between',
-        tono === 'rojo' ? 'border-apple-rojo text-apple-rojo-texto' : 'border-apple-naranja text-apple-naranja-texto'
-      )}
-    >
-      <div>{children}</div>
-      {accion}
     </div>
   )
 }

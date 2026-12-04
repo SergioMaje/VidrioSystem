@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { CheckCircle2, Inbox, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Inbox, PauseCircle, type LucideIcon } from 'lucide-react'
 import { cn, formatCOP } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { vidrio } from './estilos'
@@ -413,5 +413,60 @@ export function Desplegable<T extends string>({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+const AVISOS = {
+  rojo: { icono: PauseCircle, circulo: 'from-[#ff6961] to-[#ff3b30]', fondo: 'from-white/85 to-[#fff1f0]/80' },
+  naranja: { icono: Clock, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-white/85 to-[#fff6e9]/80' },
+  aviso: { icono: AlertTriangle, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-white/85 to-[#fff6e9]/80' },
+} as const
+
+/**
+ * Aviso con el aspecto de una notificación de Apple: tarjeta de vidrio, ícono de color en un
+ * círculo, título oscuro, detalle gris y la acción a la derecha. `compacto` para diálogos.
+ */
+export function Aviso({
+  tono,
+  titulo,
+  children,
+  accion,
+  icono,
+  compacto,
+}: {
+  tono: keyof typeof AVISOS
+  titulo: ReactNode
+  children?: ReactNode
+  accion?: ReactNode
+  icono?: LucideIcon
+  compacto?: boolean
+}) {
+  const t = AVISOS[tono]
+  const Icono = icono ?? t.icono
+  return (
+    <div
+      role={tono === 'rojo' ? 'alert' : 'status'}
+      className={cn(
+        'flex items-center gap-3.5 bg-gradient-to-br backdrop-blur-xl',
+        'shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_0.5px_rgba(0,0,0,0.07),0_8px_24px_-10px_rgba(0,0,0,0.18)]',
+        t.fondo,
+        compacto ? 'rounded-xl px-3.5 py-3' : 'rounded-2xl px-4 py-3.5'
+      )}
+    >
+      <span
+        className={cn(
+          'flex shrink-0 items-center justify-center rounded-full bg-gradient-to-b text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]',
+          t.circulo,
+          compacto ? 'h-8 w-8' : 'h-9 w-9'
+        )}
+      >
+        <Icono className={compacto ? 'h-4 w-4' : 'h-[18px] w-[18px]'} strokeWidth={2.2} />
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-semibold leading-snug text-gris-900">{titulo}</p>
+        {children && <div className="mt-0.5 leading-snug text-gris-600">{children}</div>}
+      </div>
+      {accion && <div className="shrink-0">{accion}</div>}
+    </div>
   )
 }

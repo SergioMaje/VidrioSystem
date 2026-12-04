@@ -224,3 +224,39 @@
 .panel-apple [role='dialog'] .text-muted-foreground {
   color: #6e6e73;
 }
+
+/* Diálogos del panel: nunca más altos que la pantalla; si no caben, se desplazan por dentro. */
+.panel-apple [role='dialog'].fixed {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Notificaciones (toasts) del panel como las de Apple: arriba al centro, vidrio, ícono de color. */
+.panel-apple ol.z-\[100\] {
+  top: 0;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  flex-direction: column;
+  max-width: 400px;
+}
+.panel-apple ol.z-\[100\] > li.group {
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  color: #1d1d1f;
+  padding: 12px 36px 12px 14px;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
+  --tw-enter-translate-y: -100%;
+}
+.panel-apple ol.z-\[100\] > li.group .aviso-icono {
+  display: block;
+}
+.panel-apple ol.z-\[100\] > li.group :is(.text-sm.opacity-90) {
+  color: #6e6e73;
+  opacity: 1;
+}

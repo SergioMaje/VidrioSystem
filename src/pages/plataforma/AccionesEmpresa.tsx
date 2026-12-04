@@ -12,6 +12,7 @@ import type { EmpresaResumen, MotivoSuspension, PlanEmpresa } from '@/types/data
 import { diasDesde, haceCuanto } from './fechas'
 import { boton } from './estilos'
 import { CampoFecha } from './CampoFecha'
+import { Aviso } from './componentes'
 import { MEDIOS_PAGO, MOTIVOS, PLANES, sinCodigo } from './negocio'
 import { useSudo } from './useSudo'
 
@@ -111,26 +112,21 @@ export function SuspenderDialog({ empresa, open, onOpenChange }: DialogoProps) {
         </DialogHeader>
 
         <form onSubmit={enviar} className="space-y-4">
-          <div
-            className={cn(
-              'flex gap-3 rounded-lg border p-3 text-sm',
-              reciente ? 'border-apple-rojo/30 bg-apple-rojo/[0.08] text-apple-rojo-texto' : 'border-apple-naranja/30 bg-apple-naranja/[0.08] text-apple-naranja-texto'
-            )}
+          <Aviso
+            compacto
+            tono={reciente ? 'rojo' : 'aviso'}
+            icono={AlertTriangle}
+            titulo={
+              empresa.usuarios_activos === 0
+                ? 'No tiene usuarios activos: nadie pierde el acceso ahora'
+                : empresa.usuarios_activos === 1
+                  ? 'Se cortará el acceso a 1 usuario de inmediato'
+                  : `Se cortará el acceso a ${empresa.usuarios_activos} usuarios de inmediato`
+            }
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="font-medium">
-                {empresa.usuarios_activos === 1
-                  ? 'Se cortará el acceso a 1 usuario'
-                  : `Se cortará el acceso a ${empresa.usuarios_activos} usuarios`}{' '}
-                de inmediato.
-              </p>
-              <p className="mt-0.5 opacity-80">
-                Última actividad: {haceCuanto(empresa.ultima_actividad).toLowerCase()}
-                {reciente && ' — la están usando estos días'}.
-              </p>
-            </div>
-          </div>
+            Última actividad: {haceCuanto(empresa.ultima_actividad).toLowerCase()}
+            {reciente && ', la están usando estos días'}.
+          </Aviso>
 
           <Campo id="motivo" label="Motivo">
             <Select value={motivo} onValueChange={(v) => elegirMotivo(v as MotivoSuspension)}>
