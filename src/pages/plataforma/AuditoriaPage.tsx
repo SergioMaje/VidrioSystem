@@ -171,19 +171,19 @@ export function AuditoriaPage() {
           <Vacio>No hay registros con esos filtros ({nombrePeriodo}).</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] table-fixed text-sm">
+            <table className="w-full table-fixed text-sm lg:min-w-[760px]">
               <colgroup>
-                <col className="w-28" />
+                <col className="w-[4.5rem] sm:w-28" />
                 <col />
-                <col className="w-56" />
-                <col className="w-28" />
+                <col className="hidden w-56 md:table-column" />
+                <col className="hidden w-28 lg:table-column" />
               </colgroup>
               <thead className="border-b border-gris-200">
                 <tr>
                   <th className={th}>Hora</th>
                   <th className={th}>Qué pasó</th>
-                  <th className={th}>Quién</th>
-                  <th className={th}>IP</th>
+                  <th className={cn(th, 'hidden md:table-cell')}>Quién</th>
+                  <th className={cn(th, 'hidden lg:table-cell')}>IP</th>
                 </tr>
               </thead>
               {dias.map((d) => (
@@ -210,8 +210,10 @@ export function AuditoriaPage() {
                           )}
                         </div>
                         <Detalle texto={f.detalle} />
+                        {/* En el celular, quién lo hizo va debajo. */}
+                        {f.actor_email && <p className="mt-1 truncate text-xs text-gris-500 md:hidden">{f.actor_email.split('@')[0]}</p>}
                       </td>
-                      <td className={cn(td, 'align-top')}>
+                      <td className={cn(td, 'hidden align-top md:table-cell')}>
                         {f.actor_email ? (
                           <div className="flex min-w-0 items-center gap-2" title={f.actor_email}>
                             <Iniciales nombre={f.actor_email.split('@')[0].replace(/[._-]+/g, ' ').toUpperCase()} className="h-6 w-6 text-[10px]" />
@@ -221,7 +223,7 @@ export function AuditoriaPage() {
                           <span className="text-gris-400">—</span>
                         )}
                       </td>
-                      <td className={cn(td, 'align-top whitespace-nowrap font-mono text-xs text-gris-500')}>{f.ip ?? '—'}</td>
+                      <td className={cn(td, 'hidden align-top whitespace-nowrap font-mono text-xs text-gris-500 lg:table-cell')}>{f.ip ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

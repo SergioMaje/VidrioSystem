@@ -37,10 +37,10 @@ import {
 
 type Clave = 'cotizaciones' | 'vendidas' | 'valor_vendido'
 
-const METRICAS: { clave: Clave; nombre: string; formato: (n: number) => string }[] = [
-  { clave: 'cotizaciones', nombre: 'Cotizaciones creadas', formato: (n) => n.toLocaleString('es-CO') },
-  { clave: 'vendidas', nombre: 'Cotizaciones vendidas', formato: (n) => n.toLocaleString('es-CO') },
-  { clave: 'valor_vendido', nombre: 'Vendido a sus clientes', formato: (n) => formatCOP(n) },
+const METRICAS: { clave: Clave; nombre: string; corto: string; formato: (n: number) => string; dinero?: boolean }[] = [
+  { clave: 'cotizaciones', nombre: 'Cotizaciones creadas', corto: 'Creadas', formato: (n) => n.toLocaleString('es-CO') },
+  { clave: 'vendidas', nombre: 'Cotizaciones vendidas', corto: 'Vendidas', formato: (n) => n.toLocaleString('es-CO') },
+  { clave: 'valor_vendido', nombre: 'Vendido a sus clientes', corto: 'Vendido', formato: (n) => formatCOP(n), dinero: true },
 ]
 
 const CLAVE_GUARDADA = 'plataforma-periodo'
@@ -90,7 +90,7 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
 
   return (
     <section className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
-      <div className="flex items-center justify-between gap-3 border-b border-gris-200 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gris-200 px-4 py-3 sm:px-5">
         <h2 className="text-sm font-semibold">{titulo ?? 'Actividad'}</h2>
         <SelectorPeriodo elegido={elegido} desdeReal={desdeReal} onElegir={elegir} />
       </div>
@@ -111,15 +111,26 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
               aria-selected={elegida}
               onClick={() => setClave(m.clave)}
               className={cn(
-                'relative px-5 py-4 text-left transition-colors',
+                'relative min-w-0 px-3 py-3 text-left transition-colors sm:px-5 sm:py-4',
                 i > 0 && 'border-l border-gris-200',
                 elegida ? 'bg-transparent' : 'bg-transparent hover:bg-gris-900/[0.03]'
               )}
             >
               {elegida && <span className="absolute inset-x-0 top-0 h-0.5 bg-apple-azul" />}
-              <p className={cn('text-xs', elegida ? 'font-medium text-gris-900' : 'text-gris-500')}>{m.nombre}</p>
-              <p className={cn('mt-1.5 text-2xl font-semibold tabular-nums tracking-tight', !elegida && 'text-gris-500')}>
-                {cargando ? <span className="text-gris-300">—</span> : m.formato(ahora)}
+              {/* En el celular: nombre corto y el dinero abreviado ($9,6 M), para que quepan las tres. */}
+              <p className={cn('truncate text-xs', elegida ? 'font-medium text-gris-900' : 'text-gris-500')}>
+                <span className="sm:hidden">{m.corto}</span>
+                <span className="hidden sm:inline">{m.nombre}</span>
+              </p>
+              <p className={cn('mt-1 truncate text-lg font-semibold tabular-nums tracking-tight sm:mt-1.5 sm:text-2xl', !elegida && 'text-gris-500')}>
+                {cargando ? (
+                  <span className="text-gris-300">—</span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">{m.dinero ? compacto(ahora, true) : m.formato(ahora)}</span>
+                    <span className="hidden sm:inline">{m.formato(ahora)}</span>
+                  </>
+                )}
               </p>
               {!cargando && variacion !== undefined && <Variacion valor={variacion} antes={m.formato(antes)} />}
             </button>
@@ -339,10 +350,11 @@ function Variacion({ valor, antes }: { valor: number | null; antes: string }) {
   const sube = valor > 0
   const Icono = sube ? ArrowUp : ArrowDown
   return (
-    <p className={cn('mt-1 flex items-center gap-1 text-xs', sube ? 'text-apple-verde-texto' : 'text-apple-rojo-texto')}>
-      <Icono className="h-3 w-3" />
+    <p className={cn('mt-1 flex items-center gap-1 whitespace-nowrap text-xs', sube ? 'text-apple-verde-texto' : 'text-apple-rojo-texto')}>
+      <Icono className="h-3 w-3 shrink-0" />
       {Math.abs(valor).toLocaleString('es-CO', { maximumFractionDigits: 0 })} %
-      <span className="text-gris-400">· antes {antes}</span>
+      {/* En el celular no cabe «antes …»: se ve desde tablet. */}
+      <span className="hidden truncate text-gris-400 sm:inline">· antes {antes}</span>
     </p>
   )
 }

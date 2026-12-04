@@ -95,6 +95,7 @@ export const ACCIONES_AUDITORIA: Record<string, { nombre: string; tono: 'stone' 
   nota: { nombre: 'Agregó una nota', tono: 'stone' },
   sudo: { nombre: 'Confirmó su identidad', tono: 'amber' },
   password: { nombre: 'Cambió su contraseña', tono: 'amber' },
+  sesion_reemplazada: { nombre: 'Entró desde otro dispositivo', tono: 'amber' },
 }
 
 export function accionAuditoria(accion: string) {

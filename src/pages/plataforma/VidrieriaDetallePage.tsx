@@ -180,7 +180,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
             <TabsTrigger
               key={valor}
               value={valor}
-              className="relative z-10 rounded-[10px] px-3.5 py-1.5 text-[13px] font-medium text-gris-500 shadow-none transition-colors duration-300 hover:text-gris-800 data-[state=active]:bg-transparent data-[state=active]:text-gris-900 data-[state=active]:shadow-none"
+              className="relative z-10 shrink-0 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium text-gris-500 shadow-none sm:px-3.5 transition-colors duration-300 hover:text-gris-800 data-[state=active]:bg-transparent data-[state=active]:text-gris-900 data-[state=active]:shadow-none"
             >
               {nombre}
             </TabsTrigger>
@@ -225,10 +225,11 @@ function UsoModulos({ empresaId }: { empresaId: string }) {
   const { data } = useUsoModulos(empresaId)
   return (
     <Seccion titulo="Qué usan" descripcion="Registros creados en cada módulo en los últimos 30 días" sinRelleno>
-      <div className="grid divide-y divide-gris-100 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+      {/* Tres por fila en el celular (antes uno debajo de otro), cinco desde tablet. */}
+      <div className="grid grid-cols-3 sm:grid-cols-5 [&>*]:border-gris-100 [&>*:nth-child(n+4)]:border-t [&>*:not(:nth-child(3n+1))]:border-l sm:[&>*:nth-child(n+4)]:border-t-0 sm:[&>*:nth-child(n+2)]:border-l">
         {(data ?? (Object.keys(MODULOS) as UsoModulo['modulo'][]).map((m) => ({ modulo: m, registros: 0, ultimo: null }))).map((m) => (
-          <div key={m.modulo} className="px-5 py-4">
-            <p className="text-xs text-gris-500">{MODULOS[m.modulo]}</p>
+          <div key={m.modulo} className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+            <p className="line-clamp-2 text-xs leading-snug text-gris-500 sm:line-clamp-none">{MODULOS[m.modulo]}</p>
             <p className={cn('mt-1 text-xl font-semibold tabular-nums', m.registros === 0 && 'text-gris-300')}>{m.registros}</p>
             <p className="mt-0.5 text-[11px] text-gris-400">{m.ultimo ? `Último: ${haceCuanto(m.ultimo).toLowerCase()}` : 'Sin uso'}</p>
           </div>
