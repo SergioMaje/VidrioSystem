@@ -236,7 +236,13 @@ function useBarraAlBajar(contenido: RefObject<HTMLElement | null>) {
       const h1 = caja.querySelector('h1')
       const arriba = caja.getBoundingClientRect().top
       const escondido = !!h1 && h1.getBoundingClientRect().bottom < arriba + 4
-      const titulo = escondido ? h1.textContent?.trim() || null : null
+      // Sin lo decorativo (iniciales, íconos): «VEVidrieria» salía con las letras del avatar.
+      const texto = () => {
+        const copia = h1!.cloneNode(true) as HTMLElement
+        copia.querySelectorAll('[aria-hidden="true"], [aria-hidden=""]').forEach((n) => n.remove())
+        return copia.textContent?.trim() || null
+      }
+      const titulo = escondido ? texto() : null
       setEstado((e) => (e.linea === caja.scrollTop > 2 && e.titulo === titulo ? e : { linea: caja.scrollTop > 2, titulo }))
     }
     medir()

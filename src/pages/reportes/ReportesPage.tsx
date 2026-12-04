@@ -390,9 +390,9 @@ export function ReportesPage() {
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
                         <th className="px-4 py-3 text-left">Material</th>
-                        <th className="px-4 py-3 text-left">Categoría</th>
+                        <th className="hidden px-4 py-3 text-left sm:table-cell">Categoría</th>
                         <th className="px-4 py-3 text-right">Existencias</th>
-                        <th className="px-4 py-3 text-right">Costo unit.</th>
+                        <th className="hidden px-4 py-3 text-right sm:table-cell">Costo unit.</th>
                         <th className="px-4 py-3 text-right">Valor total</th>
                       </tr>
                     </thead>
@@ -403,18 +403,20 @@ export function ReportesPage() {
                             <p className="truncate font-medium text-gris-900">{item.nombre}</p>
                             <p className="truncate text-xs text-gris-400" title={item.codigo}>{item.codigo}</p>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{item.categoria}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-2.5 text-muted-foreground sm:table-cell">{item.categoria}</td>
                           <td className={`whitespace-nowrap px-4 py-2.5 text-right font-mono ${item.stock_actual < 0 ? 'text-apple-rojo-texto' : ''}`}>
                             {formatCantidad(item.stock_actual)} {item.unidad}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">{formatCOP(item.precio_costo)}</td>
+                          <td className="hidden px-4 py-3 text-right font-mono sm:table-cell">{formatCOP(item.precio_costo)}</td>
                           <td className="px-4 py-3 text-right font-semibold">{formatCOP(item.valor_total)}</td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
                       <tr className="border-t bg-muted/50">
-                        <td colSpan={4} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
+                        <td colSpan={4} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground sm:table-cell">
+                          Total valorizado</td>
+                        <td colSpan={2} className="px-4 py-3 text-xs font-semibold text-muted-foreground sm:hidden">
                           Total valorizado
                         </td>
                         <td className="px-4 py-3 text-right font-bold">{formatCOP(totalInventario)}</td>
@@ -484,10 +486,10 @@ export function ReportesPage() {
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
                         <th className="px-4 py-3 text-left">Cotización</th>
-                        <th className="px-4 py-3 text-left">Fecha</th>
+                        <th className="hidden px-4 py-3 text-left sm:table-cell">Fecha</th>
                         <th className="px-4 py-3 text-left">Cliente</th>
-                        <th className="px-4 py-3 text-center">Estado</th>
-                        <th className="px-4 py-3 text-right">Ítems</th>
+                        <th className="hidden px-4 py-3 text-center md:table-cell">Estado</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">Ítems</th>
                         <th className="px-4 py-3 text-right">Total</th>
                       </tr>
                     </thead>
@@ -495,21 +497,24 @@ export function ReportesPage() {
                       {pagVentas.visibles.map((cot) => (
                         <tr key={cot.id} className="border-b last:border-0 hover:bg-muted/30">
                           <td className="px-4 py-3 font-mono text-xs font-medium">{cot.numero}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.created_at)}</td>
-                          <td className="px-4 py-3">{cot.cliente}</td>
-                          <td className="px-4 py-3 text-center">
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{formatFecha(cot.created_at)}</td>
+                          <td className="max-w-[12rem] truncate px-4 py-3 sm:max-w-none">{cot.cliente}</td>
+                          <td className="hidden px-4 py-3 text-center md:table-cell">
                             <Badge variant={ESTADO_VARIANTS[cot.estado] ?? 'secondary'} className="capitalize">
                               {cot.estado}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">{cot.items_count}</td>
-                          <td className="px-4 py-3 text-right font-semibold">{formatCOP(cot.total)}</td>
+                          <td className="hidden px-4 py-3 text-right font-mono md:table-cell">{cot.items_count}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{formatCOP(cot.total)}</td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
                       <tr className="border-t bg-muted/50">
-                        <td colSpan={5} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
+                        <td colSpan={5} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground md:table-cell">
+                          Total vendidas</td>
+                        <td colSpan={2} className="px-4 py-3 text-xs font-semibold text-muted-foreground sm:hidden">Total vendidas</td>
+                        <td colSpan={3} className="hidden px-4 py-3 text-right text-xs font-semibold text-muted-foreground sm:table-cell md:hidden">
                           Total vendidas
                         </td>
                         <td className="px-4 py-3 text-right font-bold">{formatCOP(totalVendidas)}</td>

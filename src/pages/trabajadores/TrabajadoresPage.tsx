@@ -99,10 +99,10 @@ export function TrabajadoresPage() {
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Trabajador</th>
-                    <th className="px-4 py-3 text-right">A favor</th>
-                    <th className="px-4 py-3 text-right">En contra</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">A favor</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">En contra</th>
                     <th className="px-4 py-3 text-right">Neto</th>
-                    <th className="px-4 py-3">Quincena</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Quincena</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -122,12 +122,12 @@ export function TrabajadoresPage() {
                         {empleado.cargo && <p className="text-xs text-muted-foreground">{empleado.cargo}</p>}
                       </td>
                       {/* Los ceros en gris claro: lo que importa salta a la vista. */}
-                      <td className={cn('px-4 py-3 text-right font-mono', totales.aFavor === 0 && 'text-gris-300')}>{formatCOP(totales.aFavor)}</td>
-                      <td className={cn('px-4 py-3 text-right font-mono', totales.enContra === 0 ? 'text-gris-300' : 'text-apple-naranja-texto')}>{formatCOP(totales.enContra)}</td>
+                      <td className={cn('hidden px-4 py-3 text-right font-mono sm:table-cell', totales.aFavor === 0 && 'text-gris-300')}>{formatCOP(totales.aFavor)}</td>
+                      <td className={cn('hidden px-4 py-3 text-right font-mono sm:table-cell', totales.enContra === 0 ? 'text-gris-300' : 'text-apple-naranja-texto')}>{formatCOP(totales.enContra)}</td>
                       <td className={cn('px-4 py-3 text-right font-mono font-semibold', totales.neto < 0 && 'text-destructive')}>
                         {formatCOP(totales.neto)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 sm:table-cell">
                         {liquidada
                           ? <Badge variant="success">Liquidada</Badge>
                           : <span className="text-[13px] text-gris-400">Abierta</span>}

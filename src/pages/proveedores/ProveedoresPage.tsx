@@ -80,12 +80,12 @@ export function ProveedoresPage() {
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Proveedor</th>
-                    <th className="px-4 py-3">NIT</th>
-                    <th className="px-4 py-3">Contacto</th>
+                    <th className="hidden px-4 py-3 md:table-cell">NIT</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Contacto</th>
                     <th className="px-4 py-3">Teléfono</th>
-                    <th className="px-4 py-3">Correo</th>
-                    <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3"></th>
+                    <th className="hidden px-4 py-3 md:table-cell">Correo</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Estado</th>
+                    <th className="hidden px-4 py-3 md:table-cell"><span className="sr-only">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -102,23 +102,23 @@ export function ProveedoresPage() {
                           <div>
                             <p className="font-medium">{proveedor.nombre}</p>
                             {proveedor.direccion && (
-                              <p className="text-xs text-muted-foreground">{proveedor.direccion}</p>
+                              <p className="line-clamp-1 text-xs text-muted-foreground">{proveedor.direccion}</p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="hidden whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground md:table-cell">
                         {proveedor.nit ?? '—'}
                       </td>
-                      <td className="px-4 py-3">{proveedor.contacto ?? '—'}</td>
-                      <td className="px-4 py-3">{proveedor.telefono ?? '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{proveedor.email ?? '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 md:table-cell">{proveedor.contacto ?? '—'}</td>
+                      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{proveedor.telefono ?? '—'}</td>
+                      <td className="hidden max-w-[14rem] truncate px-4 py-3 text-muted-foreground md:table-cell">{proveedor.email ?? '—'}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">
                         <Badge variant={proveedor.activo ? 'success' : 'secondary'}>
                           {proveedor.activo ? 'Activo' : 'Inactivo'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 md:table-cell">
                         <div className="flex items-center gap-1">
                           <Button
                             variant="ghost"
