@@ -87,13 +87,36 @@ export function UsuariosPlataformaPage() {
         cargando={isLoading}
         items={[
           {
-            etiqueta: 'Usuarios',
-            valor: usuarios?.length ?? 0,
-            nota: ((n) => (n === 1 ? 'En 1 vidriería' : `En ${n} vidrierías`))(new Set((usuarios ?? []).map((u) => u.empresa_id)).size),
+            etiqueta: 'Usuarios activos',
+            valor: conteos.activos,
+            nota: `de ${usuarios?.length ?? 0}${conteos.desactivados ? ` · ${conteos.desactivados} desactivado${conteos.desactivados === 1 ? '' : 's'}` : ''}`,
           },
-          { etiqueta: 'Activos', valor: conteos.activos, nota: !conteos.desactivados ? 'Ninguno desactivado' : conteos.desactivados === 1 ? '1 desactivado' : `${conteos.desactivados} desactivados` },
-          { etiqueta: 'Entraron esta semana', valor: semana, nota: conteos.activos === 1 ? 'De 1 activo' : `De ${conteos.activos} activos` },
-          { etiqueta: 'Nunca han entrado', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
+          {
+            etiqueta: 'Entraron esta semana',
+            valor: semana,
+            progreso: {
+              valor: semana,
+              total: conteos.activos,
+              texto: `${semana} de ${conteos.activos} activo${conteos.activos === 1 ? '' : 's'}`,
+              color: 'azul',
+            },
+          },
+          {
+            etiqueta: 'Sin entrar en 30 días',
+            valor: conteos.inactivos_30,
+            cambio:
+              conteos.inactivos_30 > 0
+                ? { texto: 'Pueden estar por dejar de usarlo', tono: 'aviso' }
+                : { texto: 'Todos entran', tono: 'bien', icono: 'check' },
+          },
+          {
+            etiqueta: 'Nunca han entrado',
+            valor: conteos.sin_ingreso,
+            cambio:
+              conteos.sin_ingreso > 0
+                ? { texto: 'Escríbeles para ayudarlos a empezar', tono: 'aviso' }
+                : { texto: 'Todos ya empezaron', tono: 'bien', icono: 'check' },
+          },
         ]}
       />
 

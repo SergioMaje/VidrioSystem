@@ -48,7 +48,7 @@ const RELLENO: Record<ColorCifra, string> = {
 
 export interface CambioCifra {
   texto: ReactNode
-  tono: 'bien' | 'mal' | 'neutro'
+  tono: 'bien' | 'mal' | 'aviso' | 'neutro'
   icono?: 'sube' | 'baja' | 'check'
 }
 
@@ -116,7 +116,7 @@ function Cambio({ texto, tono, icono }: CambioCifra) {
     <p
       className={cn(
         'mt-auto flex items-center gap-1 pt-3 text-[13px] font-medium',
-        tono === 'bien' ? 'text-apple-verde-texto' : tono === 'mal' ? 'text-apple-rojo-texto' : 'text-gris-500'
+        tono === 'bien' ? 'text-apple-verde-texto' : tono === 'mal' ? 'text-apple-rojo-texto' : tono === 'aviso' ? 'text-apple-naranja-texto' : 'text-gris-500'
       )}
     >
       {Icono && <Icono className="h-4 w-4 shrink-0" strokeWidth={2.4} />}
