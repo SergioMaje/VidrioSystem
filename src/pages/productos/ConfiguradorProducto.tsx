@@ -20,8 +20,8 @@ import { usePlantillas } from '@/hooks/useProductos'
 import { useReferencias } from '@/hooks/useReferencias'
 import { useItems } from '@/hooks/useInventario'
 import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
-import { escapar } from '@/lib/documentos'
-import { formatCantidad } from '@/lib/utils'
+import { avisoLegalHtml, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
+import { formatCantidad, formatFecha, hoyBogota } from '@/lib/utils'
 import {
   altoNominal,
   anchoNominal,
@@ -419,7 +419,6 @@ export function ConfiguradorProducto({
       (medidas.anchoSuperiorCm + medidas.anchoInferiorCm + medidas.altoIzquierdoCm + medidas.altoDerechoCm) / 100
     )
     const detalleLados = detalleMedidasPorLado(medidas)
-    const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
     const filasMateriales = [
       ...materiales.map((m) => ({
@@ -489,40 +488,41 @@ export function ConfiguradorProducto({
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
-  <title>Ficha de Producto — ${tipoLabel}</title>
+  <title>Ficha de producto · ${tipoLabel}</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111;padding:2cm}
-    h1{font-size:20px;font-weight:700;margin-bottom:2px}
-    .logo-ficha{display:block;max-height:44px;max-width:170px;object-fit:contain;margin-bottom:8px}
-    .sub{color:#666;font-size:12px;margin-bottom:24px}
+    body{font-size:12px;line-height:1.4;padding:1.3cm}
+${membreteCss}
+    .sub{color:#86868b;font-size:11px;margin-top:6px}
     .section{margin-bottom:22px}
-    h2{font-size:11px;text-transform:uppercase;color:#888;letter-spacing:.05em;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:10px}
+    h2{font-size:11px;text-transform:uppercase;color:#86868b;letter-spacing:.05em;border-bottom:1px solid #e8e8ed;padding-bottom:4px;margin-bottom:10px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
-    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f5f5f7;font-size:13px}
     .kv strong{font-weight:600}
     .preview{display:flex;justify-content:center;padding:12px 0}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:5px 4px;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb}
-    td{padding:5px 4px;border-bottom:1px solid #f3f4f6}
-    tfoot td{border-top:2px solid #e5e7eb;border-bottom:none;padding-top:8px}
+    th{text-align:left;padding:5px 4px;font-size:11px;text-transform:uppercase;color:#6e6e73;border-bottom:2px solid #e8e8ed}
+    td{padding:5px 4px;border-bottom:1px solid #f5f5f7}
+    tfoot td{border-top:2px solid #e8e8ed;border-bottom:none;padding-top:8px}
     .right{text-align:right}
     .badge{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:600}
-    .badge.ok{background:#dcfce7;color:#166534}
-    .badge.no{background:#fee2e2;color:#991b1b}
-    .badge.opcion{background:#ede9fe;color:#5b21b6}
-    .cost-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;margin-top:10px}
+    .badge.ok{background:#f5f5f7;color:#424245}
+    .badge.no{background:#f5f5f7;color:#424245}
+    .badge.opcion{background:#f5f5f7;color:#424245}
+    .cost-box{background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:10px 14px;margin-top:10px}
     .cost-row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
-    .cost-row.accent{font-weight:700;font-size:15px;color:#1d4ed8;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px}
-    .specs{background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;line-height:1.6;color:#374151}
-    .img-wrap{text-align:center;padding:8px 0}.img-wrap img{max-width:100%;max-height:260px;object-fit:contain;border:1px solid #e5e7eb;border-radius:6px}
-    @media print{body{padding:1cm}}
+    .cost-row.accent{font-weight:700;font-size:15px;color:#1d1d1f;border-top:1px solid #e8e8ed;margin-top:6px;padding-top:6px}
+    .specs{background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:10px 14px;line-height:1.6;color:#424245}
+    .img-wrap{text-align:center;padding:8px 0}.img-wrap img{max-width:100%;max-height:260px;object-fit:contain;border:1px solid #e8e8ed;border-radius:6px}
+${papelCss}${paginaCss({ pie: `Ficha de producto · ${tipoLabel}` })}
   </style>
 </head>
 <body>
-  ${logoEmpresa ? `<img class="logo-ficha" src="${logoEmpresa}" alt=""/>` : ''}
-  <h1>Ficha de Producto — ${tipoLabel}</h1>
-  <div class="sub">Generada el ${fecha}${empresa ? ` · ${escapar(empresa.nombre)}` : ''}</div>
+  ${membreteHtml(empresa, logoEmpresa, {
+    titulo: 'Ficha de producto',
+    numero: tipoLabel,
+    fecha: `Generada el ${formatFecha(hoyBogota())}`,
+  })}
 
   <div class="section">
     <h2>Datos generales</h2>
@@ -558,6 +558,7 @@ export function ConfiguradorProducto({
   ${imagenHtml}
   ${materialesHtml}
   ${specsHtml}
+  ${avisoLegalHtml('interno')}
 </body>
 </html>`
 

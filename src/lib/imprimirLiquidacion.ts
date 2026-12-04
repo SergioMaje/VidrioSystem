@@ -1,4 +1,4 @@
-import { escapar, membreteCss, membreteHtml } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { abrirYImprimir } from '@/lib/imprimirCotizacion'
 import { TIPO_MOVIMIENTO_EMPLEADO, etiquetaQuincena } from '@/lib/quincenas'
 import { formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
@@ -29,24 +29,24 @@ const FORMA_PAGO: Record<FormaPagoLiquidacion, string> = {
 
 const css = `
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.35;color:#000;padding:1cm;
+    body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.35;color:#1d1d1f;padding:1cm;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${membreteCss}
     .datos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 16px;margin-bottom:10px}
-    .datos dt{color:#555;font-size:9px}
+    .datos dt{color:#6e6e73;font-size:9px}
     .datos dd{font-weight:600}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:3px 5px;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;
-      border-bottom:1.5px solid #000;border-top:1px solid #000}
-    td{padding:3px 5px;border-bottom:1px solid #ddd;vertical-align:top}
+    th{text-align:left;padding:4px 6px;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;
+      background:#f5f5f7;color:#6e6e73;font-weight:600;border-bottom:1px solid #d2d2d7}
+    td{padding:4px 6px;border-bottom:1px solid #e8e8ed;vertical-align:top}
     .r{text-align:right;white-space:nowrap}
-    .dim{color:#555;font-size:9px}
-    .sub td{font-weight:600;background:#f3f4f6}
-    .total td{font-weight:700;font-size:12px;border-top:1.5px solid #000;border-bottom:3px double #000}
+    .dim{color:#6e6e73;font-size:9px}
+    .sub td{font-weight:600;background:#f5f5f7}
+    .total td{font-weight:700;font-size:12px;border-top:1px solid #86868b;border-bottom:1px solid #86868b}
     .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}
-    .firma{border-top:1px solid #000;padding-top:4px;font-size:9.5px}
+    .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px}
     .firma b{display:block;font-size:10.5px}
-    @media print{body{padding:0}@page{size:letter portrait;margin:1cm}}`
+`
 
 function fila(m: EmpleadoMovimiento) {
   const aFavor = TIPO_MOVIMIENTO_EMPLEADO[m.tipo].aFavor
@@ -111,11 +111,12 @@ export function htmlLiquidacion(
 <head>
   <meta charset="UTF-8"/>
   <title>Liquidación ${escapar(empleado.nombre)} ${escapar(etiquetaQuincena(liquidacion.quincena))}</title>
-  <style>${css}
+  <style>${css}${papelCss}${paginaCss({ pie: `Liquidación ${empleado.nombre} · ${etiquetaQuincena(liquidacion.quincena)}`, margen: '1cm' })}
   </style>
 </head>
 <body>
 ${cuerpo}
+${avisoLegalHtml('interno')}
 </body>
 </html>`
 }
