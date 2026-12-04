@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Loader2, Trash2, Pencil, ShoppingCart, FileText, UserPlus, Star } from 'lucide-react'
+import { Loader2, Trash2, Pencil, ShoppingCart, FileText, UserPlus, Star, BookmarkPlus } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { InputDinero } from '@/components/shared/InputDinero'
 import { ClienteFormDialog } from '@/pages/clientes/ClienteFormDialog'
+import { PredeterminadaDialog } from '@/pages/cotizaciones/PredeterminadaDialog'
+import type { PredeterminadaInput } from '@/hooks/usePredeterminadas'
+import { useAuth } from '@/hooks/useAuth'
+import { precioM2DesdeItem } from '@/lib/predeterminadas'
 import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
 import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
@@ -98,6 +102,21 @@ export function PanelCotizacion({
   // El cliente se crea aquí mismo, sin salir: navegar perdería los ítems ya cargados.
   const [nuevoClienteOpen, setNuevoClienteOpen] = useState(false)
   const sinClientes = !!clientes && clientes.length === 0
+  // Atajo del admin: un ítem libre con medidas se guarda como predeterminada.
+  const { usuario } = useAuth()
+  const esAdmin = usuario?.rol === 'admin'
+  const [nuevaPredeterminada, setNuevaPredeterminada] = useState<Partial<PredeterminadaInput> | null>(null)
+  const predeterminadaDesde = (item: ItemCotizacion): Partial<PredeterminadaInput> | null => {
+    if (item.referencia_id || item.predeterminada_id) return null
+    const precioM2 = precioM2DesdeItem(item.precio_unitario, item.ancho_cm, item.alto_cm)
+    if (precioM2 == null) return null
+    return {
+      descripcion: item.descripcion,
+      precio_m2: precioM2,
+      notas: item.notas,
+      notas_cotizacion: item.notas_cotizacion,
+    }
+  }
 
   const { subtotal, total } = calcularTotales(items, descuentoPct, ivaPct)
 
@@ -236,13 +255,29 @@ export function PanelCotizacion({
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <p className="text-sm font-medium leading-snug">{item.descripcion}</p>
-                      {!item.referencia_id && (
+                      {item.predeterminada_id ? (
+                        <span className="inline-block rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
+                          Predeterminada — sin plantilla
+                        </span>
+                      ) : !item.referencia_id && (
                         <span className="inline-block rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
                           Manual — sin plantilla
                         </span>
                       )}
                     </div>
                     <div className="flex shrink-0 gap-0.5">
+                      {esAdmin && predeterminadaDesde(item) && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-primary"
+                          title="Guardar como predeterminada"
+                          aria-label="Guardar como predeterminada"
+                          onClick={() => setNuevaPredeterminada(predeterminadaDesde(item))}
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
                       {onEditarItem && (
                         <Button
                           variant="ghost"
@@ -451,6 +486,11 @@ export function PanelCotizacion({
         open={nuevoClienteOpen}
         onOpenChange={setNuevoClienteOpen}
         onCreado={(cliente) => onClienteChange(cliente.id)}
+      />
+      <PredeterminadaDialog
+        open={nuevaPredeterminada !== null}
+        onOpenChange={(abierto) => !abierto && setNuevaPredeterminada(null)}
+        valoresIniciales={nuevaPredeterminada}
       />
     </div>
   )
