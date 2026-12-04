@@ -245,6 +245,30 @@ export interface TipoCategoriaEnvio {
   created_at: string
 }
 
+/**
+ * Producto que se cotiza seguido, con su descripción, notas y valor del m².
+ * Al cotizar se precarga y el precio sale de las medidas.
+ */
+export interface CotizacionPredeterminada {
+  id: string
+  nombre: string
+  /** Texto del ítem que verá el cliente. */
+  descripcion: string
+  precio_m2: number
+  /** Área que se cobra como mínimo; null = el área real. */
+  area_minima_m2: number | null
+  ancho_sugerido_cm: number | null
+  alto_sugerido_cm: number | null
+  /** Especificaciones para producción. */
+  notas: string | null
+  /** Notas para el cliente. */
+  notas_cotizacion: string | null
+  /** Archivada = false: no se ofrece al cotizar. */
+  activa: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface Cotizacion {
   id: string
   numero: string
@@ -351,6 +375,8 @@ export interface CotizacionItem {
   notas: string | null
   /** Notas del producto para el cliente: salen en la cotización. */
   notas_cotizacion: string | null
+  /** Predeterminada con la que se armó el ítem; solo referencia, el precio no se recalcula. */
+  predeterminada_id: string | null
   plantilla?: PlantillaProducto
   referencia?: ReferenciaProducto
 }

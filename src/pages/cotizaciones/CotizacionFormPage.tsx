@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ConfiguradorProducto, type EdicionItem } from '@/pages/productos/ConfiguradorProducto'
 import { ItemLibreForm } from '@/pages/productos/ItemLibreForm'
+import { PredeterminadaForm } from '@/pages/productos/PredeterminadaForm'
 import { PanelCotizacion, type ItemCotizacion } from '@/pages/productos/PanelCotizacion'
 import { OpcionesEnvioCard, type CategoriaForm, type ResumenOpcion } from './OpcionesEnvioCard'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -26,7 +27,7 @@ import { History, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Cotizacion, CotizacionItem, EnvioCategoria } from '@/types/database'
 
-type ModoItem = 'referencia' | 'libre'
+type ModoItem = 'referencia' | 'libre' | 'predeterminada'
 
 /** Lo que cambia entre las opciones de un envío. Cliente, vencimiento y notas son comunes. */
 type OpcionForm = {
@@ -338,8 +339,10 @@ export function CotizacionFormPage() {
     // solo se abre la pestaña donde quedó.
     const enConfigurador = leerParte(claveParte(clave, 'configurador')) !== null
     const enLibre = leerParte(claveParte(clave, 'item-libre')) !== null
-    if (enLibre && !enConfigurador) setModo('libre')
-    else if (enConfigurador) setModo('referencia')
+    const enPredeterminada = leerParte(claveParte(clave, 'predeterminada')) !== null
+    if (enConfigurador) setModo('referencia')
+    else if (enPredeterminada) setModo('predeterminada')
+    else if (enLibre) setModo('libre')
 
     let borrador = leerBorrador<DatosFormulario>(clave)
     if (borrador && (!Array.isArray(borrador.datos.opciones) || borrador.datos.opciones.length === 0)) borrador = null
@@ -354,7 +357,7 @@ export function CotizacionFormPage() {
       ivaAplicado.current = true
       aplicarDatos(borrador.datos, borrador.datos.activa)
     }
-    if (borrador || enConfigurador || enLibre) setRecuperadoEn(ultimoGuardado(clave))
+    if (borrador || enConfigurador || enLibre || enPredeterminada) setRecuperadoEn(ultimoGuardado(clave))
     // aplicarDatos y toast no cambian lo que se decide aquí.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisado, inicial, clave, modoEdicion, modoAgregar])
@@ -421,8 +424,10 @@ export function CotizacionFormPage() {
 
   const handleEditarItem = (idx: number) => {
     // Cada ítem se edita en el formulario que lo puede reconstruir: el configurador
-    // necesita la referencia; el libre solo tiene texto y precio.
-    setModo(items[idx].referencia_id ? 'referencia' : 'libre')
+    // necesita la referencia; el de predeterminada recalcula el precio con las
+    // medidas; el libre solo tiene texto y precio.
+    const item = items[idx]
+    setModo(item.referencia_id ? 'referencia' : item.predeterminada_id ? 'predeterminada' : 'libre')
     setEdicionItem({ idx, item: items[idx] })
   }
 
@@ -432,7 +437,7 @@ export function CotizacionFormPage() {
       items: o.items.map((it, i) => {
         if (i !== idx) return it
         // El configurador siempre devuelve cantidad 1 (la cantidad se ajusta en el panel),
-        // así que ahí se conserva la del ítem. El formulario libre sí la trae editada.
+        // así que ahí se conserva la del ítem. El libre y el de predeterminada sí la traen editada.
         const cantidad = nuevo.referencia_id ? it.cantidad : nuevo.cantidad
         return { ...nuevo, cantidad, precio_total: cantidad * nuevo.precio_unitario }
       }),
@@ -713,12 +718,23 @@ export function CotizacionFormPage() {
       <Tabs value={modo} onValueChange={cambiarModo}>
         <TabsList>
           <TabsTrigger value="referencia">Con referencia</TabsTrigger>
+          <TabsTrigger value="predeterminada">Predeterminada</TabsTrigger>
           <TabsTrigger value="libre">Ítem libre</TabsTrigger>
         </TabsList>
         <TabsContent value="referencia" className="mt-4">
           <ConfiguradorProducto
             key={`configurador-${versionFormularios}`}
             claveRespaldo={claveParte(clave, 'configurador')}
+            onAgregarItem={handleAgregarItem}
+            edicion={edicionItem}
+            onActualizarItem={handleActualizarItem}
+            onCancelarEdicion={() => setEdicionItem(null)}
+          />
+        </TabsContent>
+        <TabsContent value="predeterminada" className="mt-4">
+          <PredeterminadaForm
+            key={`predeterminada-${versionFormularios}`}
+            claveRespaldo={claveParte(clave, 'predeterminada')}
             onAgregarItem={handleAgregarItem}
             edicion={edicionItem}
             onActualizarItem={handleActualizarItem}
