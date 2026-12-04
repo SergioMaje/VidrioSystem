@@ -498,7 +498,7 @@ export function ReportesPage() {
                         <tr key={cot.id} className="border-b last:border-0 hover:bg-muted/30">
                           <td className="px-4 py-3 font-mono text-xs font-medium">{cot.numero}</td>
                           <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{formatFecha(cot.created_at)}</td>
-                          <td className="max-w-[12rem] truncate px-4 py-3 sm:max-w-none">{cot.cliente}</td>
+                          <td className="w-full max-w-0 truncate px-4 py-3" title={cot.cliente ?? undefined}>{cot.cliente}</td>
                           <td className="hidden px-4 py-3 text-center md:table-cell">
                             <Badge variant={ESTADO_VARIANTS[cot.estado] ?? 'secondary'} className="capitalize">
                               {cot.estado}
@@ -642,12 +642,12 @@ export function ReportesPage() {
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
                         <th className="px-4 py-3 text-left">Fecha</th>
-                        <th className="px-4 py-3 text-right">Efectivo</th>
-                        <th className="px-4 py-3 text-right">Transferencia</th>
-                        <th className="px-4 py-3 text-right">Tarjeta</th>
-                        <th className="px-4 py-3 text-right">Desembolsos</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">Efectivo</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">Transferencia</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">Tarjeta</th>
+                        <th className="hidden px-4 py-3 text-right md:table-cell">Desembolsos</th>
                         <th className="px-4 py-3 text-right">Total recibido</th>
-                        <th className="px-4 py-3 text-right" title="Vendido a crédito de financiera: no suma al total del día">
+                        <th className="hidden px-4 py-3 text-right sm:table-cell" title="Vendido a crédito de financiera: no suma al total del día">
                           A crédito
                         </th>
                       </tr>
@@ -656,25 +656,25 @@ export function ReportesPage() {
                       {resumenPorDia.map((dia) => (
                         <tr key={dia.fecha} className="border-b last:border-0 hover:bg-muted/30">
                           {/* 'T00:00:00' fuerza interpretación local; sin él se parsea como UTC */}
-                          <td className="px-4 py-3 font-medium">{formatFecha(dia.fecha + 'T00:00:00')}</td>
-                          <td className="px-4 py-3 text-right font-mono">{formatCOP(dia.efectivo)}</td>
-                          <td className="px-4 py-3 text-right font-mono">{formatCOP(dia.transferencia)}</td>
-                          <td className="px-4 py-3 text-right font-mono">{formatCOP(dia.tarjeta)}</td>
-                          <td className="px-4 py-3 text-right font-mono">{formatCOP(dia.desembolsos)}</td>
-                          <td className="px-4 py-3 text-right font-semibold">{formatCOP(dia.total)}</td>
-                          <td className="px-4 py-3 text-right font-mono text-muted-foreground">{formatCOP(dia.credito)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-medium">{formatFecha(dia.fecha + 'T00:00:00')}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell">{formatCOP(dia.efectivo)}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell">{formatCOP(dia.transferencia)}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell">{formatCOP(dia.tarjeta)}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell">{formatCOP(dia.desembolsos)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{formatCOP(dia.total)}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-right font-mono text-muted-foreground sm:table-cell">{formatCOP(dia.credito)}</td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
                       <tr className="border-t bg-muted/50">
                         <td className="px-4 py-3 text-xs font-semibold uppercase text-muted-foreground">Total</td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalesMetodo.efectivo)}</td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalesMetodo.transferencia)}</td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalesMetodo.tarjeta)}</td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalDesembolsos)}</td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalIngresos)}</td>
-                        <td className="px-4 py-3 text-right font-bold text-muted-foreground">{formatCOP(totalesMetodo.financiera)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-right font-bold md:table-cell">{formatCOP(totalesMetodo.efectivo)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-right font-bold md:table-cell">{formatCOP(totalesMetodo.transferencia)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-right font-bold md:table-cell">{formatCOP(totalesMetodo.tarjeta)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-right font-bold md:table-cell">{formatCOP(totalDesembolsos)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-bold">{formatCOP(totalIngresos)}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-3 text-right font-bold text-muted-foreground sm:table-cell">{formatCOP(totalesMetodo.financiera)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -717,26 +717,26 @@ export function ReportesPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                          <th className="px-4 py-3 text-left">Cobrado</th>
+                          <th className="hidden px-4 py-3 text-left sm:table-cell">Cobrado</th>
                           <th className="px-4 py-3 text-left">N° Documento</th>
-                          <th className="px-4 py-3 text-left">Método</th>
+                          <th className="hidden px-4 py-3 text-left md:table-cell">Método</th>
                           <th className="px-4 py-3 text-right">Monto</th>
                           <th className="px-4 py-3 text-left">Motivo</th>
-                          <th className="px-4 py-3 text-left">Anuló</th>
+                          <th className="hidden px-4 py-3 text-left md:table-cell">Anuló</th>
                         </tr>
                       </thead>
                       <tbody>
                         {anuladas.map((v) => (
                           <tr key={v.id} className="border-b last:border-0">
-                            <td className="px-4 py-3 text-muted-foreground">{formatFechaHora(v.created_at)}</td>
+                            <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{formatFechaHora(v.created_at)}</td>
                             <td className="px-4 py-3 font-mono text-xs">
                               <EnlaceDocumento cotizacionId={v.cotizacion_id}>{origenDeVenta(v).numero}</EnlaceDocumento>
                               <BadgeAnulada motivo={v.motivo_anulacion} />
                             </td>
-                            <td className="px-4 py-3">{METODO_PAGO_LABEL[v.metodo_pago]}</td>
-                            <td className="px-4 py-3 text-right font-mono line-through">{formatCOP(v.monto)}</td>
-                            <td className="px-4 py-3">{v.motivo_anulacion}</td>
-                            <td className="px-4 py-3 text-muted-foreground">
+                            <td className="hidden px-4 py-3 md:table-cell">{METODO_PAGO_LABEL[v.metodo_pago]}</td>
+                            <td className="whitespace-nowrap px-4 py-3 text-right font-mono line-through">{formatCOP(v.monto)}</td>
+                            <td className="w-full max-w-0 truncate px-4 py-3" title={v.motivo_anulacion ?? undefined}>{v.motivo_anulacion}</td>
+                            <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">
                               {v.anulado_por_usuario
                                 ? nombreCompleto(v.anulado_por_usuario)
                                 : '—'}
@@ -765,12 +765,12 @@ export function ReportesPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                        <th className="px-4 py-3 text-left">Fecha y hora</th>
+                        <th className="hidden px-4 py-3 text-left sm:table-cell">Fecha y hora</th>
                         <th className="px-4 py-3 text-left">N° Documento</th>
                         <th className="px-4 py-3 text-left">Cliente</th>
-                        <th className="px-4 py-3 text-left">Tipo</th>
-                        <th className="px-4 py-3 text-center">Método</th>
-                        <th className="px-4 py-3 text-left">Vendedor</th>
+                        <th className="hidden px-4 py-3 text-left lg:table-cell">Tipo</th>
+                        <th className="hidden px-4 py-3 text-center md:table-cell">Método</th>
+                        <th className="hidden px-4 py-3 text-left lg:table-cell">Vendedor</th>
                         <th className="px-4 py-3 text-right">Monto</th>
                       </tr>
                     </thead>
@@ -779,32 +779,41 @@ export function ReportesPage() {
                         const origen = origenDeVenta(v)
                         return (
                         <tr key={v.id} className="border-b last:border-0 hover:bg-muted/30">
-                          <td className="px-4 py-3 text-muted-foreground">{formatFechaHora(v.created_at)}</td>
+                          <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{formatFechaHora(v.created_at)}</td>
                           <td className="px-4 py-3 font-mono text-xs font-medium">
                             <EnlaceDocumento cotizacionId={v.cotizacion_id}>{origen.numero}</EnlaceDocumento>
                           </td>
-                          <td className="px-4 py-3">{origen.cliente}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{TIPO_PAGO_LABEL[v.tipo]}</td>
-                          <td className="px-4 py-3 text-center">
+                          <td className="w-full max-w-0 truncate px-4 py-3" title={origen.cliente ?? undefined}>{origen.cliente}</td>
+                          <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">{TIPO_PAGO_LABEL[v.tipo]}</td>
+                          <td className="hidden px-4 py-3 text-center md:table-cell">
                             <Badge variant={METODO_VARIANTS[v.metodo_pago]}>{METODO_PAGO_LABEL[v.metodo_pago]}</Badge>
                             {esPagoFinanciera(v) && (
                               <p className="mt-1 text-xs text-muted-foreground">{destinoDePago(v)}</p>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-muted-foreground">
+                          <td className="hidden px-4 py-3 text-muted-foreground lg:table-cell">
                             {v.usuario ? nombreCompleto(v.usuario) : '—'}
                           </td>
-                          <td className="px-4 py-3 text-right font-semibold">{formatCOP(v.monto)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{formatCOP(v.monto)}</td>
                         </tr>
                         )
                       })}
                     </tbody>
                     <tfoot>
                       <tr className="border-t bg-muted/50">
-                        <td colSpan={6} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
+                        <td colSpan={6} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground lg:table-cell">
                           Total pagos (incluye crédito de financiera)
                         </td>
-                        <td className="px-4 py-3 text-right font-bold">{formatCOP(totalPagosClientes)}</td>
+                        <td colSpan={4} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground md:table-cell lg:hidden">
+                          Total pagos (incluye crédito de financiera)
+                        </td>
+                        <td colSpan={2} className="px-4 py-3 text-xs font-semibold uppercase text-muted-foreground sm:hidden">
+                          Total pagos
+                        </td>
+                        <td colSpan={3} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground sm:table-cell md:hidden">
+                          Total pagos (incluye crédito de financiera)
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-bold">{formatCOP(totalPagosClientes)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -922,13 +931,13 @@ export function ReportesPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase text-muted-foreground">
-                        <th className="px-4 py-3">Apertura</th>
-                        <th className="px-4 py-3 text-right">Duración</th>
-                        <th className="px-4 py-3">Cerró</th>
-                        <th className="px-4 py-3 text-right" title="Efectivo, transferencia y tarjeta, sin cobros anulados">Dinero recibido</th>
-                        <th className="px-4 py-3 text-right">Gastos</th>
-                        <th className="px-4 py-3 text-right">Diferencia</th>
-                        <th className="px-4 py-3" />
+                        <th className="px-3 py-3 sm:px-4">Apertura</th>
+                        <th className="hidden px-3 py-3 sm:px-4 text-right lg:table-cell">Duración</th>
+                        <th className="hidden px-3 py-3 sm:px-4 lg:table-cell">Cerró</th>
+                        <th className="px-3 py-3 sm:px-4 text-right" title="Efectivo, transferencia y tarjeta, sin cobros anulados">Dinero recibido</th>
+                        <th className="hidden px-3 py-3 sm:px-4 text-right md:table-cell">Gastos</th>
+                        <th className="hidden px-3 py-3 sm:px-4 text-right md:table-cell">Diferencia</th>
+                        <th className="px-3 py-3 sm:px-4" />
                       </tr>
                     </thead>
                     <tbody>
@@ -936,12 +945,12 @@ export function ReportesPage() {
                         const resumen = resumenSesiones?.get(sesion.id)
                         return (
                         <tr key={sesion.id} className="border-b last:border-0 hover:bg-muted/30">
-                          <td className="px-4 py-3 text-muted-foreground">{formatFechaHora(sesion.opened_at)}</td>
-                          <td className="px-4 py-3 text-right font-mono text-muted-foreground">
+                          <td className="px-3 py-3 sm:px-4 text-muted-foreground">{formatFechaHora(sesion.opened_at)}</td>
+                          <td className="hidden px-3 py-3 sm:px-4 text-right font-mono text-muted-foreground lg:table-cell">
                             {sesion.closed_at ? formatDuracion(sesion.opened_at, sesion.closed_at) : '—'}
                           </td>
-                          <td className="px-4 py-3">{sesion.cerrada_por ? nombreCompleto(sesion.cerrada_por) : '—'}</td>
-                          <td className="px-4 py-3 text-right font-semibold">
+                          <td className="hidden px-3 py-3 sm:px-4 lg:table-cell">{sesion.cerrada_por ? nombreCompleto(sesion.cerrada_por) : '—'}</td>
+                          <td className="whitespace-nowrap px-3 py-3 sm:px-4 text-right font-semibold">
                             {resumen ? formatCOP(dineroRecibido(resumen)) : '—'}
                             {resumen && resumen.vigente_financiera > 0 && (
                               <p className="text-xs font-normal text-muted-foreground">
@@ -954,18 +963,18 @@ export function ReportesPage() {
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">
+                          <td className="hidden whitespace-nowrap px-3 py-3 sm:px-4 text-right font-mono md:table-cell">
                             {resumen && resumen.total_gastos > 0 ? (
                               <span className="text-destructive">−{formatCOP(resumen.total_gastos)}</span>
                             ) : '—'}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono">
+                          <td className="hidden whitespace-nowrap px-3 py-3 sm:px-4 text-right font-mono md:table-cell">
                             {/* Sin verde: un sobrante también es descuadre (ver Monto). */}
                             {sesion.difference != null ? (
                               <Monto valor={sesion.difference} signo={Math.round(sesion.difference) !== 0} />
                             ) : '—'}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-3 py-3 sm:px-4 text-right">
                             <Button size="sm" variant="outline" onClick={() => setSesionDetalle(sesion)}>Ver detalle</Button>
                           </td>
                         </tr>

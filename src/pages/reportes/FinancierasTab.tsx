@@ -180,12 +180,12 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
                         onChange={alternarTodas}
                       />
                     </th>
-                    <th className="px-4 py-3">Fecha venta</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Fecha venta</th>
                     <th className="px-4 py-3">Documento</th>
                     <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Financiera</th>
-                    <th className="px-4 py-3">Referencia</th>
-                    <th className="px-4 py-3 text-right">Días</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Financiera</th>
+                    <th className="hidden px-4 py-3 lg:table-cell">Referencia</th>
+                    <th className="hidden px-4 py-3 text-right md:table-cell">Días</th>
                     <th className="px-4 py-3 text-right">Monto</th>
                   </tr>
                 </thead>
@@ -201,28 +201,37 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
                           onChange={() => alternar(v)}
                         />
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{formatFecha(v.created_at)}</td>
+                      <td className="hidden whitespace-nowrap px-4 py-3 text-muted-foreground sm:table-cell">{formatFecha(v.created_at)}</td>
                       <td className="px-4 py-3 font-mono text-xs font-medium">
                         <EnlaceDocumento cotizacionId={v.cotizacion_id}>{v.documento ?? '—'}</EnlaceDocumento>
                       </td>
-                      <td className="px-4 py-3">{v.cliente ?? 'Público general'}</td>
-                      <td className="px-4 py-3">{v.financiera}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{v.referencia_financiera ?? '—'}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="w-full max-w-0 truncate px-4 py-3" title={v.cliente ?? 'Público general'}>{v.cliente ?? 'Público general'}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{v.financiera}</td>
+                      <td className="hidden px-4 py-3 font-mono text-xs text-muted-foreground lg:table-cell">{v.referencia_financiera ?? '—'}</td>
+                      <td className="hidden px-4 py-3 text-right md:table-cell">
                         <Badge variant={v.vencida ? 'destructive' : 'outline'}>
                           {v.dias} / {v.dias_desembolso}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold">{formatCOP(v.monto)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{formatCOP(v.monto)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t bg-muted/50">
-                    <td colSpan={7} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
+                    <td colSpan={7} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground lg:table-cell">
                       Total por desembolsar
                     </td>
-                    <td className="px-4 py-3 text-right font-bold">
+                    <td colSpan={6} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground md:table-cell lg:hidden">
+                      Total por desembolsar
+                    </td>
+                    <td colSpan={4} className="hidden px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground sm:table-cell md:hidden">
+                      Total por desembolsar
+                    </td>
+                    <td colSpan={3} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground sm:hidden">
+                      Total por desembolsar
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold">
                       {formatCOP(visibles.reduce((s, v) => s + v.monto, 0))}
                     </td>
                   </tr>
@@ -279,12 +288,12 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase text-muted-foreground">
                     <th className="px-4 py-3">Fecha</th>
                     <th className="px-4 py-3">Financiera</th>
-                    <th className="px-4 py-3">Cuenta</th>
-                    <th className="px-4 py-3">Referencia</th>
-                    <th className="px-4 py-3 text-right">Ventas</th>
-                    <th className="px-4 py-3 text-right">Vendido</th>
+                    <th className="hidden px-4 py-3 lg:table-cell">Cuenta</th>
+                    <th className="hidden px-4 py-3 lg:table-cell">Referencia</th>
+                    <th className="hidden px-4 py-3 text-right md:table-cell">Ventas</th>
+                    <th className="hidden px-4 py-3 text-right md:table-cell">Vendido</th>
                     <th className="px-4 py-3 text-right">Recibido</th>
-                    <th className="px-4 py-3 text-right">Comisión</th>
+                    <th className="hidden px-4 py-3 text-right md:table-cell">Comisión</th>
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
@@ -293,7 +302,7 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
                     const anulado = !!d.anulado_at
                     return (
                       <tr key={d.id} className={`border-b last:border-0 ${anulado ? 'text-muted-foreground' : ''}`}>
-                        <td className="px-4 py-3">{formatFecha(d.fecha + 'T00:00:00')}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{formatFecha(d.fecha + 'T00:00:00')}</td>
                         <td className="px-4 py-3">
                           {d.financiera?.nombre ?? '—'}
                           {anulado && (
@@ -302,12 +311,12 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">{d.cuenta ? d.cuenta.alias ?? d.cuenta.banco : '—'}</td>
-                        <td className="px-4 py-3 font-mono text-xs">{d.referencia ?? '—'}</td>
-                        <td className={`px-4 py-3 text-right font-mono ${anulado ? 'line-through' : ''}`}>{d.num_ventas}</td>
-                        <td className={`px-4 py-3 text-right font-mono ${anulado ? 'line-through' : ''}`}>{formatCOP(d.total_ventas)}</td>
-                        <td className={`px-4 py-3 text-right font-semibold ${anulado ? 'line-through' : ''}`}>{formatCOP(d.monto_recibido)}</td>
-                        <td className={`px-4 py-3 text-right font-mono ${anulado ? 'line-through' : ''}`}>
+                        <td className="hidden px-4 py-3 lg:table-cell">{d.cuenta ? d.cuenta.alias ?? d.cuenta.banco : '—'}</td>
+                        <td className="hidden px-4 py-3 font-mono text-xs lg:table-cell">{d.referencia ?? '—'}</td>
+                        <td className={`hidden px-4 py-3 text-right font-mono md:table-cell ${anulado ? 'line-through' : ''}`}>{d.num_ventas}</td>
+                        <td className={`hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell ${anulado ? 'line-through' : ''}`}>{formatCOP(d.total_ventas)}</td>
+                        <td className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${anulado ? 'line-through' : ''}`}>{formatCOP(d.monto_recibido)}</td>
+                        <td className={`hidden whitespace-nowrap px-4 py-3 text-right font-mono md:table-cell ${anulado ? 'line-through' : ''}`}>
                           {formatCOP(d.comision_real)}
                           {d.total_ventas > 0 && (
                             <span className="ml-1 text-xs text-muted-foreground">

@@ -58,24 +58,24 @@ export function FinancierasCard({ esAdmin }: { esAdmin: boolean }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  <th className="px-4 py-3">Nombre</th>
-                  <th className="px-4 py-3 text-right">Comisión estimada</th>
-                  <th className="px-4 py-3 text-right">Plazo de desembolso</th>
-                  <th className="px-4 py-3">Estado</th>
-                  {esAdmin && <th className="px-4 py-3"></th>}
+                  <th className="px-2 py-3 sm:px-4">Nombre</th>
+                  <th className="px-2 py-3 sm:px-4 text-right">Comisión estimada</th>
+                  <th className="hidden px-2 py-3 sm:px-4 text-right sm:table-cell">Plazo de desembolso</th>
+                  <th className="px-2 py-3 sm:px-4">Estado</th>
+                  {esAdmin && <th className="px-2 py-3 sm:px-4"></th>}
                 </tr>
               </thead>
               <tbody>
                 {financieras.map((f) => (
                   <tr key={f.id} className="border-b last:border-0">
-                    <td className="px-4 py-3 font-medium">{f.nombre}</td>
-                    <td className="px-4 py-3 text-right font-mono">{f.comision_pct}%</td>
-                    <td className="px-4 py-3 text-right font-mono">{f.dias_desembolso} días</td>
-                    <td className="px-4 py-3">
+                    <td className="px-2 py-3 sm:px-4 font-medium">{f.nombre}</td>
+                    <td className="px-2 py-3 sm:px-4 text-right font-mono">{f.comision_pct}%</td>
+                    <td className="hidden whitespace-nowrap px-2 py-3 sm:px-4 text-right font-mono sm:table-cell">{f.dias_desembolso} días</td>
+                    <td className="px-2 py-3 sm:px-4">
                       <Badge variant={f.activa ? 'success' : 'secondary'}>{f.activa ? 'Activa' : 'Inactiva'}</Badge>
                     </td>
                     {esAdmin && (
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-3 sm:px-4">
                         <Button variant="ghost" size="sm" onClick={() => { setEditar(f); setFormOpen(true) }}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>

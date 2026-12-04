@@ -98,8 +98,8 @@ export function UsuariosCard() {
               <thead>
                 <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-3">Nombre</th>
-                  <th className="px-4 py-3">Correo</th>
-                  <th className="px-4 py-3">Rol</th>
+                  <th className="hidden px-4 py-3 md:table-cell">Correo</th>
+                  <th className="hidden px-4 py-3 sm:table-cell">Rol</th>
                   <th className="px-4 py-3">Estado</th>
                   <th className="px-4 py-3"></th>
                 </tr>
@@ -113,8 +113,8 @@ export function UsuariosCard() {
                         {nombreCompleto(u)}
                         {esYo && <Badge variant="outline" className="ml-2">Tú</Badge>}
                       </td>
-                      <td className="px-4 py-3">{u.email}</td>
-                      <td className="px-4 py-3">{nombreRol(u.rol)}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{u.email}</td>
+                      <td className="hidden px-4 py-3 sm:table-cell">{nombreRol(u.rol)}</td>
                       <td className="px-4 py-3">
                         {!u.activo ? (
                           <Badge variant="secondary">Desactivado</Badge>

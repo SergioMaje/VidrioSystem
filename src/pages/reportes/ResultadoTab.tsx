@@ -190,9 +190,9 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
                   <thead>
                     <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       <th className="px-3 py-2">Trabajador</th>
-                      <th className="px-3 py-2 text-right">Salario</th>
-                      <th className="px-3 py-2 text-right">Extras</th>
-                      <th className="px-3 py-2 text-right">Descuentos</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Salario</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Extras</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Descuentos</th>
                       <th className="px-3 py-2 text-right">Pagado</th>
                     </tr>
                   </thead>
@@ -206,18 +206,18 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
                             {pagado > 0 && ` · ${FORMA_PAGO[l.forma_pago]}`}
                           </p>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono">{formatCOP(salario)}</td>
-                        <td className="px-3 py-2 text-right font-mono">{formatCOP(extras)}</td>
-                        <td className="px-3 py-2 text-right font-mono">{descuentos > 0 ? `−${formatCOP(descuentos)}` : formatCOP(0)}</td>
-                        <td className="px-3 py-2 text-right font-mono font-semibold">{formatCOP(pagado)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(salario)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(extras)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{descuentos > 0 ? `−${formatCOP(descuentos)}` : formatCOP(0)}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right font-mono font-semibold">{formatCOP(pagado)}</td>
                       </tr>
                     ))}
                     <tr className="bg-muted/40 font-semibold">
                       <td className="px-3 py-2">Total</td>
-                      <td className="px-3 py-2 text-right font-mono">{formatCOP(nomina.totales.salario)}</td>
-                      <td className="px-3 py-2 text-right font-mono">{formatCOP(nomina.totales.extras)}</td>
-                      <td className="px-3 py-2 text-right font-mono">−{formatCOP(nomina.totales.descuentos)}</td>
-                      <td className="px-3 py-2 text-right font-mono">{formatCOP(nomina.totales.pagado)}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(nomina.totales.salario)}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(nomina.totales.extras)}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">−{formatCOP(nomina.totales.descuentos)}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{formatCOP(nomina.totales.pagado)}</td>
                     </tr>
                   </tbody>
                 </table>

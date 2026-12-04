@@ -83,9 +83,9 @@ export function ConfiguracionPage() {
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Alias</th>
                     <th className="px-4 py-3">Banco</th>
-                    <th className="px-4 py-3">Tipo</th>
-                    <th className="px-4 py-3">Número</th>
-                    <th className="px-4 py-3">Titular</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Tipo</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Número</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Titular</th>
                     <th className="px-4 py-3">Estado</th>
                     {esAdmin && <th className="px-4 py-3"></th>}
                   </tr>
@@ -95,9 +95,9 @@ export function ConfiguracionPage() {
                     <tr key={cuenta.id} className="border-b last:border-0">
                       <td className="px-4 py-3">{cuenta.alias ?? '—'}</td>
                       <td className="px-4 py-3">{cuenta.banco}</td>
-                      <td className="px-4 py-3">{cuenta.tipo_cuenta}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{cuenta.numero_cuenta}</td>
-                      <td className="px-4 py-3">{cuenta.titular}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{cuenta.tipo_cuenta}</td>
+                      <td className="hidden px-4 py-3 font-mono text-xs sm:table-cell">{cuenta.numero_cuenta}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{cuenta.titular}</td>
                       <td className="px-4 py-3">
                         <Badge variant={cuenta.activo ? 'success' : 'secondary'}>
                           {cuenta.activo ? 'Visible' : 'Oculta'}
