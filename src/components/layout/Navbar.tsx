@@ -6,6 +6,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
+import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import { useAuth } from '@/hooks/useAuth'
 
 const routeTitles: Record<string, string> = {
@@ -42,7 +43,7 @@ export function Navbar() {
     : (user?.email?.charAt(0).toUpperCase() ?? 'VS')
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-gris-900/[0.06] bg-white/55 px-4 backdrop-blur-xl lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-gris-900/[0.06] bg-superficie/55 px-4 backdrop-blur-xl lg:px-6">
       <div className="pl-10 lg:pl-0">
         <h1 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h1>
       </div>
@@ -67,6 +68,8 @@ export function Navbar() {
               <KeyRound className="mr-2 h-4 w-4" />
               Cambiar contraseña
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <SelectorApariencia />
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={signOut} className="text-apple-rojo-texto focus:text-apple-rojo-texto">
               <LogOut className="mr-2 h-4 w-4" />

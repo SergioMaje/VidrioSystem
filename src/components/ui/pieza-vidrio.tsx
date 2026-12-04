@@ -20,7 +20,7 @@ export function PiezaVidrio({ pos }: { pos: Posicion }) {
       <span
         key={pos.mov}
         className={cn(
-          'block h-full w-full rounded-[10px] bg-gradient-to-b from-white/95 to-white/70 backdrop-blur-md',
+          'block h-full w-full rounded-[10px] bg-gradient-to-b from-superficie/95 to-superficie/70 backdrop-blur-md',
           'shadow-[inset_0_1px_0_rgba(255,255,255,1),inset_0_0_0_0.5px_rgba(255,255,255,0.8),0_0_0_0.5px_rgba(0,0,0,0.07),0_2px_6px_-1px_rgba(0,0,0,0.1),0_8px_20px_-8px_rgba(0,0,0,0.12)]',
           pos.mov > 0 && (pos.eje === 'y' ? 'animate-[gota-y_560ms_cubic-bezier(0.32,0.72,0,1)]' : 'animate-[gota-x_560ms_cubic-bezier(0.32,0.72,0,1)]'),
           'motion-reduce:animate-none'

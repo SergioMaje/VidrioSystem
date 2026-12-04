@@ -272,7 +272,7 @@ function Actividad({ empresaId }: { empresaId: string }) {
 function UsuariosTabla({ empresaId }: { empresaId: string }) {
   const { data: usuarios, isLoading } = useUsuariosDeEmpresa(empresaId)
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+    <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
       {isLoading ? (
         <Cargando />
       ) : (usuarios ?? []).length === 0 ? (

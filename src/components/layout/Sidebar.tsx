@@ -127,7 +127,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 w-60 shrink-0 border-r border-gris-900/[0.06] bg-white/70 backdrop-blur-2xl transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] lg:static lg:translate-x-0 lg:bg-white/55',
+          'fixed inset-y-0 left-0 z-40 w-60 shrink-0 border-r border-gris-900/[0.06] bg-superficie/70 backdrop-blur-2xl transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] lg:static lg:translate-x-0 lg:bg-superficie/55',
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

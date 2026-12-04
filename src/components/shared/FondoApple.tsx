@@ -10,8 +10,8 @@ export function Marca({ subtitulo, className }: { subtitulo?: string; className?
         <Layers className="h-[18px] w-[18px]" strokeWidth={2.25} />
       </span>
       <span className="leading-tight">
-        <span className="block text-[17px] font-semibold tracking-[-0.01em] text-[#1d1d1f]">VidrioSystem</span>
-        {subtitulo && <span className="block text-xs text-[#6e6e73]">{subtitulo}</span>}
+        <span className="block text-[17px] font-semibold tracking-[-0.01em] text-gris-900">VidrioSystem</span>
+        {subtitulo && <span className="block text-xs text-gris-500">{subtitulo}</span>}
       </span>
     </div>
   )
@@ -23,7 +23,7 @@ export function Marca({ subtitulo, className }: { subtitulo?: string; className?
  */
 export function FondoApple({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('panel-apple relative min-h-screen overflow-hidden bg-[#f5f5f7]', className)}>
+    <div className={cn('panel-apple relative min-h-screen overflow-hidden bg-gris-100', className)}>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(55rem_38rem_at_95%_-8%,rgba(0,113,227,0.14),transparent_70%),radial-gradient(45rem_32rem_at_-5%_105%,rgba(175,82,222,0.11),transparent_70%),radial-gradient(35rem_25rem_at_45%_55%,rgba(52,199,89,0.05),transparent_70%)]"

@@ -244,7 +244,7 @@ export function Vacio({ children, icono: Icono = Inbox, bien }: { children: Reac
     <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
       <span
         className={cn(
-          'flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-b from-white to-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-4px_rgba(0,0,0,0.12)]',
+          'flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-b from-superficie to-superficie/60 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_12px_-4px_rgba(0,0,0,0.12)]',
           bien ? 'text-apple-verde' : 'text-gris-400'
         )}
       >
@@ -416,9 +416,9 @@ export function Desplegable<T extends string>({
 }
 
 const AVISOS = {
-  rojo: { icono: PauseCircle, circulo: 'from-[#ff6961] to-[#ff3b30]', fondo: 'from-white/85 to-[#fff1f0]/80' },
-  naranja: { icono: Clock, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-white/85 to-[#fff6e9]/80' },
-  aviso: { icono: AlertTriangle, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-white/85 to-[#fff6e9]/80' },
+  rojo: { icono: PauseCircle, circulo: 'from-[#ff6961] to-[#ff3b30]', fondo: 'from-superficie/85 to-apple-rojo/[0.08]' },
+  naranja: { icono: Clock, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-superficie/85 to-apple-naranja/[0.08]' },
+  aviso: { icono: AlertTriangle, circulo: 'from-[#ffb340] to-[#ff9500]', fondo: 'from-superficie/85 to-apple-naranja/[0.08]' },
 } as const
 
 /**

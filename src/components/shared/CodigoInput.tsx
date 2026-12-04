@@ -60,7 +60,7 @@ export function CodigoInput({
                 error
                   ? 'bg-apple-rojo/[0.08] shadow-[0_0_0_1px_rgba(255,59,48,0.45)]'
                   : actual
-                    ? 'bg-white shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]'
+                    ? 'bg-superficie shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]'
                     : 'bg-gris-900/[0.05]',
                 disabled && 'opacity-60'
               )}

@@ -179,7 +179,7 @@ export function NuevaPasswordForm({
           </Alert>
         )}
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0071e3]/10 text-[#0071e3]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-apple-azul/10 text-apple-azul">
             <Mail className="h-5 w-5" />
           </span>
           <p className="text-sm leading-relaxed text-stone-600">
@@ -208,7 +208,7 @@ export function NuevaPasswordForm({
             type="button"
             onClick={() => void reenviar()}
             disabled={reenviarEn > 0}
-            className="font-medium text-[#0066cc] hover:underline disabled:font-normal disabled:text-stone-400 disabled:no-underline"
+            className="font-medium text-apple-azul hover:underline disabled:font-normal disabled:text-stone-400 disabled:no-underline"
           >
             {reenviarEn > 0 ? `Reenviar en ${reenviarEn} s` : 'Reenviar código'}
           </button>
@@ -336,7 +336,7 @@ function CampoClave({
         aria-invalid={invalido}
         aria-describedby={describe}
         className={cn(
-          'flex h-10 w-full rounded-[10px] border bg-gris-900/[0.045] py-2 pl-3 pr-10 text-[15px] transition-[background-color,box-shadow] hover:bg-gris-900/[0.07] focus-visible:bg-white focus-visible:outline-none focus-visible:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]',
+          'flex h-10 w-full rounded-[10px] border bg-gris-900/[0.045] py-2 pl-3 pr-10 text-[15px] transition-[background-color,box-shadow] hover:bg-gris-900/[0.07] focus-visible:bg-superficie focus-visible:outline-none focus-visible:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]',
           invalido ? 'border-apple-rojo/50' : 'border-transparent'
         )}
         {...registro}

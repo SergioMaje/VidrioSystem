@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, ScrollText, Search, Shield, ShieldCheck, Store, Users } from 'lucide-react'
+import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -133,7 +134,7 @@ function Menu() {
     .join('')
 
   return (
-    <aside className="relative hidden w-60 shrink-0 flex-col border-r border-gris-900/[0.06] bg-white/55 backdrop-blur-2xl md:flex">
+    <aside className="relative hidden w-60 shrink-0 flex-col border-r border-gris-900/[0.06] bg-superficie/55 backdrop-blur-2xl md:flex">
       <div className="flex h-16 items-center gap-2.5 px-5">
         <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-gradient-to-br from-[#2f8cff] to-[#5e5ce6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_6px_-1px_rgba(0,113,227,0.5)]">
           <Layers className="h-4 w-4" strokeWidth={2.25} />
@@ -206,6 +207,8 @@ function Menu() {
               Cambiar contraseña
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <SelectorApariencia />
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => void signOut()} className="text-apple-rojo-texto focus:text-apple-rojo-texto">
               <LogOut className="mr-2 h-4 w-4" />
               Cerrar sesión
@@ -255,7 +258,7 @@ function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenid
     <div
       className={cn(
         'relative z-20 flex h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur-xl transition-[background-color,border-color] duration-300 lg:px-6',
-        linea ? 'border-gris-900/[0.08] bg-white/60' : 'border-transparent bg-transparent'
+        linea ? 'border-gris-900/[0.08] bg-superficie/60' : 'border-transparent bg-transparent'
       )}
     >
       <p className="text-sm font-semibold md:hidden">VidrioSystem</p>
@@ -286,7 +289,7 @@ function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenid
           type="button"
           onClick={() => navigate('/plataforma/seguridad')}
           className={cn(
-            'flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white/90 to-white/60 py-1.5 pl-2.5 pr-3 text-xs backdrop-blur-md transition-shadow',
+            'flex items-center gap-1.5 rounded-full bg-gradient-to-b from-superficie/90 to-superficie/60 py-1.5 pl-2.5 pr-3 text-xs backdrop-blur-md transition-shadow',
             'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_3px_10px_-2px_rgba(0,0,0,0.14)]'
           )}
           title={

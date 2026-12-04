@@ -89,7 +89,7 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
   )
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-white/80 bg-white/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+    <section className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3 border-b border-gris-200 px-5 py-3">
         <h2 className="text-sm font-semibold">{titulo ?? 'Actividad'}</h2>
         <SelectorPeriodo elegido={elegido} desdeReal={desdeReal} onElegir={elegir} />
@@ -370,7 +370,7 @@ function Burbuja({
   if (!active || !payload?.length) return null
   const p = payload[0].payload as Punto
   return (
-    <div className="min-w-52 rounded-xl border border-white/80 bg-white/85 px-3 py-2.5 text-xs shadow-lg backdrop-blur-xl">
+    <div className="min-w-52 rounded-xl border border-superficie/80 bg-superficie/85 px-3 py-2.5 text-xs shadow-lg backdrop-blur-xl">
       <p className="text-gris-500">{nombre}</p>
       <div className="mt-2 flex items-baseline justify-between gap-4">
         <span>{etiquetaLarga(p.periodo, grupo)}</span>

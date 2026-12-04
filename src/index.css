@@ -26,28 +26,82 @@
     --input: 240 6% 90%;
     --ring: 210 100% 45%;
     --radius: 0.75rem;
+
+    /* Paleta de Apple en canales RGB (tailwind: gris-*, apple-*, superficie). */
+    --gris-50: 251 251 253;
+    --gris-100: 245 245 247;
+    --gris-200: 232 232 237;
+    --gris-300: 210 210 215;
+    --gris-400: 115 115 120;
+    --gris-500: 110 110 115;
+    --gris-600: 81 81 84;
+    --gris-700: 66 66 69;
+    --gris-800: 44 44 46;
+    --gris-900: 29 29 31;
+    --apple-azul: 0 113 227;
+    --apple-azul-oscuro: 0 98 196;
+    --apple-verde: 52 199 89;
+    --apple-verde-texto: 30 125 58;
+    --apple-rojo: 255 59 48;
+    --apple-rojo-texto: 201 0 27;
+    --apple-naranja: 255 149 0;
+    --apple-naranja-texto: 178 80 0;
+    --apple-amarillo: 255 204 0;
+    --apple-morado: 175 82 222;
+    --apple-morado-texto: 125 58 168;
+    --apple-indigo: 94 92 230;
+    --apple-indigo-texto: 63 61 184;
+    --superficie: 255 255 255;
+    color-scheme: light;
   }
 
+  /* Modo oscuro al estilo de macOS: fondo casi negro, tarjetas carbón, texto casi blanco
+     y los colores del sistema en su versión nocturna (más claros para que se lean). */
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --background: 240 7% 5%;
+    --foreground: 240 9% 96%;
+    --card: 240 3% 11%;
+    --card-foreground: 240 9% 96%;
+    --popover: 240 3% 13%;
+    --popover-foreground: 240 9% 96%;
+    --primary: 211 100% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 3% 18%;
+    --secondary-foreground: 240 9% 96%;
+    --muted: 240 3% 16%;
+    --muted-foreground: 240 2% 60%;
+    --accent: 240 3% 18%;
+    --accent-foreground: 240 9% 96%;
+    --destructive: 3 100% 61%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 3% 20%;
+    --input: 240 3% 20%;
+    --ring: 211 100% 52%;
+    --gris-50: 28 28 30;
+    --gris-100: 13 13 15;
+    --gris-200: 44 44 46;
+    --gris-300: 72 72 74;
+    --gris-400: 142 142 147;
+    --gris-500: 152 152 157;
+    --gris-600: 174 174 178;
+    --gris-700: 199 199 204;
+    --gris-800: 229 229 234;
+    --gris-900: 245 245 247;
+    --apple-azul: 10 132 255;
+    --apple-azul-oscuro: 64 156 255;
+    --apple-verde: 48 209 88;
+    --apple-verde-texto: 48 209 88;
+    --apple-rojo: 255 69 58;
+    --apple-rojo-texto: 255 105 97;
+    --apple-naranja: 255 159 10;
+    --apple-naranja-texto: 255 179 64;
+    --apple-amarillo: 255 214 10;
+    --apple-morado: 191 90 242;
+    --apple-morado-texto: 218 143 255;
+    --apple-indigo: 94 92 230;
+    --apple-indigo-texto: 165 164 255;
+    --superficie: 28 28 30;
+    color-scheme: dark;
   }
 }
 
@@ -69,16 +123,16 @@
   .panel-apple {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-    color: #1d1d1f;
+    color: rgb(var(--gris-900));
   }
 
   /* Diálogos: hoja de vidrio. */
   .panel-apple [role='dialog'] {
     border-radius: 20px;
-    border: 1px solid rgb(255 255 255 / 0.7);
-    background: rgb(255 255 255 / 0.96);
+    border: 1px solid rgb(var(--superficie) / 0.7);
+    background: rgb(var(--superficie) / 0.96);
     backdrop-filter: blur(40px) saturate(180%);
-    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 30px 80px -20px rgb(0 0 0 / 0.35);
+    box-shadow: 0 0 0 0.5px rgb(var(--gris-900) / 0.06), 0 30px 80px -20px rgb(0 0 0 / 0.35);
   }
   .panel-apple [role='dialog'] h2 {
     font-size: 19px;
@@ -92,10 +146,10 @@
   /* Menús y listas desplegables: vidrio, resaltado azul como en macOS. */
   .panel-apple :is([role='menu'], [role='listbox']) {
     border-radius: 14px;
-    border: 1px solid rgb(255 255 255 / 0.6);
-    background: rgb(255 255 255 / 0.78);
+    border: 1px solid rgb(var(--superficie) / 0.6);
+    background: rgb(var(--superficie) / 0.78);
     backdrop-filter: blur(30px) saturate(180%);
-    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 16px 48px -12px rgb(0 0 0 / 0.28);
+    box-shadow: 0 0 0 0.5px rgb(var(--gris-900) / 0.08), 0 16px 48px -12px rgb(0 0 0 / 0.28);
     padding: 6px;
   }
   .panel-apple :is([role='menuitem'], [role='option']) {
@@ -103,7 +157,7 @@
     transition: background-color 120ms, color 120ms;
   }
   .panel-apple :is([role='menuitem'], [role='option'])[data-highlighted] {
-    background: #0071e3;
+    background: rgb(var(--apple-azul));
     color: #fff;
   }
   .panel-apple :is([role='menuitem'], [role='option'])[data-highlighted] :is(svg, span) {
@@ -114,16 +168,16 @@
   .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']) {
     border-color: transparent;
     border-radius: 10px;
-    background-color: rgb(0 0 0 / 0.045);
+    background-color: rgb(var(--gris-900) / 0.05);
     transition: background-color 150ms, box-shadow 150ms;
   }
   .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']):hover {
-    background-color: rgb(0 0 0 / 0.065);
+    background-color: rgb(var(--gris-900) / 0.075);
   }
   .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox']):focus,
   .panel-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0), textarea, select, button[role='combobox'])[data-state='open'] {
     outline: none;
-    background-color: #fff;
+    background-color: rgb(var(--superficie));
     box-shadow: 0 0 0 1px rgb(0 113 227 / 0.7), 0 0 0 4px rgb(0 113 227 / 0.18);
   }
   .panel-apple select {
@@ -134,7 +188,7 @@
     background-position: right 0.65rem center;
   }
   .panel-apple label {
-    color: #424245;
+    color: rgb(var(--gris-700));
   }
 
   /* Entrada suave de cada página. */
@@ -173,25 +227,25 @@
   .auth-apple form button[type='submit'] {
     height: 44px;
     border-radius: 12px;
-    background: #0071e3;
+    background: rgb(var(--apple-azul));
     font-size: 15px;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 113 227 / 0.35);
   }
   .auth-apple form button[type='submit']:hover:not(:disabled) {
-    background: #0062c4;
+    background: rgb(var(--apple-azul-oscuro));
   }
   .auth-apple :is(input:not([type='checkbox'], [type='radio'], .bg-transparent, .opacity-0)) {
     height: 44px;
     font-size: 15px;
   }
   .auth-apple a {
-    color: #0066cc;
+    color: rgb(var(--apple-azul));
   }
 }
 
 /* Esqueleto de carga: gris suave con un brillo que cruza, como en las apps de Apple. */
 .esqueleto {
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.055) 0%, rgb(0 0 0 / 0.09) 40%, rgb(0 0 0 / 0.055) 80%);
+  background: linear-gradient(90deg, rgb(var(--gris-900) / 0.055) 0%, rgb(var(--gris-900) / 0.09) 40%, rgb(var(--gris-900) / 0.055) 80%);
   background-size: 300% 100%;
   animation: esqueleto-brillo 1.6s ease-in-out infinite;
 }
@@ -206,16 +260,16 @@
 /* Calendario de vidrio (CampoFecha), mismo material que los menús. */
 .calendario-vidrio {
   border-radius: 16px;
-  background: rgb(255 255 255 / 0.85);
+  background: rgb(var(--superficie) / 0.85);
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
-  border: 1px solid rgb(255 255 255 / 0.8);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 18px 50px -12px rgb(0 0 0 / 0.28);
+  border: 1px solid rgb(var(--superficie) / 0.8);
+  box-shadow: 0 0 0 0.5px rgb(var(--gris-900) / 0.08), 0 18px 50px -12px rgb(0 0 0 / 0.28);
 }
 
 /* Teclado: anillo azul visible en todo lo que se puede enfocar del panel. */
 .panel-apple :is(a, button, [role='tab'], [role='radio'], [role='menuitem'], tr[tabindex], summary):focus-visible {
-  outline: 2px solid #0071e3 !important;
+  outline: 2px solid rgb(var(--apple-azul)) !important;
   outline-offset: 2px;
   border-radius: 10px;
 }
@@ -224,7 +278,7 @@
 }
 /* Textos de apoyo de los diálogos con el gris del panel (no el gris azulado de la app). */
 .panel-apple [role='dialog'] .text-muted-foreground {
-  color: #6e6e73;
+  color: rgb(var(--gris-500));
 }
 
 /* Diálogos del panel: nunca más altos que la pantalla; si no caben, se desplazan por dentro. */
@@ -246,20 +300,20 @@
 }
 .panel-apple ol.z-\[100\] > li.group {
   border-radius: 18px;
-  border: 1px solid rgb(255 255 255 / 0.8);
-  background: rgb(255 255 255 / 0.78);
+  border: 1px solid rgb(var(--superficie) / 0.8);
+  background: rgb(var(--superficie) / 0.78);
   backdrop-filter: blur(40px) saturate(180%);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
-  color: #1d1d1f;
+  color: rgb(var(--gris-900));
   padding: 12px 36px 12px 14px;
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
+  box-shadow: 0 0 0 0.5px rgb(var(--gris-900) / 0.06), 0 18px 40px -14px rgb(0 0 0 / 0.3);
   --tw-enter-translate-y: -100%;
 }
 .panel-apple ol.z-\[100\] > li.group .aviso-icono {
   display: block;
 }
 .panel-apple ol.z-\[100\] > li.group :is(.text-sm.opacity-90) {
-  color: #6e6e73;
+  color: rgb(var(--gris-500));
   opacity: 1;
 }
 
@@ -305,7 +359,7 @@
   letter-spacing: 0;
   font-size: 12px;
   font-weight: 500;
-  color: #6e6e73;
+  color: rgb(var(--gris-500));
 }
 .panel-apple .font-mono:not(kbd, code, pre) {
   font-family: inherit;
@@ -318,18 +372,18 @@
    legible. Se define aquí una vez en vez de cambiar cada pantalla. */
 .panel-apple :is(.bg-amber-50, .bg-yellow-50) { background-color: rgb(255 149 0 / 0.08); }
 .panel-apple :is(.border-amber-200, .border-amber-300, .border-amber-400, .border-yellow-200) { border-color: rgb(255 149 0 / 0.22); }
-.panel-apple :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-800) { color: #b25000; }
-.panel-apple :is(.text-amber-500, .text-amber-600, .text-yellow-600, .text-orange-600) { color: #c96a00; }
+.panel-apple :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-800) { color: rgb(var(--apple-naranja-texto)); }
+.panel-apple :is(.text-amber-500, .text-amber-600, .text-yellow-600, .text-orange-600) { color: rgb(var(--apple-naranja-texto)); }
 .panel-apple :is(.bg-emerald-50, .bg-green-50) { background-color: rgb(52 199 89 / 0.1); }
 .panel-apple :is(.border-emerald-200, .border-green-200) { border-color: rgb(52 199 89 / 0.25); }
-.panel-apple :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700, .text-green-900) { color: #1e7d3a; }
+.panel-apple :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700, .text-green-900) { color: rgb(var(--apple-verde-texto)); }
 .panel-apple .bg-red-50 { background-color: rgb(255 59 48 / 0.08); }
 .panel-apple .border-red-200 { border-color: rgb(255 59 48 / 0.2); }
-.panel-apple :is(.text-red-600, .text-red-700, .text-red-800) { color: #c9001b; }
+.panel-apple :is(.text-red-600, .text-red-700, .text-red-800) { color: rgb(var(--apple-rojo-texto)); }
 .panel-apple .bg-blue-50 { background-color: rgb(0 113 227 / 0.07); }
 .panel-apple .border-blue-200 { border-color: rgb(0 113 227 / 0.18); }
-.panel-apple :is(.text-blue-600) { color: #0071e3; }
-.panel-apple :is(.text-blue-900) { color: #1d1d1f; }
+.panel-apple :is(.text-blue-600) { color: rgb(var(--apple-azul)); }
+.panel-apple :is(.text-blue-900) { color: rgb(var(--gris-900)); }
 /* Esquinas: las cajas pequeñas (rounded-md) pasan de 6 a 10 px, como en macOS. */
 .panel-apple .rounded-md { border-radius: 10px; }
 /* Botones: el componente ya separa ícono y texto (gap); el mr-2 que traen las pantallas
@@ -344,22 +398,22 @@
 /* Encabezados de tabla sin franja gris: texto gris y una línea fina, como en Finder/Numbers. */
 .panel-apple thead tr,
 .panel-apple thead { background: transparent !important; }
-.panel-apple thead tr { border-bottom: 1px solid rgb(0 0 0 / 0.06); }
-.panel-apple tbody tr { border-color: rgb(0 0 0 / 0.05); }
+.panel-apple thead tr { border-bottom: 1px solid rgb(var(--gris-900) / 0.06); }
+.panel-apple tbody tr { border-color: rgb(var(--gris-900) / 0.05); }
 .panel-apple tbody tr:last-child { border-bottom-width: 0; }
 /* Cajas con borde dentro de tarjetas: línea apenas visible, no el gris duro de shadcn. */
-.panel-apple :is(div, section, label, li).border:not(input):not([role='dialog']) { border-color: rgb(0 0 0 / 0.07); }
-.panel-apple .border-dashed { border-color: rgb(0 0 0 / 0.12); }
+.panel-apple :is(div, section, label, li).border:not(input):not([role='dialog']) { border-color: rgb(var(--gris-900) / 0.07); }
+.panel-apple .border-dashed { border-color: rgb(var(--gris-900) / 0.12); }
 /* Títulos de página: grandes y apretados como en las apps de Apple. */
 .panel-apple :is(h1, h2).text-2xl { font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
 .panel-apple :is(h1, h2).text-xl { font-size: 22px; line-height: 1.2; letter-spacing: -0.015em; }
 /* Íconos de los títulos de tarjeta: tamaño y gris de sistema. */
-.panel-apple h3 > svg.h-5.w-5:not([class*='text-']) { width: 18px; height: 18px; color: #8e8e93; }
+.panel-apple h3 > svg.h-5.w-5:not([class*='text-']) { width: 18px; height: 18px; color: rgb(var(--gris-400)); }
 /* Grises «stone/slate» de pantallas viejas → grises de Apple. */
-.panel-apple :is(.text-stone-400, .text-slate-400) { color: #aeaeb2; }
-.panel-apple :is(.text-stone-500, .text-stone-600, .text-slate-500, .text-slate-600) { color: #6e6e73; }
-.panel-apple :is(.text-stone-700, .text-stone-900, .text-slate-700, .text-slate-900) { color: #1d1d1f; }
-.panel-apple :is(.bg-stone-200, .bg-slate-50) { background-color: rgb(0 0 0 / 0.04); }
+.panel-apple :is(.text-stone-400, .text-slate-400) { color: rgb(var(--gris-400) / 0.75); }
+.panel-apple :is(.text-stone-500, .text-stone-600, .text-slate-500, .text-slate-600) { color: rgb(var(--gris-500)); }
+.panel-apple :is(.text-stone-700, .text-stone-900, .text-slate-700, .text-slate-900) { color: rgb(var(--gris-900)); }
+.panel-apple :is(.bg-stone-200, .bg-slate-50) { background-color: rgb(var(--gris-900) / 0.04); }
 
 /* ── Movimiento al estilo Apple ── */
 /* Diálogos: aparecen creciendo desde 96 % con la curva de Apple, no con el zoom lineal de shadcn. */
@@ -384,7 +438,7 @@
   transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1), transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .panel-apple button.group:active { transform: scale(0.985); transition-duration: 75ms; }
-.panel-apple tbody tr.cursor-pointer:active { background-color: rgb(0 0 0 / 0.045); }
+.panel-apple tbody tr.cursor-pointer:active { background-color: rgb(var(--gris-900) / 0.05); }
 /* Interruptores y casillas con transición suave. */
 .panel-apple :is([role='switch'], [role='checkbox']) { transition: background-color 250ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 250ms; }
 /* Toasts: bajan desde arriba con rebote corto. */
@@ -418,8 +472,8 @@
   background: currentColor;
   flex-shrink: 0;
 }
-.panel-apple td [data-variante='secondary'] { color: #6e6e73; }
-.panel-apple td [data-variante='secondary']::before { background: #aeaeb2; }
+.panel-apple td [data-variante='secondary'] { color: rgb(var(--gris-500)); }
+.panel-apple td [data-variante='secondary']::before { background: rgb(var(--gris-400) / 0.75); }
 .panel-apple td [data-variante]:not([data-variante='outline']) { font-size: 13px; font-weight: 450; }
 
 /* Cifras: la fuente del sistema con números de ancho fijo (como en Numbers), no monoespaciada. */
@@ -431,3 +485,38 @@
 /* Rótulos en mayúsculas sostenidas → frase normal en gris, como las etiquetas de Ajustes. */
 .panel-apple .uppercase:not(kbd) { text-transform: none; letter-spacing: normal; }
 .panel-apple td [data-variante] { white-space: nowrap; }
+
+/* ── Modo oscuro: ajustes que las variables solas no cubren ── */
+.cambiando-tema, .cambiando-tema * { transition: none !important; }
+.dark .panel-apple, .dark.panel-apple, .dark body { color: rgb(var(--gris-900)); }
+/* El brillo superior del vidrio de noche es apenas una línea. */
+.dark [class*='shadow-[inset_0_1px_0_rgba(255,255,255,1)'] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 0.5px rgb(255 255 255 / 0.1) !important; }
+/* Tarjetas: sin el borde blanco del día; una línea muy fina de luz. */
+.dark .border-superficie\/80, .dark .border-superficie\/60, .dark .border-superficie\/70, .dark .border-superficie { border-color: rgb(255 255 255 / 0.06); }
+.dark .panel-apple [role='dialog'], .dark.panel-apple [role='dialog'] { border-color: rgb(255 255 255 / 0.08); background: rgb(var(--gris-50) / 0.96); }
+.dark .panel-apple [data-state][class*='bg-black/80'] { background: rgb(0 0 0 / 0.5); }
+/* Las sombras de noche no se ven; se reemplazan por un filo claro. */
+.dark [class*='shadow-[0_1px_2px'] { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.07), 0 10px 30px -12px rgb(0 0 0 / 0.6); }
+/* Escrollbar y selección de texto */
+.dark ::selection { background: rgb(var(--apple-azul) / 0.45); }
+
+/* Gráficos (recharts): la cuadrícula, los ejes y la leyenda siguen al tema.
+   El CSS manda sobre los atributos fill/stroke que pone recharts. */
+.panel-apple .recharts-cartesian-grid line { stroke: rgb(var(--gris-900) / 0.07); }
+.panel-apple .recharts-cartesian-axis-line { stroke: rgb(var(--gris-900) / 0.12); }
+.panel-apple .recharts-cartesian-axis-tick-value,
+.panel-apple .recharts-cartesian-axis-tick text { fill: rgb(var(--gris-400)); }
+.panel-apple .recharts-default-tooltip {
+  background: rgb(var(--superficie) / 0.92) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: rgb(var(--gris-900));
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 0 0 0.5px rgb(var(--gris-900) / 0.1), 0 10px 30px -10px rgb(0 0 0 / 0.3);
+}
+.panel-apple .recharts-tooltip-cursor { fill: rgb(var(--gris-900) / 0.04); stroke: rgb(var(--gris-900) / 0.25); }
+.panel-apple :is([fill='#0071e3']) { fill: rgb(var(--apple-azul)); }
+.panel-apple :is([stroke='#0071e3']) { stroke: rgb(var(--apple-azul)); }
+.panel-apple :is([stop-color='#0071e3']) { stop-color: rgb(var(--apple-azul)); }
+.panel-apple [stroke='#aeaeb2'] { stroke: rgb(var(--gris-400) / 0.75); }
+.dark .panel-apple .recharts-active-dot circle, .dark.panel-apple .recharts-active-dot circle { stroke: rgb(var(--gris-50)); }

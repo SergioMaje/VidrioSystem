@@ -7,7 +7,7 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-white/80 bg-white/80 text-gris-900',
+        default: 'border-superficie/80 bg-superficie/80 text-gris-900',
         destructive: 'border-apple-rojo/20 bg-apple-rojo/[0.07] text-apple-rojo-texto [&>svg]:text-apple-rojo',
         warning: 'border-apple-naranja/20 bg-apple-naranja/[0.08] text-apple-naranja-texto [&>svg]:text-apple-naranja',
       },

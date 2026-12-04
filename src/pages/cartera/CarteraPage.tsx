@@ -103,15 +103,35 @@ export function CarteraPage() {
         />
       </div>
 
-      {resumen.tramos.size > 0 && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {['Al día', '1–30 días', '31–60 días', 'Más de 60 días'].filter((t) => resumen.tramos.has(t)).map((t) => (
-            <span key={t} className={cn('rounded-full border px-3 py-1', t !== 'Al día' && 'border-destructive/40 text-destructive')}>
-              {t}: <span className="font-mono font-medium">{formatCOP(resumen.tramos.get(t)!)}</span>
-            </span>
-          ))}
-        </div>
-      )}
+      {resumen.tramos.size > 0 && (() => {
+        // Antigüedad de la deuda como una sola barra, igual que el almacenamiento del iPhone.
+        const TRAMOS = [
+          { t: 'Al día', color: 'bg-apple-verde' },
+          { t: '1–30 días', color: 'bg-apple-amarillo' },
+          { t: '31–60 días', color: 'bg-apple-naranja' },
+          { t: 'Más de 60 días', color: 'bg-apple-rojo' },
+        ].filter(({ t }) => resumen.tramos.has(t))
+        const total = TRAMOS.reduce((suma, { t }) => suma + resumen.tramos.get(t)!, 0) || 1
+        return (
+          <div className="rounded-2xl bg-superficie/70 px-5 py-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)]">
+            <p className="text-[13px] text-gris-500">Antigüedad de la deuda</p>
+            <div className="mt-2.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-gris-900/[0.06]">
+              {TRAMOS.map(({ t, color }) => (
+                <div key={t} className={color} style={{ width: `${(resumen.tramos.get(t)! / total) * 100}%` }} title={t} />
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px]">
+              {TRAMOS.map(({ t, color }) => (
+                <span key={t} className="flex items-center gap-1.5 text-gris-500">
+                  <span className={cn('h-2 w-2 rounded-full', color)} aria-hidden />
+                  {t}
+                  <span className="font-medium tabular-nums text-gris-900">{formatCOP(resumen.tramos.get(t)!)}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">

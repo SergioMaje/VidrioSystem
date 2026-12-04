@@ -236,7 +236,7 @@ function AccionRapida({ icono: Icono, texto, href, onClick }: { icono: LucideIco
 
 function Dato({ titulo, valor, onAgregar }: { titulo: string; valor: string | null; onAgregar: () => void }) {
   return (
-    <div className="bg-white/90 px-4 py-3">
+    <div className="bg-superficie/90 px-4 py-3">
       <dt className="text-[12px] text-gris-500">{titulo}</dt>
       <dd className="mt-0.5 break-words text-[15px] text-gris-900">
         {valor || (
@@ -251,7 +251,7 @@ function Dato({ titulo, valor, onAgregar }: { titulo: string; valor: string | nu
 
 function Resumen({ titulo, valor, detalle, destacado, alDia }: { titulo: string; valor: string; detalle?: string; destacado?: boolean; alDia?: boolean }) {
   return (
-    <div className="bg-white/90 px-5 py-4">
+    <div className="bg-superficie/90 px-5 py-4">
       <p className="text-[13px] text-gris-500">{titulo}</p>
       <p className={`mt-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums ${destacado ? 'text-apple-naranja-texto' : 'text-gris-900'}`}>{valor}</p>
       {alDia ? (

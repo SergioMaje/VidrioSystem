@@ -14,7 +14,7 @@ const buttonVariants = cva(
         destructive:
           'bg-apple-rojo text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_2px_rgba(255,59,48,0.35)] hover:bg-[#e3342b]',
         outline:
-          'bg-gradient-to-b from-white/95 to-white/70 text-gris-900 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_1px_3px_rgba(0,0,0,0.08)] hover:to-white/95',
+          'bg-gradient-to-b from-superficie/95 to-superficie/70 text-gris-900 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_1px_3px_rgba(0,0,0,0.08)] hover:to-superficie/95',
         secondary: 'bg-gris-900/[0.06] text-gris-900 hover:bg-gris-900/[0.1]',
         ghost: 'text-gris-700 hover:bg-gris-900/[0.05] hover:text-gris-900',
         link: 'text-apple-azul underline-offset-4 hover:underline',

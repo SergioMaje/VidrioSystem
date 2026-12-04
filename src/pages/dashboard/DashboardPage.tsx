@@ -242,7 +242,7 @@ export function DashboardPage() {
             type="button"
             onClick={() => navigate(to)}
             aria-label={`${label}: ${value}. Ver listado`}
-            className="group flex items-center gap-3 bg-white/90 px-6 py-5 text-left transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
+            className="group flex items-center gap-3 bg-superficie/90 px-6 py-5 text-left transition-colors hover:bg-superficie focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
           >
             <div className="min-w-0 flex-1">
               <p className={alerta ? 'text-[13px] font-medium text-apple-naranja-texto' : 'text-[13px] text-gris-500'}>{label}</p>
@@ -289,7 +289,7 @@ export function DashboardPage() {
                         key={estado}
                         type="button"
                         onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                        className="group flex items-center gap-3 bg-white px-4 py-3 text-left transition-colors hover:bg-gris-50"
+                        className="group flex items-center gap-3 bg-superficie px-4 py-3 text-left transition-colors hover:bg-gris-50"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 text-[13px] text-gris-500">

@@ -65,7 +65,7 @@ export function CampoFecha({
         aria-label={etiqueta}
         disabled={disabled}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-gris-900/[0.05] px-3 text-left text-sm text-gris-900 transition-colors hover:bg-gris-900/[0.08] data-[state=open]:bg-white data-[state=open]:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)] disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-gris-900/[0.05] px-3 text-left text-sm text-gris-900 transition-colors hover:bg-gris-900/[0.08] data-[state=open]:bg-superficie data-[state=open]:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)] disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
       >

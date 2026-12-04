@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/toast'
 
 const ICONOS = {
-  success: { icono: CheckCircle2, clase: 'text-[#34c759]' },
-  destructive: { icono: AlertCircle, clase: 'text-[#ff3b30]' },
-  default: { icono: Info, clase: 'text-[#0071e3]' },
+  success: { icono: CheckCircle2, clase: 'text-apple-verde' },
+  destructive: { icono: AlertCircle, clase: 'text-apple-rojo' },
+  default: { icono: Info, clase: 'text-apple-azul' },
 } as const
 
 export function Toaster() {

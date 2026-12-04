@@ -102,7 +102,7 @@ export function DosPasosPage() {
             código de tu celular. Cada acción queda registrada con tu nombre.
           </p>
           </div>
-        <ol className="rounded-2xl border border-white/80 bg-white/60 p-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+        <ol className="rounded-2xl border border-superficie/80 bg-superficie/60 p-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
           <Etapa hecho n={1} titulo="Contraseña" detalle={user?.email} />
           <Etapa actual n={2} titulo={vinculando ? 'Vincular tu celular' : 'Código del celular'} detalle="Abre tu app de autenticación" />
         </ol>
@@ -113,7 +113,7 @@ export function DosPasosPage() {
 
       {/* Formulario. */}
       <main className="flex flex-col px-4 py-6 sm:px-8 lg:py-8">
-        <div className="flex flex-1 flex-col rounded-[28px] border border-white/80 bg-white/70 px-6 py-8 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_30px_70px_-24px_rgba(0,0,0,0.25)] backdrop-blur-2xl sm:px-10">
+        <div className="flex flex-1 flex-col rounded-[28px] border border-superficie/80 bg-superficie/70 px-6 py-8 shadow-[0_0_0_0.5px_rgba(0,0,0,0.05),0_30px_70px_-24px_rgba(0,0,0,0.25)] backdrop-blur-2xl sm:px-10">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold lg:hidden">VidrioSystem</span>
           <span className="text-gris-400 max-lg:hidden">Paso 2 de 2</span>
@@ -196,7 +196,7 @@ function Etapa({
   return (
     <li
       aria-current={actual ? 'step' : undefined}
-      className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5', actual && 'bg-white/90 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.1)]')}
+      className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5', actual && 'bg-superficie/90 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.1)]')}
     >
       <span
         className={cn(
@@ -238,7 +238,7 @@ function Vincular({ qr, clave }: { qr: string; clave: string }) {
         </Instruccion>
         <Instruccion n={2} titulo="Toca «+» y escanea este código">
           <div className="mt-3 flex items-end gap-4">
-            <img src={qr} alt="Código QR para vincular la app" className="h-36 w-36 rounded-2xl bg-white p-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_14px_-4px_rgba(0,0,0,0.15)]" />
+            <img src={qr} alt="Código QR para vincular la app" className="h-36 w-36 rounded-2xl bg-superficie p-2 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_4px_14px_-4px_rgba(0,0,0,0.15)]" />
             <p className="pb-1 text-xs leading-relaxed text-gris-400">
               Si ya tenías una entrada de VidrioSystem en la app, bórrala: ya no sirve.
             </p>
