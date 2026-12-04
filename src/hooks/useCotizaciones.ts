@@ -31,7 +31,9 @@ export function useCotizaciones() {
       const data = await traerTodo((desde, hasta) =>
         supabase
           .from('cotizaciones')
-          .select('*, cliente:clientes(*)')
+          // Solo lo que muestra la lista: con miles de cotizaciones, «*» y el cliente completo
+          // pesaban unos 5 MB por visita.
+          .select('id, numero, consecutivo, estado, total, fecha_emision, fecha_vencimiento, opcion_etiqueta, opcion_nombre, grupo_id, created_at, cliente:clientes(nombre, apellido)')
           .order('created_at', { ascending: false })
           .order('id')
           .range(desde, hasta),
