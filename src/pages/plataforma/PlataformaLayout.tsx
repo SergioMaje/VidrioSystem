@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, ScrollText, Search, ShieldCheck, Store, Users } from 'lucide-react'
+import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, ScrollText, Search, Shield, ShieldCheck, Store, Users } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,6 +60,7 @@ export function PlataformaLayout() {
 
   useCierrePorInactividad()
   const { pathname } = useLocation()
+  const contenido = useRef<HTMLElement>(null)
 
   // Tema Apple también para diálogos y menús, que se pintan fuera del panel (portales).
   useEffect(() => {
@@ -88,8 +89,8 @@ export function PlataformaLayout() {
         />
         <Menu />
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          <BarraSuperior onBuscar={() => setBuscando(true)} />
-          <main className="flex-1 overflow-y-auto">
+          <BarraSuperior onBuscar={() => setBuscando(true)} contenido={contenido} />
+          <main ref={contenido} className="flex-1 overflow-y-auto">
             <div key={pathname} className="panel-apple-pagina mx-auto max-w-6xl px-4 py-8 lg:px-10">
               <Outlet />
             </div>
@@ -223,41 +224,91 @@ function Menu() {
   )
 }
 
-function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
+/**
+ * Como la barra de las apps de Apple: sin línea mientras está arriba; al bajar aparece la
+ * línea fina y el título de la página, pequeño y centrado, cuando el título grande se esconde.
+ */
+function useBarraAlBajar(contenido: RefObject<HTMLElement | null>) {
+  const { pathname } = useLocation()
+  const [estado, setEstado] = useState<{ linea: boolean; titulo: string | null }>({ linea: false, titulo: null })
+  useEffect(() => {
+    const caja = contenido.current
+    if (!caja) return
+    const medir = () => {
+      const h1 = caja.querySelector('h1')
+      const arriba = caja.getBoundingClientRect().top
+      const escondido = !!h1 && h1.getBoundingClientRect().bottom < arriba + 4
+      const titulo = escondido ? h1.textContent?.trim() || null : null
+      setEstado((e) => (e.linea === caja.scrollTop > 2 && e.titulo === titulo ? e : { linea: caja.scrollTop > 2, titulo }))
+    }
+    medir()
+    caja.addEventListener('scroll', medir, { passive: true })
+    return () => caja.removeEventListener('scroll', medir)
+  }, [contenido, pathname])
+  return estado
+}
+
+// El atajo funciona con Ctrl+K (Windows) y ⌘K (Mac); esto solo decide qué mostrar en la ayuda.
+const esMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
+function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenido: RefObject<HTMLElement | null> }) {
   const { sudoHasta } = useSudo()
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const { linea, titulo } = useBarraAlBajar(contenido)
   return (
-    <div className="flex h-14 shrink-0 items-center gap-3 border-b border-gris-900/[0.06] bg-white/50 px-4 backdrop-blur-xl lg:px-6">
+    <div
+      className={cn(
+        'relative z-20 flex h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur-xl transition-[background-color,border-color] duration-300 lg:px-6',
+        linea ? 'border-gris-900/[0.08] bg-white/60' : 'border-transparent bg-transparent'
+      )}
+    >
       <p className="text-sm font-semibold md:hidden">VidrioSystem</p>
       <button
         type="button"
         onClick={onBuscar}
-        className="flex h-9 w-full max-w-sm items-center gap-2 rounded-lg bg-gris-900/[0.05] px-3 text-sm text-gris-500 transition-colors hover:bg-gris-900/[0.08]"
+        title={`Buscar (${esMac ? '⌘K' : 'Ctrl K'})`}
+        aria-keyshortcuts="Control+K Meta+K"
+        className="flex h-9 w-full max-w-xs items-center gap-2 rounded-lg bg-gris-900/[0.05] px-3 text-sm text-gris-600 transition-colors hover:bg-gris-900/[0.08] xl:max-w-sm"
       >
-        <Search className="h-4 w-4" />
-        <span className="flex-1 text-left">Buscar vidriería o usuario…</span>
-        <kbd className="hidden rounded-md bg-white/80 px-1.5 font-sans text-[11px] text-gris-500 shadow-sm sm:inline">
-          Ctrl K
-        </kbd>
+        <Search className="h-4 w-4 text-gris-500" />
+        <span className="flex-1 truncate text-left">Buscar vidriería o usuario…</span>
       </button>
+
+      {/* Título pequeño de la página: aparece cuando el grande se esconde al bajar. */}
+      <p
+        aria-hidden={!titulo}
+        className={cn(
+          'pointer-events-none absolute left-1/2 hidden max-w-[30%] -translate-x-1/2 truncate text-[15px] font-semibold text-gris-900 transition-all duration-300 lg:block',
+          titulo ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'
+        )}
+      >
+        {titulo}
+      </p>
 
       <div className="ml-auto flex items-center gap-3">
         <button
           type="button"
           onClick={() => navigate('/plataforma/seguridad')}
           className={cn(
-            'flex items-center gap-2 rounded-full bg-gradient-to-b from-white/85 px-3 py-1.5 text-xs font-medium backdrop-blur-md transition-shadow',
-            'shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.06),0_4px_14px_-4px_rgba(0,0,0,0.12)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.6),0_1px_2px_rgba(0,0,0,0.08),0_6px_18px_-4px_rgba(0,0,0,0.16)]',
-            sudoHasta ? 'to-apple-verde/[0.14] text-apple-verde-texto' : 'to-gris-900/[0.06] text-gris-500'
+            'flex items-center gap-1.5 rounded-full bg-gradient-to-b from-white/90 to-white/60 py-1.5 pl-2.5 pr-3 text-xs backdrop-blur-md transition-shadow',
+            'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_3px_10px_-2px_rgba(0,0,0,0.14)]'
           )}
-          title="Confirmaste tu código hace poco: las acciones delicadas no lo piden otra vez hasta esa hora (salvo suspender y reactivar)."
+          title={
+            sudoHasta
+              ? 'Confirmaste tu código hace poco: las acciones delicadas no lo piden otra vez hasta esa hora (salvo suspender y reactivar).'
+              : 'La próxima acción delicada te pedirá el código del celular.'
+          }
         >
-          <span className="relative flex h-2 w-2">
-            {sudoHasta && <span className="absolute inset-0 animate-ping rounded-full bg-apple-verde/50 [animation-duration:2.4s] motion-reduce:hidden" />}
-            <span className={cn('relative h-2 w-2 rounded-full', sudoHasta ? 'bg-apple-verde shadow-[0_0_6px_rgba(52,199,89,0.7)]' : 'bg-gris-400')} />
+          {sudoHasta ? (
+            <ShieldCheck className="h-4 w-4 text-apple-verde" strokeWidth={2.2} />
+          ) : (
+            <Shield className="h-4 w-4 text-gris-400" strokeWidth={2.2} />
+          )}
+          <span className={cn('font-medium', sudoHasta ? 'text-gris-800' : 'text-gris-500')}>
+            {sudoHasta ? 'Verificado' : 'Sin verificar'}
           </span>
-          {sudoHasta ? `Verificado hasta las ${horaCorta(sudoHasta.toISOString())}` : 'Sin verificar'}
+          {sudoHasta && <span className="hidden text-gris-500 sm:inline">hasta {horaCorta(sudoHasta.toISOString())}</span>}
         </button>
         <button type="button" onClick={signOut} className="text-xs text-gris-500 hover:text-gris-900 md:hidden">
           Salir
