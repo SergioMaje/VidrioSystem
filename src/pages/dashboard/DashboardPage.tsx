@@ -199,7 +199,9 @@ export function DashboardPage() {
   )
   const creditoVencidas = (cartera ?? []).filter((f) => f.estado === 'vencida').length
 
-  const saludo = usuario ? getSaludo(usuario.nombre) : 'Bienvenido'
+  // Se elige una vez al entrar (cuando llega el nombre): no cambia con cada recarga de datos.
+  const nombre = usuario?.nombre
+  const saludo = useMemo(() => (nombre ? getSaludo(nombre) : 'Hola'), [nombre])
 
   // `to` deja cada métrica en su listado con el filtro ya aplicado, para que el
   // número de la tarjeta y el de la página coincidan.

@@ -82,12 +82,27 @@ export function formatHora(dateStr: string): string {
   return new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' }).format(new Date(dateStr))
 }
 
-export function getSaludo(nombre: string): string {
-  const hora = new Date().getHours()
-  let saludo = 'Buenos días'
-  if (hora >= 12 && hora < 18) saludo = 'Buenas tardes'
-  else if (hora >= 18) saludo = 'Buenas noches'
-  return `${saludo}, ${nombre}`
+/**
+ * Saludo según la hora, con variantes para que no sea siempre el mismo al entrar. Sin
+ * palabras con género (no se sabe si es «listo» o «lista»). De 0 a 5 h es madrugada: ya no
+ * es «Buenos días» aunque el reloj diga a. m.
+ */
+export function getSaludo(nombre: string, ahora: Date = new Date()): string {
+  const hora = ahora.getHours()
+  const dia = ahora.getDay() // 0 domingo … 6 sábado
+  let opciones: string[]
+  if (hora < 5) opciones = [`Hola, ${nombre}`, `Trasnochando, ${nombre}`, `Buenas noches, ${nombre}`, `Ya es de madrugada, ${nombre}`]
+  else if (hora < 12) {
+    opciones = [`Buenos días, ${nombre}`, `Buen día, ${nombre}`, `Hola, ${nombre}`]
+    if (dia === 1) opciones.push(`Feliz lunes, ${nombre}`)
+    if (hora < 7) opciones.push(`Madrugaste, ${nombre}`)
+  } else if (hora < 14) opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`, `Buen provecho, ${nombre}`]
+  else if (hora < 19) {
+    opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`]
+    if (dia === 5) opciones.push(`Por fin viernes, ${nombre}`)
+  } else opciones = [`Buenas noches, ${nombre}`, `Hola, ${nombre}`, `Cerrando el día, ${nombre}`]
+  if (dia === 0 || dia === 6) opciones.push(`Buen fin de semana, ${nombre}`)
+  return opciones[Math.floor(Math.random() * opciones.length)]
 }
 
 /** Clave YYYY-MM-DD en zona horaria local (no UTC): `toISOString()` adelanta el día. */
