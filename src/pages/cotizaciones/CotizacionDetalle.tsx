@@ -465,10 +465,10 @@ export function CotizacionDetalle() {
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase text-muted-foreground">
+              <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
                 <th className="px-4 py-3">Descripción</th>
-                <th className="px-4 py-3 text-right">Cant.</th>
-                <th className="px-4 py-3 text-right">Precio unit.</th>
+                <th className="hidden px-4 py-3 text-right sm:table-cell">Cant.</th>
+                <th className="hidden px-4 py-3 text-right sm:table-cell">Precio unit.</th>
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
             </thead>
@@ -482,6 +482,10 @@ export function CotizacionDetalle() {
                 <tr key={item.id} className="border-b">
                   <td className="px-4 py-3">
                     <p>{item.descripcion}</p>
+                    {/* En el celular la cantidad y el precio van aquí; sus columnas se esconden. */}
+                    <p className="text-xs tabular-nums text-muted-foreground sm:hidden">
+                      {formatCantidad(item.cantidad)} × {formatCOP(item.precio_unitario)}
+                    </p>
                     {item.ancho_cm && item.alto_cm && <p className="text-xs text-muted-foreground">{item.ancho_cm} × {item.alto_cm} cm</p>}
                     {detalleMedidasPorLado(medidasDeItem(item)) && (
                       <p className="text-xs text-amber-700">{detalleMedidasPorLado(medidasDeItem(item))}</p>
@@ -490,9 +494,9 @@ export function CotizacionDetalle() {
                       <p className="mt-1 whitespace-pre-line border-l-2 pl-2 text-xs text-muted-foreground">{item.notas_cotizacion.trim()}</p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono">{formatCantidad(item.cantidad)}</td>
-                  <td className="px-4 py-3 text-right font-mono">{formatCOP(item.precio_unitario)}</td>
-                  <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(item.precio_total)}</td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{formatCantidad(item.cantidad)}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 text-right tabular-nums sm:table-cell">{formatCOP(item.precio_unitario)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right align-top font-medium tabular-nums sm:align-middle">{formatCOP(item.precio_total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -700,7 +704,9 @@ export function CotizacionDetalle() {
           desde 'borrador' el paso obligado es marcarla como enviada. */}
       {(cotizacion.estado === 'borrador' || cotizacion.estado === 'enviada') && (
         <div className="space-y-2">
-          <div className="flex gap-3">
+          {/* En el celular: el botón principal a todo el ancho arriba y los demás debajo,
+              repartidos; en escritorio, todos en una fila. */}
+          <div className="flex flex-wrap gap-3 [&>button]:flex-1 sm:flex-nowrap sm:[&>button]:flex-none">
             <Button
               variant="outline"
               onClick={() => navigate(`/cotizaciones/${id}/editar`)}
@@ -720,7 +726,7 @@ export function CotizacionDetalle() {
             )}
             {cotizacion.estado === 'borrador' ? (
               <Button
-                className="flex-1"
+                className="order-first h-auto min-h-10 !basis-full whitespace-normal py-2 sm:order-none sm:!basis-0 sm:!flex-1"
                 onClick={handleMarcarEnviada}
                 disabled={cambiarEstado.isPending}
               >
@@ -729,7 +735,7 @@ export function CotizacionDetalle() {
               </Button>
             ) : (
               <Button
-                className="flex-1"
+                className="order-first h-auto min-h-10 !basis-full whitespace-normal py-2 sm:order-none sm:!basis-0 sm:!flex-1"
                 onClick={() => (porCategoria ? setElegirOpen(true) : setPagoOpen(true))}
                 disabled={cambiarEstado.isPending}
               >
