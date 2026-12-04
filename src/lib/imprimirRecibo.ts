@@ -1,4 +1,4 @@
-import { escapar, membreteCss, membreteHtml } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { METODO_PAGO_LABEL, estaLiquidada } from '@/lib/pagos'
 import { textoOpcion } from '@/lib/cotizaciones'
 import { etiquetaDocumento, tablaItemsCss, tablaItemsHtml, totalesFilasHtml } from '@/lib/imprimirCotizacion'
@@ -24,41 +24,44 @@ export interface ContextoRecibo {
 
 const css = `
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#000;padding:1cm;
+    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#1d1d1f;padding:1cm;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${membreteCss}
-    .campos{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-bottom:10px}
-    .campos dt{color:#555;white-space:nowrap}
+    .campos{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;align-items:baseline;margin-bottom:16px}
+    .campos dt{color:#6e6e73;white-space:nowrap}
     .campos dd{font-weight:600;word-break:break-word}
-    .monto{font-size:15px;font-weight:700}
-    .letras{display:block;font-weight:400;font-style:italic;color:#333;font-size:10px}
-    .dim{color:#555;font-weight:400}
-    .productos{margin-top:2px;font-weight:400}
+    .monto{font-size:15px;font-weight:700;line-height:1.2}
+    .letras{display:block;margin-top:2px;font-weight:400;font-style:italic;color:#424245;font-size:10px}
+    .dim{color:#6e6e73;font-weight:400}
+    .productos{margin-top:4px;font-weight:400}
     .productos li{list-style:none}
 ${tablaItemsCss}
     /* Detalle del trabajo: la opción confirmada, como aparece en la cotización. */
-    .detalle{margin:4px 0 10px}
-    .detalle h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+    .detalle{margin:8px 0 14px}
+    .detalle h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
     .detalle .dim{font-size:10px}
-    .detalle .eleccion{border:1px solid #999;padding:5px 9px;margin-bottom:8px}
-    .pie{display:flex;justify-content:flex-start;margin-top:6px}
-    .saldo{width:250px;border:1px solid #999;padding:6px 9px}
-    .saldo .row{display:flex;justify-content:space-between;padding:1.5px 0}
+    .detalle .eleccion{border:1px solid #d2d2d7;padding:8px 12px;margin-bottom:10px}
+    .pie{display:flex;justify-content:flex-start;margin-top:12px}
+    .saldo{width:260px;border:1px solid #d2d2d7;padding:10px 12px}
+    .saldo h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+    .saldo .row{display:flex;justify-content:space-between;padding:2.5px 0}
     .saldo .este{font-weight:700}
-    .saldo .final{border-top:1px solid #999;margin-top:3px;padding-top:4px;font-weight:700;font-size:12px}
-    .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#047857}
+    .saldo .final{border-top:1px solid #d2d2d7;margin-top:5px;padding-top:6px;font-weight:700;font-size:12px}
+    .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#1d1d1f}
     /* El agradecimiento cierra el recibo: centrado y con el único color del documento. */
-    .gracias{margin-top:14px;padding-top:8px;border-top:1px dashed #999;text-align:center;
-      font-size:13px;font-weight:700;color:#1d4ed8}
+    .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px;page-break-inside:avoid}
+    .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px;color:#6e6e73}
+    .firma b{display:block;color:#1d1d1f;font-size:10.5px;font-weight:600}
+    .gracias{margin-top:16px;text-align:center;font-size:12px;font-weight:600;color:#1d1d1f}
     .anulado{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:5px;margin-bottom:10px;font-size:13px;letter-spacing:.1em}
     .anulado span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
-    @media print{body{padding:0}}`
+`
 
 /** Media carta (21,6 × 14 cm) o carta. */
 const PAGINA = {
-  media_carta: '@media print{@page{size:21.6cm 14cm;margin:1cm}}',
-  carta: '@media print{@page{size:letter;margin:1.2cm}}',
+  media_carta: { tamano: '21.6cm 14cm', margen: '1cm' },
+  carta: { tamano: 'letter', margen: '1.3cm' },
 }
 
 function documento(titulo: string, cuerpo: string, pagina: keyof typeof PAGINA) {
@@ -67,12 +70,12 @@ function documento(titulo: string, cuerpo: string, pagina: keyof typeof PAGINA) 
 <head>
   <meta charset="UTF-8"/>
   <title>${escapar(titulo)}</title>
-  <style>${css}
-    ${PAGINA[pagina]}
+  <style>${css}${papelCss}${paginaCss({ pie: titulo, ...PAGINA[pagina] })}
   </style>
 </head>
 <body>
 ${cuerpo}
+${avisoLegalHtml('comercial')}
 </body>
 </html>`
 }
@@ -152,6 +155,7 @@ function saldoHtml({ venta, cotizacion }: DatosRecibo) {
   return `
   <div class="pie">
     <div class="saldo">
+      <h2>Estado de pagos</h2>
       <div class="row"><span>Pagos anteriores</span><span>${formatCOP(anteriores)}</span></div>
       <div class="row este"><span>Este pago</span><span>${formatCOP(venta.monto)}</span></div>
       <div class="row"><span>Total abonado</span><span>${formatCOP(abonado)}</span></div>
@@ -189,6 +193,11 @@ export function htmlRecibo(datos: DatosRecibo, ctx: ContextoRecibo) {
   ${detalleHtml(datos)}
   ${saldoHtml(datos)}
 
+  <div class="firmas">
+    <div class="firma"><b>${venta.cajero ? escapar(nombrePersona(venta.cajero)) : '&nbsp;'}</b>Recibido por · ${escapar(ctx.empresa?.nombre ?? '')}</div>
+    <div class="firma"><b>&nbsp;</b>Firma de quien paga</div>
+  </div>
+
   <div class="gracias">${escapar(textoAgradecimiento(ctx.empresa))}</div>`
 
   return documento(`Recibo ${numero}`, cuerpo, cotizacion ? 'carta' : 'media_carta')
@@ -202,7 +211,7 @@ export function htmlRecibo(datos: DatosRecibo, ctx: ContextoRecibo) {
 export async function imprimirRecibo(ventaId: string, ctx: ContextoRecibo) {
   const win = window.open('', '_blank')
   if (!win) return
-  win.document.write('<p style="font-family:Arial;padding:2rem;color:#555">Generando recibo…</p>')
+  win.document.write('<p style="font-family:Arial;padding:2rem;color:#6e6e73">Generando recibo…</p>')
   try {
     const datos = await obtenerDatosRecibo(ventaId)
     win.document.open()

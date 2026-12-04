@@ -22,14 +22,23 @@ create function pg_temp.como(k text) returns void language sql as
   $$ select set_config('request.jwt.claims',
        json_build_object('sub', current_setting('t.' || k), 'role', 'authenticated')::text, true) $$;
 
--- Sesión con 2FA (aal2) cuyo código TOTP se confirmó hace p_totp_hace segundos.
-create function pg_temp.como_mfa(k text, p_totp_hace integer default 0) returns void language sql as
-  $$ select set_config('request.jwt.claims', json_build_object(
+-- Sesión con 2FA (aal2) cuyo código TOTP se confirmó hace p_totp_hace segundos. Usa
+-- una sesión fija por usuario (su propio id) y, si es superadmin, toma el panel como hace
+-- la app al entrar (una sola sesión a la vez: 20261204130000_plataforma_sesion_unica).
+create function pg_temp.como_mfa(k text, p_totp_hace integer default 0) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object(
        'sub', current_setting('t.' || k), 'role', 'authenticated', 'aal', 'aal2',
+       'session_id', current_setting('t.' || k),
        'amr', json_build_array(
          json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint - 3600),
          json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - p_totp_hace))
-     )::text, true) $$;
+     )::text, true);
+  if exists (select 1 from public.plataforma_admins where user_id = current_setting('t.' || k)::uuid)
+     and not public.plataforma_sesion_vigente() then
+    perform public.plataforma_tomar_sesion();
+  end if;
+end $$;
 
 create function pg_temp.afirmar(p_ok boolean, p_mensaje text) returns void language plpgsql as $$
 begin

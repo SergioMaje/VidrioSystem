@@ -168,14 +168,14 @@ export function UsuariosPlataformaPage() {
                   <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
                     Usuario
                   </ThOrden>
-                  <ThOrden campo="vidrieria" orden={orden} onOrden={setOrden}>
+                  <ThOrden campo="vidrieria" orden={orden} onOrden={setOrden} className="hidden md:table-cell">
                     Vidriería
                   </ThOrden>
-                  <ThOrden campo="rol" orden={orden} onOrden={setOrden}>
+                  <ThOrden campo="rol" orden={orden} onOrden={setOrden} className="hidden lg:table-cell">
                     Rol
                   </ThOrden>
-                  <th className={th}>Estado</th>
-                  <ThOrden campo="ingreso" orden={orden} onOrden={setOrden} primero="desc">
+                  <th className={cn(th, 'w-px whitespace-nowrap')}>Estado</th>
+                  <ThOrden campo="ingreso" orden={orden} onOrden={setOrden} primero="desc" className="hidden sm:table-cell">
                     Último ingreso
                   </ThOrden>
                 </tr>
@@ -183,18 +183,24 @@ export function UsuariosPlataformaPage() {
               <tbody className="divide-y divide-gris-100">
                 {pagina.visibles.map((u) => (
                   <tr key={u.id}>
-                    <td className={td}>
-                      <p className="font-medium">{nombreCompleto(u)}</p>
-                      <p className="text-xs text-gris-500">{u.email}</p>
+                    <td className={cn(td, 'max-w-0 md:max-w-none')}>
+                      <p className="truncate font-medium">{nombreCompleto(u)}</p>
+                      <p className="truncate text-xs text-gris-500">{u.email}</p>
+                      {/* En el celular: vidriería, rol y último ingreso debajo. */}
+                      <p className="truncate text-xs text-gris-500 md:hidden">
+                        <Link to={`/plataforma/vidrierias/${u.empresa_id}`} className="text-apple-azul hover:underline">{u.empresa_nombre}</Link>
+                        {' · '}{nombreRol(u.rol)}
+                        <span className="sm:hidden"> · {haceCuanto(u.ultimo_ingreso)}</span>
+                      </p>
                     </td>
-                    <td className={td}>
+                    <td className={cn(td, 'hidden md:table-cell')}>
                       <Link to={`/plataforma/vidrierias/${u.empresa_id}`} className="font-medium text-apple-azul hover:underline">
                         {u.empresa_nombre}
                       </Link>
                       {!u.empresa_activa && <span className="ml-2 text-xs text-apple-rojo-texto">suspendida</span>}
                     </td>
-                    <td className={td}>{nombreRol(u.rol)}</td>
-                    <td className={td}>
+                    <td className={cn(td, 'hidden lg:table-cell')}>{nombreRol(u.rol)}</td>
+                    <td className={cn(td, 'w-px whitespace-nowrap')}>
                       {!u.activo ? (
                         <Etiqueta>Desactivado</Etiqueta>
                       ) : u.debe_cambiar_password ? (
@@ -203,7 +209,7 @@ export function UsuariosPlataformaPage() {
                         <Etiqueta tono="emerald">Activo</Etiqueta>
                       )}
                     </td>
-                    <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : undefined}>
+                    <td className={cn(td, 'hidden text-gris-500 sm:table-cell')} title={u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : undefined}>
                       {haceCuanto(u.ultimo_ingreso)}
                     </td>
                   </tr>

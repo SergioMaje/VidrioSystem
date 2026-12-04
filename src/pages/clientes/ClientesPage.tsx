@@ -2,9 +2,10 @@ import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
-import { iniciales, formatearTelefono, formatearDocumento } from '@/lib/contacto'
+import { formatearTelefono, formatearDocumento } from '@/lib/contacto'
+import { AvatarCliente } from '@/components/shared/AvatarCliente'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Building2, Pencil } from 'lucide-react'
+import { Search, Plus, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -68,9 +69,7 @@ export function ClientesPage() {
                 <FilaMovil
                   key={cliente.id}
                   inicio={
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-300 to-gris-500 text-[13px] font-semibold text-white" aria-hidden>
-                      {cliente.tipo === 'juridico' ? <Building2 className="h-4 w-4" /> : iniciales(nombreCompleto(cliente))}
-                    </div>
+                    <AvatarCliente nombre={nombreCompleto(cliente)} color={cliente.color} empresa={cliente.tipo === 'juridico'} className="h-10 w-10 text-[13px]" />
                   }
                   titulo={nombreCompleto(cliente)}
                   subtitulo={cliente.empresa || formatearTelefono(cliente.telefono) || cliente.ciudad || formatearDocumento(cliente.documento)}
@@ -101,9 +100,7 @@ export function ClientesPage() {
                       {/* Avatar con iniciales y empresa debajo, como en Contactos. */}
                       <td className="max-w-0 px-4 py-2.5" style={{ width: '38%' }}>
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-300 to-gris-500 text-[11px] font-semibold text-white" aria-hidden>
-                            {cliente.tipo === 'juridico' ? <Building2 className="h-3.5 w-3.5" /> : iniciales(nombreCompleto(cliente))}
-                          </div>
+                          <AvatarCliente nombre={nombreCompleto(cliente)} color={cliente.color} empresa={cliente.tipo === 'juridico'} className="h-8 w-8 text-[11px]" iconoClassName="h-3.5 w-3.5" />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-gris-900">{nombreCompleto(cliente)}</p>
                             {cliente.empresa && <p className="truncate text-xs text-gris-500" title={cliente.empresa}>{cliente.empresa}</p>}

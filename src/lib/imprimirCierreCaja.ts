@@ -1,7 +1,7 @@
 import type { SesionCajaHistorial } from '@/hooks/useCajaSesiones'
 import type { VentaConCotizacion } from '@/hooks/useVentasCaja'
 import { TOLERANCIA_CAJA, calcularArqueo, estadoArqueo, textoDiferencia, type EstadoArqueo } from '@/lib/caja'
-import { escapar, membreteCss, membreteHtml } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { abrirYImprimir } from '@/lib/imprimirCotizacion'
 import { METODO_PAGO_LABEL } from '@/lib/pagos'
 import {
@@ -30,53 +30,54 @@ export interface DatosCierre {
 
 const css = `
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.35;color:#000;padding:1.2cm;
+    body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;line-height:1.35;color:#1d1d1f;padding:1.2cm;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${membreteCss}
     h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
-      padding-bottom:3px;border-bottom:1px solid #999;margin:14px 0 6px}
+      padding-bottom:3px;border-bottom:1px solid #d2d2d7;margin:14px 0 6px}
     .turno{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 16px}
-    .turno dt{color:#555;font-size:9px}
+    .turno dt{color:#6e6e73;font-size:9px}
     .turno dd{font-weight:600}
-    .turno .sub{display:block;font-weight:400;color:#555;font-size:9.5px}
+    .turno .sub{display:block;font-weight:400;color:#6e6e73;font-size:9.5px}
     /* El resultado es lo primero que busca quien recibe el cierre. */
-    .resultado{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;border:1.5px solid #000;margin-top:12px;
+    .resultado{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;border:1px solid #86868b;margin-top:12px;
       page-break-inside:avoid}
     .resultado>div{padding:7px 10px}
-    .resultado>div+div{border-left:1px solid #999}
-    .resultado .et{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:.05em}
+    .resultado>div+div{border-left:1px solid #d2d2d7}
+    .resultado .et{font-size:9px;color:#6e6e73;text-transform:uppercase;letter-spacing:.05em}
     .resultado .val{font-size:14px;font-weight:700;white-space:nowrap}
     .resultado .estado .val{font-size:15px}
-    .resultado .estado.fuera .val{color:#b91c1c}
-    .resultado .nota{font-size:9px;color:#333;margin-top:1px}
-    .observacion{border:1px solid #999;padding:6px 9px;margin-top:8px;white-space:pre-wrap;page-break-inside:avoid}
+    .resultado .estado.fuera .val{color:#1d1d1f}
+    .resultado .nota{font-size:9px;color:#424245;margin-top:1px}
+    .observacion{border:1px solid #d2d2d7;padding:6px 9px;margin-top:8px;white-space:pre-wrap;page-break-inside:avoid}
     .observacion b{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
     .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:3px 5px;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;
-      border-bottom:1.5px solid #000;border-top:1px solid #000}
-    td{padding:3px 5px;border-bottom:1px solid #ddd;vertical-align:top}
+    th{text-align:left;padding:4px 6px;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;
+      background:#f5f5f7;color:#6e6e73;font-weight:600;border-bottom:1px solid #d2d2d7}
+    td{padding:4px 6px;border-bottom:1px solid #e8e8ed;vertical-align:top}
     tr{page-break-inside:avoid}
     .r{text-align:right;white-space:nowrap}
     /* Anchos fijos: las tablas de ventas, gastos, retiros y devoluciones alinean sus columnas. */
     table.tx{table-layout:fixed}
     table.tx td{overflow-wrap:anywhere}
-    .dim{color:#555;font-size:9px}
-    .grupo td{font-weight:700;font-size:9.5px;padding-top:7px;border-bottom:1px solid #999}
-    .pie td{font-weight:600;background:#f3f4f6}
+    .dim{color:#6e6e73;font-size:9px}
+    .grupo td{font-weight:700;font-size:9.5px;padding-top:7px;border-bottom:1px solid #d2d2d7}
+    .pie td{font-weight:600;background:#f5f5f7}
     .pie td:first-child{text-align:right;font-size:9.5px}
-    .total td{font-weight:700;border-top:1.5px solid #000;border-bottom:3px double #000}
-    .anulada td{color:#666}
+    .total td{font-weight:700;border-top:1px solid #86868b;border-bottom:1px solid #86868b}
+    .anulada td{color:#86868b}
     .anulada .tachar{text-decoration:line-through}
     .marca-anulada{font-size:8.5px;font-weight:700;color:#b91c1c;text-decoration:none}
-    .mono{font-family:"Courier New",monospace;font-size:10px}
-    .vacio{color:#555;font-style:italic;padding:3px 0}
+    .cajero{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mono{font-family:Consolas,'SF Mono',Menlo,monospace;font-size:10px}
+    .vacio{color:#6e6e73;font-style:italic;padding:3px 0}
     .seccion{margin-top:8px}
     .seccion h3{font-size:10px;font-weight:700;margin-bottom:2px}
     .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:42px;page-break-inside:avoid}
-    .firma{border-top:1px solid #000;padding-top:4px;font-size:9.5px}
+    .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px}
     .firma b{display:block;font-size:10.5px}
-    @media print{body{padding:0}@page{size:letter;margin:1.2cm}}`
+`
 
 const ESTADO_TEXTO: Record<EstadoArqueo, string> = {
   cuadra: 'El efectivo contado coincide con el sistema.',
@@ -189,7 +190,7 @@ function tablaGruposHtml(grupos: GrupoTurno[]) {
           <td><span class="tachar${f.venta ? ' mono' : ''}">${escapar(f.documento)}</span>${recibo}${anulada}</td>
           <td>${escapar(f.detalle)}${nota}</td>
           <td>${METODO_PAGO_LABEL[f.metodo]}</td>
-          <td>${escapar(f.cajero)}</td>
+          <td class="cajero">${escapar(f.cajero)}</td>
           <td class="r"><span class="tachar">${monto(f.monto)}</span></td>
         </tr>`
     }).join('')
@@ -199,7 +200,7 @@ function tablaGruposHtml(grupos: GrupoTurno[]) {
   }).join('')
   return `
     <table class="tx">
-      <colgroup><col style="width:9%"/><col style="width:25%"/><col style="width:26%"/><col style="width:12%"/><col style="width:14%"/><col style="width:14%"/></colgroup>
+      <colgroup><col style="width:10%"/><col style="width:20%"/><col style="width:27%"/><col style="width:11%"/><col style="width:18%"/><col style="width:14%"/></colgroup>
       <thead><tr><th class="r">Hora</th><th>Documento / concepto</th><th>Detalle</th><th>Método</th><th>Cajero</th><th class="r">Monto</th></tr></thead>
       <tbody>${cuerpo}</tbody>
     </table>`
@@ -249,11 +250,12 @@ export function htmlCierreCaja({ sesion, ventas, movimientos }: DatosCierre, ctx
 <head>
   <meta charset="UTF-8"/>
   <title>Cierre de caja ${escapar(formatFecha(sesion.opened_at))}</title>
-  <style>${css}
+  <style>${css}${papelCss}${paginaCss({ pie: `Cierre de caja ${formatFecha(sesion.opened_at)}` })}
   </style>
 </head>
 <body>
 ${cuerpo}
+${avisoLegalHtml('interno')}
 </body>
 </html>`
 }

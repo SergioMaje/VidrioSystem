@@ -108,23 +108,23 @@ export function VidrieriasPage() {
           <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm [&_td]:whitespace-nowrap">
+            <table className="w-full text-sm sm:[&_td]:whitespace-nowrap">
               <thead className="border-b border-gris-200">
                 <tr>
                   <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
                     Vidriería
                   </ThOrden>
-                  <th className={th}>Estado</th>
-                  <ThOrden campo="cobro" orden={orden} onOrden={setOrden}>
+                  <th className={cn(th, 'hidden sm:table-cell')}>Estado</th>
+                  <ThOrden campo="cobro" orden={orden} onOrden={setOrden} className="hidden md:table-cell">
                     Plan y cobro
                   </ThOrden>
-                  <ThOrden campo="usuarios" orden={orden} onOrden={setOrden} derecha primero="desc">
+                  <ThOrden campo="usuarios" orden={orden} onOrden={setOrden} derecha primero="desc" className="hidden lg:table-cell">
                     Usuarios
                   </ThOrden>
-                  <ThOrden campo="vendido" orden={orden} onOrden={setOrden} derecha primero="desc">
+                  <ThOrden campo="vendido" orden={orden} onOrden={setOrden} derecha primero="desc" className="hidden md:table-cell">
                     Últimos 30 días
                   </ThOrden>
-                  <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc">
+                  <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
                   <th className="w-8" aria-label="Abrir" />
@@ -139,35 +139,40 @@ export function VidrieriasPage() {
                     onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
                     onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
                   >
-                    <td className={cn(td, 'max-w-[17rem]')}>
+                    <td className={cn(td, 'max-w-0 sm:max-w-[17rem]')}>
                       <div className="flex items-center gap-3">
                         <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
                         <div className="min-w-0">
                           <p className="truncate font-medium text-gris-900">{e.nombre}</p>
                           <p className="text-xs text-gris-400">Desde {fechaCorta(e.created_at)}</p>
+                          {/* En el celular, el estado y el plan van debajo del nombre. */}
+                          <div className="mt-1 space-y-0.5 text-xs sm:hidden">
+                            <EstadoEmpresa empresa={e} />
+                            <div className="truncate text-gris-500"><PlanEmpresaTexto empresa={e} /> · <CobroEmpresa empresa={e} /></div>
+                          </div>
                         </div>
                       </div>
                     </td>
-                    <td className={td}>
+                    <td className={cn(td, 'hidden sm:table-cell')}>
                       <EstadoEmpresa empresa={e} />
                     </td>
-                    <td className={td}>
+                    <td className={cn(td, 'hidden md:table-cell')}>
                       <PlanEmpresaTexto empresa={e} />
                       <div className="mt-0.5 text-xs">
                         <CobroEmpresa empresa={e} />
                       </div>
                     </td>
-                    <td className={cn(td, 'text-right tabular-nums')}>
+                    <td className={cn(td, 'hidden text-right tabular-nums lg:table-cell')}>
                       {e.usuarios_activos}
                       {e.usuarios_total > e.usuarios_activos && <span className="text-gris-400"> / {e.usuarios_total}</span>}
                     </td>
-                    <td className={cn(td, 'text-right tabular-nums')}>
+                    <td className={cn(td, 'hidden text-right tabular-nums md:table-cell')}>
                       <span className="text-gris-900">{formatCOP(e.valor_vendido_30d)}</span>
                       <span className="block text-xs text-gris-400">
                         {e.cotizaciones_30d} cotizaci{e.cotizaciones_30d === 1 ? 'ón' : 'ones'}
                       </span>
                     </td>
-                    <td className={cn(td, 'text-gris-500')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
+                    <td className={cn(td, 'hidden text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
                     <td className="w-8 pr-4 text-gris-300">

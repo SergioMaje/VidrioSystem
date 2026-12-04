@@ -1,4 +1,5 @@
-import { escapar, membreteCss, membreteHtml } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
+import { condicionesCotizacion } from '@/lib/condiciones'
 import { ANCHO_CARTA_PX, descargarBlob, htmlAPng } from '@/lib/htmlAImagen'
 import { textoAnticipoSolicitado } from '@/lib/pagos'
 import {
@@ -36,56 +37,56 @@ export interface ContextoImpresion {
  */
 export const tablaItemsCss = `
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:4px 6px;font-size:9px;text-transform:uppercase;
-      letter-spacing:.05em;border-bottom:1.5px solid #000;border-top:1px solid #000}
-    td{padding:4px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+    th{text-align:left;padding:5px 6px;font-size:9px;text-transform:uppercase;
+      letter-spacing:.05em;background:#f5f5f7;color:#6e6e73;font-weight:600;border-bottom:1px solid #d2d2d7}
+    td{padding:4px 6px;border-bottom:1px solid #e8e8ed;vertical-align:top}
     tr{page-break-inside:avoid}
     .right{text-align:right;white-space:nowrap}
-    .totales{margin-top:8px;margin-left:auto;width:230px}
-    .totales .row{display:flex;justify-content:space-between;padding:2px 0}
+    .totales{margin-top:12px;margin-left:auto;width:240px}
+    .totales .row{display:flex;justify-content:space-between;padding:2.5px 0}
     /* Doble filete sobre el total: convencion de documento contable. */
-    .totales .total{border-top:3px double #000;margin-top:3px;padding-top:5px;font-weight:700;font-size:13px}`
+    .totales .total{border-top:1px solid #86868b;margin-top:5px;padding-top:7px;font-weight:700;font-size:13px}`
 
 const css = `
     *{box-sizing:border-box;margin:0;padding:0}
     /* print-color-adjust: sin esto el navegador descarta los fondos al imprimir y un logo
        con color de fondo sale descolorido. */
-    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#000;padding:1.4cm;
+    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#1d1d1f;padding:1.4cm;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${membreteCss}
     /* Dos bloques independientes: los datos del cliente no se mezclan con los del documento. */
-    .bloques{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-bottom:12px}
+    .bloques{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin-bottom:18px}
     .bloque h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
-      color:#000;padding-bottom:3px;border-bottom:1px solid #999;margin-bottom:5px}
+      color:#1d1d1f;padding-bottom:4px;border-bottom:1px solid #d2d2d7;margin-bottom:7px}
     /* Etiqueta en columna fija: un valor largo envuelve dentro de su celda y nunca la invade. */
-    .campos{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
-    .campos dt{color:#555;white-space:nowrap}
+    .campos{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
+    .campos dt{color:#6e6e73;white-space:nowrap}
     .campos dd{font-weight:600;word-break:break-word}
-    .razon{font-weight:700;font-size:12px;margin-bottom:3px}
+    .razon{font-weight:700;font-size:12px;margin-bottom:5px}
 ${tablaItemsCss}
     /* Las medidas van junto a la descripcion: una linea menos por item. */
-    .dim{color:#555;font-size:10px}
+    .dim{color:#6e6e73;font-size:10px}
     /* Notas del producto para el cliente, debajo de su descripcion. */
-    .nota-item{margin-top:3px;font-size:10px;color:#333;border-left:2px solid #999;padding-left:6px}
+    .nota-item{margin-top:3px;font-size:10px;color:#424245;border-left:2px solid #d2d2d7;padding-left:6px}
     .totales .abonado{margin-top:3px}
-    .totales .saldo{border-top:1px solid #999;margin-top:2px;padding-top:3px;font-weight:700}
+    .totales .saldo{border-top:1px solid #d2d2d7;margin-top:2px;padding-top:3px;font-weight:700}
     /* Notas y cuentas comparten fila: ahorra un bloque completo de alto. */
-    .pie{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;align-items:start}
+    .pie{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;align-items:start}
     .pie.una{grid-template-columns:1fr}
-    .caja{border:1px solid #999;padding:6px 9px;page-break-inside:avoid}
+    .caja{border:1px solid #d2d2d7;padding:10px 12px;page-break-inside:avoid}
     .caja h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-      margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #ddd}
+      margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e8e8ed}
     .cuenta{padding:2px 0}
-    .cuenta+.cuenta{border-top:1px solid #ddd;margin-top:2px}
+    .cuenta+.cuenta{border-top:1px solid #e8e8ed;margin-top:2px}
     .cuenta-banco{font-weight:600}
-    .cuenta-num{font-family:"Courier New",monospace}
-    .cuenta-tit{font-size:10px;color:#555}
+    .cuenta-num{font-family:Consolas,'SF Mono',Menlo,monospace}
+    .cuenta-tit{font-size:10px;color:#6e6e73}
     /* El único color del documento, para que el cliente lo vea sin buscarlo. */
     /* Anticipo a la izquierda de los totales, a la altura de la fila del Total. */
     .cierre{display:flex;justify-content:flex-end;align-items:flex-end;gap:14px;margin-top:8px}
     .cierre .totales{margin-top:0;margin-left:0}
-    .anticipo{width:fit-content;max-width:100%;border:1.5px solid #2563eb;
-      background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:12px;padding:5px 10px;page-break-inside:avoid}
+    .anticipo{width:fit-content;max-width:100%;border:1px solid #d2d2d7;border-radius:6px;
+      background:#f5f5f7;color:#1d1d1f;font-weight:600;font-size:11px;padding:4px 10px;page-break-inside:avoid}
     .anulada{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:6px;margin-bottom:12px;font-size:13px;letter-spacing:.1em}
     .anulada span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
@@ -93,44 +94,48 @@ ${tablaItemsCss}
        y sus opciones en tarjetas con todos los productos. --c y --f son el color y el
        fondo del tipo; el texto sigue en negro para que se lea igual impreso en blanco
        y negro. */
-    .partes-intro{font-size:10.5px;color:#333;margin-bottom:4px}
+    .partes-intro{font-size:10.5px;color:#424245;margin-bottom:4px}
     .cat{margin-top:14px}
     .cat-cab{display:flex;align-items:center;gap:7px;padding:5px 9px;border-left:5px solid var(--c);
       background:var(--f);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
       page-break-after:avoid;break-after:avoid}
     .cat-cab svg{width:16px;height:16px;flex-shrink:0}
-    .cat-cab .sub{margin-left:auto;font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;color:#333}
+    .cat-cab .sub{margin-left:auto;font-size:9px;font-weight:400;text-transform:none;letter-spacing:0;color:#424245}
     .tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
-    .tarjeta{position:relative;border:1px solid #bbb;border-radius:6px;padding:10px 10px 8px;
+    .tarjeta{position:relative;border:1px solid #d2d2d7;border-radius:6px;padding:10px 10px 8px;
       display:flex;flex-direction:column;gap:4px;page-break-inside:avoid;break-inside:avoid}
     .tarjeta.reco{border:2px solid var(--c)}
-    .tarjeta .cinta{position:absolute;top:-8px;right:8px;background:var(--c);color:#fff;font-size:8.5px;
+    .tarjeta .cinta{position:absolute;top:-8px;right:8px;background:#1d1d1f;color:#fff;font-size:8.5px;
       font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.04em;text-transform:uppercase}
     .tarjeta .cab{display:flex;align-items:center;gap:7px}
     .tarjeta .letra{width:24px;height:24px;border-radius:50%;background:var(--f);border:1.5px solid var(--c);
       display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0}
     .tarjeta .nombre{font-weight:700;font-size:11.5px;line-height:1.2}
     .tarjeta .items{list-style:none;flex:1;display:flex;flex-direction:column;gap:5px;font-size:9.5px;margin-top:2px}
-    .tarjeta .items li+li{border-top:1px dotted #bbb;padding-top:5px}
+    .tarjeta .items li+li{border-top:1px dotted #d2d2d7;padding-top:5px}
     .tarjeta .desc{line-height:1.3}
     .tarjeta .dim{font-size:9px}
     .tarjeta .nota-item{border-left-color:var(--c);font-size:9px;margin-top:2px}
     .tarjeta .precio{font-size:15px;font-weight:700;margin-top:2px}
-    .tarjeta .dif{font-size:9px;color:#555}
-    .tarjeta .num{font-size:8.5px;color:#777}
-    .eleccion{margin-top:16px;border:1.5px solid #000;border-radius:6px;padding:10px 12px;page-break-inside:avoid;
+    .tarjeta .dif{font-size:9px;color:#6e6e73}
+    .tarjeta .num{font-size:8.5px;color:#86868b}
+    .eleccion{margin-top:16px;border:1px solid #86868b;border-radius:6px;padding:10px 12px;page-break-inside:avoid;
       display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:start}
     .eleccion h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
     .eleccion .rango{font-size:15px;font-weight:700}
-    .eleccion .nota{font-size:9.5px;color:#555;margin-top:2px}
+    .eleccion .nota{font-size:9.5px;color:#6e6e73;margin-top:2px}
     .eleccion .marcar{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:10.5px;
-      border-top:1px solid #ddd;padding-top:7px}
-    .eleccion .marcar b{display:inline-block;min-width:40px;border-bottom:1px solid #000;margin-left:4px}
-    @media print{
-      body{padding:0}
-      /* El navegador ya aplica los margenes de pagina; duplicarlos empujaba el pie a otra hoja. */
-      @page{margin:1.2cm}
-    }`
+      border-top:1px solid #e8e8ed;padding-top:7px}
+    .aceptacion{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;page-break-inside:avoid}
+    .aceptacion h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+      padding-bottom:4px;border-bottom:1px solid #d2d2d7;margin-bottom:7px}
+    .condiciones ul{padding-left:13px;color:#424245;font-size:10px}
+    .condiciones li+li{margin-top:3px}
+    .acepto p{font-size:10px;color:#424245}
+    .acepto .lineas{display:grid;grid-template-columns:1.6fr 1fr 0.8fr;gap:12px;margin-top:30px}
+    .acepto .firma{border-top:1px solid #86868b;padding-top:3px;font-size:9px;color:#6e6e73}
+    .eleccion .marcar b{display:inline-block;min-width:40px;border-bottom:1px solid #86868b;margin-left:4px}
+`
 
 function documento(titulo: string, cuerpo: string) {
   return `<!DOCTYPE html>
@@ -138,11 +143,12 @@ function documento(titulo: string, cuerpo: string) {
 <head>
   <meta charset="UTF-8"/>
   <title>${escapar(titulo)}</title>
-  <style>${css}
+  <style>${css}${papelCss}${paginaCss({ pie: titulo })}
   </style>
 </head>
 <body>
 ${cuerpo}
+${avisoLegalHtml('comercial')}
 </body>
 </html>`
 }
@@ -252,6 +258,31 @@ function pieHtml(notas: string | null, cuentas: CuentaPagoEmpresa[]) {
 }
 
 /**
+ * Condiciones de la vidriería (Configuración) y el espacio para que el cliente la
+ * acepte con su firma. Una anulada o descartada ya no se acepta: no lleva ninguno.
+ */
+function aceptacionHtml(empresa: ContextoImpresion['empresa'], vigente = true) {
+  if (!vigente) return ''
+  const condiciones = condicionesCotizacion(empresa)
+  return `
+  <div class="aceptacion">
+    <div class="condiciones">
+      <h2>Condiciones</h2>
+      <ul>${condiciones.map((c) => `<li>${escapar(c)}</li>`).join('')}</ul>
+    </div>
+    <div class="acepto">
+      <h2>Aceptación del cliente</h2>
+      <p>Acepto esta cotización y sus condiciones.</p>
+      <div class="lineas">
+        <div class="firma">Firma y nombre</div>
+        <div class="firma">C.C. o NIT</div>
+        <div class="firma">Fecha</div>
+      </div>
+    </div>
+  </div>`
+}
+
+/**
  * Una cotización sola: la impresión de siempre. Si es un pedido armado por la
  * elección del cliente, `eleccion` lista lo que eligió de cada parte.
  */
@@ -290,7 +321,8 @@ export function htmlCotizacion(
   ${tablaItemsHtml(cot.items ?? [], { conNotas: true, conCantidad: cot.mostrar_cantidad })}
   ${cierreHtml(cot, cot.anticipo_solicitado_pct, cobros.abonado, cobros.saldo)}
 
-  ${pieHtml(cot.notas, ctx.cuentas)}`
+  ${pieHtml(cot.notas, ctx.cuentas)}
+  ${aceptacionHtml(ctx.empresa, cot.estado !== 'anulada' && cot.estado !== 'descartada')}`
   return documento(`Cotización ${cot.numero}`, cuerpo)
 }
 
@@ -460,7 +492,8 @@ function htmlEnvioEnTarjetas(
   ${tarjetas}
   ${eleccion}
 
-  ${pieHtml(primera.notas, ctx.cuentas)}`
+  ${pieHtml(primera.notas, ctx.cuentas)}
+  ${aceptacionHtml(ctx.empresa)}`
   return documento(`Cotización ${numeroEnvio}`, cuerpo)
 }
 

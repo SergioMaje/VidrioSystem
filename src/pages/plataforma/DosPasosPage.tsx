@@ -66,6 +66,8 @@ export function DosPasosPage() {
       )
       return
     }
+    // Esta sesión se queda con el panel (una sola a la vez); la de otro aparato se cierra.
+    await supabase.rpc('plataforma_tomar_sesion')
     // Acaba de confirmar el código: arranca en modo sudo, como GitHub después de entrar.
     await supabase.rpc('plataforma_iniciar_sudo')
     // El panel pudo montarse y leer el estado antes de esto: que lo lea de nuevo.

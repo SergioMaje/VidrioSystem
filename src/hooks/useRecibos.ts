@@ -10,6 +10,8 @@ type Persona = { nombre: string; apellido: string }
 export interface DatosRecibo {
   venta: Venta & {
     anulado_por_usuario: Persona | null
+    /** Quien registró el cobro: firma el recibo como «Recibido por». */
+    cajero: Persona | null
     financiera: { nombre: string } | null
   }
   /**
@@ -51,7 +53,7 @@ export async function obtenerDatosRecibo(ventaId: string): Promise<DatosRecibo> 
     .from('ventas')
     // El hint de FK es obligatorio: ventas tiene dos FK a usuarios.
     .select(
-      '*, anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido), financiera:financieras(nombre)'
+      '*, anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido), cajero:usuarios!ventas_usuario_id_fkey(nombre, apellido), financiera:financieras(nombre)'
     )
     .eq('id', ventaId)
     .single()

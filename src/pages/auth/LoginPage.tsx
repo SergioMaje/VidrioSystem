@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { fueReemplazada, olvidarReemplazo } from '@/pages/plataforma/sesionUnica'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -24,11 +25,15 @@ export function LoginPage() {
   const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // El panel superadmin cierra la sesión tras 30 minutos sin uso y lo avisa aquí.
-  const [porInactividad] = useState(() => {
-    const marcado = sessionStorage.getItem('cierre-inactividad') === '1'
+  const [porInactividad] = useState(() => sessionStorage.getItem('cierre-inactividad') === '1')
+  // Y la cierra en este aparato si el panel se abrió en otro (una sola sesión a la vez).
+  const [porOtroDispositivo] = useState(fueReemplazada)
+  // Las marcas se borran después de pintar: en desarrollo React llama dos veces a los
+  // inicializadores, y borrarlas ahí dejaba el segundo sin aviso.
+  useEffect(() => {
     sessionStorage.removeItem('cierre-inactividad')
-    return marcado
-  })
+    olvidarReemplazo()
+  }, [])
 
   useEffect(() => {
     if (user) navigate('/dashboard', { replace: true })
@@ -51,6 +56,14 @@ export function LoginPage() {
   return (
     <AuthShell titulo="Iniciar sesión" descripcion="Entra con tu correo y tu contraseña">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {porOtroDispositivo && !error && (
+          <Alert>
+            <AlertDescription>
+              Abriste el panel en otro dispositivo, así que cerramos la sesión aquí. Si no fuiste tú,
+              entra y cambia tu contraseña.
+            </AlertDescription>
+          </Alert>
+        )}
         {porInactividad && !error && (
           <Alert>
             <AlertDescription>Cerramos tu sesión por 30 minutos sin uso. Vuelve a entrar.</AlertDescription>

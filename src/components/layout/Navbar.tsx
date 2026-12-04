@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { KeyRound, LogOut, Menu } from 'lucide-react'
+import { KeyRound, Keyboard, LogOut, Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -9,6 +9,7 @@ import {
 import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
 import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import { useAuth } from '@/hooks/useAuth'
+import { abrirAyudaAtajos } from '@/hooks/useAtajosGlobales'
 
 const routeTitles: Record<string, string> = {
   '/dashboard': 'Inicio',
@@ -75,6 +76,11 @@ export function Navbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
             <DropdownMenuItem onSelect={() => setCambiarOpen(true)}>
               <KeyRound className="mr-2 h-4 w-4" />
               Cambiar contraseña
+            </DropdownMenuItem>
+            {/* En el celular no hay teclado; en tablet o computador sí. */}
+            <DropdownMenuItem onSelect={abrirAyudaAtajos} className="hidden sm:flex">
+              <Keyboard className="mr-2 h-4 w-4" />
+              Atajos de teclado
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <SelectorApariencia />

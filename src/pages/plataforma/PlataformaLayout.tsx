@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, ScrollText, Search, Shield, ShieldCheck, Store, Users } from 'lucide-react'
+import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, Menu as MenuIcono, ScrollText, Search, Shield, ShieldCheck, Store, Users, X } from 'lucide-react'
 import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import {
   DropdownMenu,
@@ -12,12 +12,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
 import { useAuth } from '@/hooks/useAuth'
+import { PageLoader } from '@/components/shared/LoadingSpinner'
 import { cn } from '@/lib/utils'
 import { horaCorta } from './fechas'
 import { Buscador } from './Buscador'
 import { SudoProvider } from './sudo'
 import { useSudo } from './useSudo'
 import { PiezaVidrio } from './componentes'
+import { useTomarSesionPanel, useVigilarSesionPanel } from './sesionUnica'
 import { useIndicador } from './indicador'
 
 const SECCIONES = [
@@ -47,7 +49,7 @@ const MINUTOS_INACTIVIDAD = 30
  * el 2FA (DosPasosPage); las acciones delicadas piden además el código otra vez.
  */
 export function PlataformaLayout() {
-  const { vista, salirDeVista } = useAuth()
+  const { user, vista, salirDeVista } = useAuth()
   const [buscando, setBuscando] = useState(false)
 
   // Si llega al panel viendo una vidriería (menú, barra de direcciones), deja de verla.
@@ -62,6 +64,12 @@ export function PlataformaLayout() {
   useCierrePorInactividad()
   const { pathname } = useLocation()
   const contenido = useRef<HTMLElement>(null)
+  // Una sola sesión del panel a la vez: la toma al abrir y vigila que siga siendo suya.
+  const sesionLista = useTomarSesionPanel()
+  useVigilarSesionPanel(sesionLista ? (user?.id ?? null) : null, true)
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  // Al cambiar de página (también desde el buscador) el menú del celular se cierra.
+  useEffect(() => setMenuAbierto(false), [pathname])
 
 
   useEffect(() => {
@@ -83,12 +91,12 @@ export function PlataformaLayout() {
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(55rem_38rem_at_95%_-8%,rgba(0,113,227,0.13),transparent_70%),radial-gradient(45rem_32rem_at_-5%_105%,rgba(175,82,222,0.10),transparent_70%),radial-gradient(35rem_25rem_at_45%_55%,rgba(52,199,89,0.05),transparent_70%)]"
         />
-        <Menu />
+        <Menu abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          <BarraSuperior onBuscar={() => setBuscando(true)} contenido={contenido} />
+          <BarraSuperior onBuscar={() => setBuscando(true)} onMenu={() => setMenuAbierto(true)} contenido={contenido} />
           <main ref={contenido} className="flex-1 overflow-y-auto">
             <div key={pathname} className="panel-apple-pagina mx-auto max-w-6xl px-4 py-8 lg:px-10">
-              <Outlet />
+              {sesionLista ? <Outlet /> : <PageLoader />}
             </div>
           </main>
         </div>
@@ -119,7 +127,8 @@ function useCierrePorInactividad() {
   }, [signOut])
 }
 
-function Menu() {
+/** Menú lateral. En el celular se desliza desde la izquierda con el botón ☰ de la barra. */
+function Menu({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const { user, usuario, vista, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
@@ -134,7 +143,15 @@ function Menu() {
     .join('')
 
   return (
-    <aside className="relative hidden w-60 shrink-0 flex-col border-r border-gris-900/[0.06] bg-superficie/55 backdrop-blur-2xl md:flex">
+    <>
+    {abierto && <div className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm md:hidden" onClick={onCerrar} aria-hidden />}
+    <aside
+      className={cn(
+        'fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-gris-900/[0.06] bg-superficie/80 backdrop-blur-2xl transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]',
+        'md:relative md:z-auto md:w-60 md:translate-x-0 md:bg-superficie/55',
+        abierto ? 'translate-x-0' : '-translate-x-full'
+      )}
+    >
       <div className="flex h-16 items-center gap-2.5 px-5">
         <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-gradient-to-br from-[#2f8cff] to-[#5e5ce6] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_2px_6px_-1px_rgba(0,113,227,0.5)]">
           <Layers className="h-4 w-4" strokeWidth={2.25} />
@@ -143,6 +160,9 @@ function Menu() {
           <span className="block text-[15px] font-semibold tracking-[-0.01em]">VidrioSystem</span>
           <span className="block text-[11px] text-gris-500">Administración</span>
         </span>
+        <button type="button" onClick={onCerrar} className="ml-auto rounded-full p-1.5 text-gris-500 hover:bg-gris-900/[0.05] md:hidden" aria-label="Cerrar menú">
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
       <nav ref={navRef} className="relative flex-1 space-y-5 overflow-y-auto px-3 py-3">
@@ -155,6 +175,7 @@ function Menu() {
                 key={to}
                 to={to}
                 end={end}
+                onClick={onCerrar}
                 className={({ isActive }) =>
                   cn(
                     'relative z-10 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[14px] transition-colors duration-300',
@@ -219,6 +240,7 @@ function Menu() {
 
       <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} claseBoton="rounded-full bg-apple-azul hover:bg-apple-azul-oscuro" />
     </aside>
+    </>
   )
 }
 
@@ -255,9 +277,8 @@ function useBarraAlBajar(contenido: RefObject<HTMLElement | null>) {
 // El atajo funciona con Ctrl+K (Windows) y ⌘K (Mac); esto solo decide qué mostrar en la ayuda.
 const esMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 
-function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenido: RefObject<HTMLElement | null> }) {
+function BarraSuperior({ onBuscar, onMenu, contenido }: { onBuscar: () => void; onMenu: () => void; contenido: RefObject<HTMLElement | null> }) {
   const { sudoHasta } = useSudo()
-  const { signOut } = useAuth()
   const navigate = useNavigate()
   const { linea, titulo } = useBarraAlBajar(contenido)
   return (
@@ -267,16 +288,18 @@ function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenid
         linea ? 'border-gris-900/[0.08] bg-superficie/60' : 'border-transparent bg-transparent'
       )}
     >
-      <p className="text-sm font-semibold md:hidden">VidrioSystem</p>
+      <button type="button" onClick={onMenu} className="-ml-1.5 shrink-0 rounded-full p-1.5 text-gris-700 hover:bg-gris-900/[0.05] md:hidden" aria-label="Abrir menú">
+        <MenuIcono className="h-5 w-5" />
+      </button>
       <button
         type="button"
         onClick={onBuscar}
         title={`Buscar (${esMac ? '⌘K' : 'Ctrl K'})`}
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex h-9 w-full max-w-xs items-center gap-2 rounded-lg bg-gris-900/[0.05] px-3 text-sm text-gris-600 transition-colors hover:bg-gris-900/[0.08] xl:max-w-sm"
+        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-gris-900/[0.05] px-3 text-sm text-gris-600 transition-colors hover:bg-gris-900/[0.08] sm:max-w-xs xl:max-w-sm"
       >
-        <Search className="h-4 w-4 text-gris-500" />
-        <span className="flex-1 truncate text-left">Buscar vidriería o usuario…</span>
+        <Search className="h-4 w-4 shrink-0 text-gris-500" />
+        <span className="flex-1 truncate text-left">Buscar<span className="hidden sm:inline"> vidriería o usuario</span>…</span>
       </button>
 
       {/* Título pequeño de la página: aparece cuando el grande se esconde al bajar. */}
@@ -290,10 +313,11 @@ function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenid
         {titulo}
       </p>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-3">
         <button
           type="button"
           onClick={() => navigate('/plataforma/seguridad')}
+          aria-label={sudoHasta ? 'Verificado' : 'Sin verificar'}
           className={cn(
             'flex items-center gap-1.5 rounded-full bg-gradient-to-b from-superficie/90 to-superficie/60 py-1.5 pl-2.5 pr-3 text-xs backdrop-blur-md transition-shadow',
             'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.08)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_3px_10px_-2px_rgba(0,0,0,0.14)]'
@@ -309,13 +333,11 @@ function BarraSuperior({ onBuscar, contenido }: { onBuscar: () => void; contenid
           ) : (
             <Shield className="h-4 w-4 text-gris-400" strokeWidth={2.2} />
           )}
-          <span className={cn('font-medium', sudoHasta ? 'text-gris-800' : 'text-gris-500')}>
+          {/* En el celular basta el escudo (verde = verificado). */}
+          <span className={cn('hidden font-medium sm:inline', sudoHasta ? 'text-gris-800' : 'text-gris-500')}>
             {sudoHasta ? 'Verificado' : 'Sin verificar'}
           </span>
           {sudoHasta && <span className="hidden text-gris-500 sm:inline">hasta {horaCorta(sudoHasta.toISOString())}</span>}
-        </button>
-        <button type="button" onClick={signOut} className="text-xs text-gris-500 hover:text-gris-900 md:hidden">
-          Salir
         </button>
       </div>
     </div>
