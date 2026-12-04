@@ -173,8 +173,10 @@ const notaItemHtml = (item: CotizacionItem) =>
 /**
  * `conNotas` agrega las notas de cada producto para el cliente; el recibo no las
  * lleva. Las especificaciones (`notas`) son de producción y no salen aquí.
+ * `conCantidad` en false quita cantidad y precio unitario: cada producto sale
+ * solo con su total (`cotizaciones.mostrar_cantidad`).
  */
-export function tablaItemsHtml(items: CotizacionItem[], { conNotas = false } = {}) {
+export function tablaItemsHtml(items: CotizacionItem[], { conNotas = false, conCantidad = true } = {}) {
   const filas = items.map((item) => {
     const porLado = detalleMedidasPorLado(medidasDeItem(item))
     return `
@@ -184,15 +186,15 @@ export function tablaItemsHtml(items: CotizacionItem[], { conNotas = false } = {
           ${porLado ? `<br/><span class="dim">${escapar(porLado)}</span>` : ''}
           ${conNotas ? notaItemHtml(item) : ''}
         </td>
-        <td class="right">${formatCantidad(item.cantidad)}</td>
-        <td class="right">${formatCOP(item.precio_unitario)}</td>
+        ${conCantidad ? `<td class="right">${formatCantidad(item.cantidad)}</td>
+        <td class="right">${formatCOP(item.precio_unitario)}</td>` : ''}
         <td class="right"><strong>${formatCOP(item.precio_total)}</strong></td>
       </tr>`
   }).join('')
   return `
   <table>
     <thead>
-      <tr><th>Descripción</th><th class="right">Cant.</th><th class="right">Precio unit.</th><th class="right">Total</th></tr>
+      <tr><th>Descripción</th>${conCantidad ? '<th class="right">Cant.</th><th class="right">Precio unit.</th>' : ''}<th class="right">Total</th></tr>
     </thead>
     <tbody>${filas}</tbody>
   </table>`
@@ -285,7 +287,7 @@ export function htmlCotizacion(
   ${eleccion.length > 0 ? `
   <div class="caja" style="margin-bottom:12px"><h2>Su elección</h2>${eleccion.map((e) => `<div>✓ ${escapar(e)}</div>`).join('')}</div>` : ''}
 
-  ${tablaItemsHtml(cot.items ?? [], { conNotas: true })}
+  ${tablaItemsHtml(cot.items ?? [], { conNotas: true, conCantidad: cot.mostrar_cantidad })}
   ${cierreHtml(cot, cot.anticipo_solicitado_pct, cobros.abonado, cobros.saldo)}
 
   ${pieHtml(cot.notas, ctx.cuentas)}`
@@ -346,17 +348,18 @@ const coloresParte = (cat: EnvioCategoria | null) => {
 }
 
 /**
- * Todos los productos de la opción: descripción completa, medidas, cantidad y
- * notas. Sin precio por producto: la tarjeta lleva el total de la opción.
+ * Todos los productos de la opción: descripción completa, medidas, cantidad
+ * (si la cotización la muestra) y notas. Sin precio por producto: la tarjeta
+ * lleva el total de la opción.
  */
-function itemsTarjetaHtml(items: CotizacionItem[]) {
+function itemsTarjetaHtml(items: CotizacionItem[], conCantidad: boolean) {
   return `<ul class="items">${items.map((item) => {
     // Las del configurador ya traen las medidas en la descripción.
     const medidas = item.ancho_cm && item.alto_cm && !item.descripcion.includes(`${item.ancho_cm}×${item.alto_cm}`)
       ? `${item.ancho_cm} × ${item.alto_cm} cm`
       : null
     const porLado = detalleMedidasPorLado(medidasDeItem(item))
-    const datos = [medidas, porLado, `Cant. ${formatCantidad(item.cantidad)}`].filter(Boolean) as string[]
+    const datos = [medidas, porLado, conCantidad ? `Cant. ${formatCantidad(item.cantidad)}` : null].filter(Boolean) as string[]
     return `
         <li>
           <div class="desc">${escapar(item.descripcion)}</div>
@@ -396,7 +399,7 @@ function htmlEnvioEnTarjetas(
           <span class="letra">${escapar(o.opcion_etiqueta ?? '')}</span>
           <span class="nombre">${escapar(o.opcion_nombre ?? `Opción ${o.opcion_etiqueta}`)}</span>
         </div>
-        ${itemsTarjetaHtml(o.items)}
+        ${itemsTarjetaHtml(o.items, o.mostrar_cantidad)}
         <div class="precio">${formatCOP(o.total)}</div>
         ${variasOpciones ? `<div class="dif">${
           o.total - minimo > 0.5 ? `+ ${formatCOP(o.total - minimo)} frente a la más económica` : 'La más económica'

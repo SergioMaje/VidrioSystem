@@ -323,6 +323,11 @@ export interface Cotizacion {
    * mínimo que se exige al cobrar es ANTICIPO_MIN_PCT.
    */
   anticipo_solicitado_pct: number | null
+  /**
+   * El cliente ve la cantidad y el precio unitario de cada producto. False:
+   * cada producto sale solo con su total. Es del envío, como el anticipo.
+   */
+  mostrar_cantidad: boolean
   created_at: string
   updated_at: string
   cliente?: Cliente

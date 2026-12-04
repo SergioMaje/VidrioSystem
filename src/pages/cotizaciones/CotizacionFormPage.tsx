@@ -102,6 +102,8 @@ type DatosFormulario = {
   notas: string
   /** % de anticipo tal como se escribió; vacío = sin condiciones de pago. */
   anticipoPct: string
+  /** El cliente ve cantidad y precio unitario de cada producto. */
+  mostrarCantidad: boolean
   categorias: CategoriaForm[]
   opciones: OpcionForm[]
   activa: number
@@ -113,6 +115,7 @@ type EnvioCargado = {
   fechaVencimiento: string
   notas: string
   anticipoPct: string
+  mostrarCantidad: boolean
   categorias: CategoriaForm[]
   opciones: OpcionForm[]
   /** La opción desde la que se abrió la edición. */
@@ -167,6 +170,7 @@ function envioAFormulario(base: ConItems, grupo: ConItems[] | undefined, cats: E
     fechaVencimiento: base.fecha_vencimiento || vencimientoPorDefecto(),
     notas: base.notas || '',
     anticipoPct: base.anticipo_solicitado_pct?.toString() ?? '',
+    mostrarCantidad: base.mostrar_cantidad,
     categorias: catsVivas.map((cat) => ({
       id: cat.id,
       orden: cat.orden,
@@ -217,6 +221,8 @@ export function CotizacionFormPage() {
   const [fechaVencimiento, setFechaVencimiento] = useState(fechaInicial)
   const [notas, setNotas] = useState('')
   const [anticipoPct, setAnticipoPct] = useState('')
+  // Una cotización nueva arranca sin mostrarle la cantidad al cliente.
+  const [mostrarCantidad, setMostrarCantidad] = useState(false)
   const [categorias, setCategorias] = useState<CategoriaForm[]>([])
   const [opciones, setOpciones] = useState<OpcionForm[]>(() => [opcionVacia()])
   const [activa, setActiva] = useState(0)
@@ -251,6 +257,7 @@ export function CotizacionFormPage() {
     setFechaVencimiento(envio.fechaVencimiento)
     setNotas(envio.notas)
     setAnticipoPct(envio.anticipoPct)
+    setMostrarCantidad(envio.mostrarCantidad)
     setCategorias(envio.categorias)
     setOpciones(envio.opciones)
     setActiva(envio.activa)
@@ -264,6 +271,7 @@ export function CotizacionFormPage() {
       setFechaVencimiento(envioOrigen.fecha_vencimiento || vencimientoPorDefecto())
       setNotas(envioOrigen.notas || '')
       setAnticipoPct(envioOrigen.anticipo_solicitado_pct?.toString() ?? '')
+      setMostrarCantidad(envioOrigen.mostrar_cantidad)
       if (envioOrigen.categoria_id) {
         setOpciones([opcionVacia(null, { descuentoPct: envioOrigen.descuento_pct, ivaPct: envioOrigen.iva_pct })])
       }
@@ -293,6 +301,7 @@ export function CotizacionFormPage() {
         fechaVencimiento: envioOrigen.fecha_vencimiento || fechaInicial,
         notas: envioOrigen.notas || '',
         anticipoPct: envioOrigen.anticipo_solicitado_pct?.toString() ?? '',
+        mostrarCantidad: envioOrigen.mostrar_cantidad,
         categorias: [],
         opciones: [envioOrigen.categoria_id
           ? opcionVacia(null, { descuentoPct: envioOrigen.descuento_pct, ivaPct: envioOrigen.iva_pct })
@@ -301,7 +310,7 @@ export function CotizacionFormPage() {
     }
     if (!modoEdicion) {
       return JSON.stringify({
-        clienteId: '', fechaVencimiento: fechaInicial, notas: '', anticipoPct: '', categorias: [],
+        clienteId: '', fechaVencimiento: fechaInicial, notas: '', anticipoPct: '', mostrarCantidad: false, categorias: [],
         opciones: [opcionVacia(null, { descuentoPct: 0, ivaPct: ivaDefecto })],
       })
     }
@@ -311,11 +320,12 @@ export function CotizacionFormPage() {
       fechaVencimiento: cargado.fechaVencimiento,
       notas: cargado.notas,
       anticipoPct: cargado.anticipoPct,
+      mostrarCantidad: cargado.mostrarCantidad,
       categorias: cargado.categorias,
       opciones: cargado.opciones,
     })
   }, [modoAgregar, envioOrigen, modoEdicion, cargado, fechaInicial, ivaDefecto])
-  const actual = JSON.stringify({ clienteId, fechaVencimiento, notas, anticipoPct, categorias, opciones })
+  const actual = JSON.stringify({ clienteId, fechaVencimiento, notas, anticipoPct, mostrarCantidad, categorias, opciones })
   useCambiosSinGuardar(inicial !== null && actual !== inicial)
 
   // ── Borrador local: lo que se lleva sobrevive a salir, recargar o cerrar ──
@@ -336,6 +346,7 @@ export function CotizacionFormPage() {
     setNotas(d.notas)
     // Los borradores guardados antes de este campo no lo traen.
     setAnticipoPct(d.anticipoPct ?? '')
+    setMostrarCantidad(d.mostrarCantidad ?? false)
     setCategorias(d.categorias)
     setOpciones(d.opciones)
     setActiva(Math.min(Math.max(0, nuevaActiva), d.opciones.length - 1))
@@ -604,6 +615,7 @@ export function CotizacionFormPage() {
           fecha_vencimiento: fechaVencimiento,
           notas: notas.trim() || null,
           anticipo_solicitado_pct: anticipo,
+          mostrar_cantidad: mostrarCantidad,
           categorias: categorias.map((c) => ({
             id: c.id ?? null,
             nombre: c.nombre.trim(),
@@ -658,6 +670,7 @@ export function CotizacionFormPage() {
           fecha_vencimiento: fechaVencimiento,
           notas: notas || undefined,
           anticipo_solicitado_pct: anticipo,
+          mostrar_cantidad: mostrarCantidad,
           categorias: porCategoria ? categorias : undefined,
           opciones: opciones.map((o) => ({
             nombre: o.nombre,
@@ -780,6 +793,8 @@ export function CotizacionFormPage() {
         onNotasChange={setNotas}
         anticipoPct={anticipoPct}
         onAnticipoPctChange={setAnticipoPct}
+        mostrarCantidad={mostrarCantidad}
+        onMostrarCantidadChange={setMostrarCantidad}
         items={items}
         onUpdateItem={handleUpdateItem}
         onRemoveItem={handleRemoveItem}

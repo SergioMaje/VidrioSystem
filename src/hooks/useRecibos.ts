@@ -19,7 +19,8 @@ export interface DatosRecibo {
   cotizacion: {
     datos: Pick<
       Cotizacion,
-      'id' | 'numero' | 'subtotal' | 'descuento_pct' | 'iva_pct' | 'total' | 'opcion_etiqueta' | 'opcion_nombre'
+      | 'id' | 'numero' | 'subtotal' | 'descuento_pct' | 'iva_pct' | 'total' | 'opcion_etiqueta' | 'opcion_nombre'
+      | 'mostrar_cantidad'
     > & {
       cliente: Cliente | null
       categoria: Pick<EnvioCategoria, 'nombre'> | null
@@ -63,7 +64,7 @@ export async function obtenerDatosRecibo(ventaId: string): Promise<DatosRecibo> 
       supabase
         .from('cotizaciones')
         .select(
-          'id, numero, subtotal, descuento_pct, iva_pct, total, opcion_etiqueta, opcion_nombre, cliente:clientes(*), categoria:envio_categorias(nombre), items:cotizacion_items(*)'
+          'id, numero, subtotal, descuento_pct, iva_pct, total, opcion_etiqueta, opcion_nombre, mostrar_cantidad, cliente:clientes(*), categoria:envio_categorias(nombre), items:cotizacion_items(*)'
         )
         .eq('id', v.cotizacion_id)
         .single(),

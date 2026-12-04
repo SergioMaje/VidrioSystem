@@ -33,6 +33,9 @@ interface PanelCotizacionProps {
   /** % de anticipo que pide el envío, tal como se escribe; vacío = sin condiciones de pago. */
   anticipoPct: string
   onAnticipoPctChange: (v: string) => void
+  /** El cliente ve cantidad y precio unitario de cada producto; es del envío. */
+  mostrarCantidad: boolean
+  onMostrarCantidadChange: (v: boolean) => void
   items: ItemCotizacion[]
   onUpdateItem: (idx: number, field: 'cantidad' | 'precio_unitario', value: number) => void
   onRemoveItem: (idx: number) => void
@@ -66,7 +69,7 @@ interface PanelCotizacionProps {
   descuentoDelEnvio?: 'editable' | 'bloqueado' | null
   nombreOpcion?: string
   onNombreOpcionChange?: (v: string) => void
-  /** Al agregar una opción, cliente, vencimiento, notas y anticipo son del envío y no se tocan. */
+  /** Al agregar una opción, cliente, vencimiento, notas, anticipo y cantidad son del envío y no se tocan. */
   datosEnvioBloqueados?: boolean
 }
 
@@ -79,6 +82,8 @@ export function PanelCotizacion({
   onNotasChange,
   anticipoPct,
   onAnticipoPctChange,
+  mostrarCantidad,
+  onMostrarCantidadChange,
   items,
   onUpdateItem,
   onRemoveItem,
@@ -466,6 +471,24 @@ export function PanelCotizacion({
                 : anticipo === null
                   ? 'Vacío: la cotización no dice cuánto anticipo pide.'
                   : `${textoAnticipoSolicitado(anticipo, total)}.${datosEnvioBloqueados ? ' Es el del envío.' : variasOpciones ? ' Aplica a todo el envío.' : ''}`}
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={mostrarCantidad}
+                onChange={(e) => onMostrarCantidadChange(e.target.checked)}
+                disabled={datosEnvioBloqueados}
+              />
+              Mostrar cantidad y precio unitario al cliente
+            </label>
+            <p className="text-xs text-muted-foreground">
+              {mostrarCantidad
+                ? 'La cotización, el recibo y la cuenta de cobro muestran cantidad y precio unitario.'
+                : 'Sin marcar, cada producto sale solo con su total.'}
             </p>
           </div>
 

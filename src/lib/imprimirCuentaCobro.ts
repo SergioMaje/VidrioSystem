@@ -18,7 +18,7 @@ import type { Cliente, Cotizacion, CotizacionItem, CuentaCobro, CotizacionSaldo 
 
 export interface DatosCuentaCobro {
   cuenta: CuentaCobro
-  cotizacion: Pick<Cotizacion, 'id' | 'numero' | 'subtotal' | 'descuento_pct' | 'iva_pct' | 'total'> & {
+  cotizacion: Pick<Cotizacion, 'id' | 'numero' | 'subtotal' | 'descuento_pct' | 'iva_pct' | 'total' | 'mostrar_cantidad'> & {
     cliente: Cliente | null
     items: CotizacionItem[]
   }
@@ -36,7 +36,7 @@ export async function obtenerDatosCuentaCobro(cuentaId: string): Promise<DatosCu
   const [cot, orden, saldo] = await Promise.all([
     supabase
       .from('cotizaciones')
-      .select('id, numero, subtotal, descuento_pct, iva_pct, total, cliente:clientes(*), items:cotizacion_items(*)')
+      .select('id, numero, subtotal, descuento_pct, iva_pct, total, mostrar_cantidad, cliente:clientes(*), items:cotizacion_items(*)')
       .eq('id', cc.cotizacion_id)
       .single(),
     cc.orden_id
@@ -162,7 +162,7 @@ export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion)
 
   <div class="detalle">
     <h2>Detalle del trabajo</h2>
-    ${tablaItemsHtml(cotizacion.items ?? [])}
+    ${tablaItemsHtml(cotizacion.items ?? [], { conCantidad: cotizacion.mostrar_cantidad })}
     <div class="totales">${totalesFilasHtml(cotizacion)}</div>
   </div>
 
