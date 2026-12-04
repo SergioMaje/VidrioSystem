@@ -7,7 +7,7 @@ import { fechaCorta, etiquetaMesEje } from './fechas'
 import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio, Cargando, Desplegable } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
-import { COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
+import { cambioIngresoDelMes, COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
 
 const mesLargo = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -23,8 +23,14 @@ export function CobrosPage() {
     const lista = empresas ?? []
     const vencidas = lista.filter((e) => estadoCobro(e) === 'vencido')
     const proximos = lista.filter((e) => e.activa && e.proximo_cobro && (e.plan === 'mensual' || e.plan === 'anual') && diasHasta(e.proximo_cobro) >= 0 && diasHasta(e.proximo_cobro) <= 30)
+    const masViejo = vencidas.reduce<string | null>((m, e) => (!m || (e.proximo_cobro ?? m) < m ? e.proximo_cobro : m), null)
+    const proximo = proximos.reduce<string | null>((m, e) => (!m || (e.proximo_cobro ?? m) < m ? e.proximo_cobro : m), null)
     return {
       mrr: lista.reduce((s, e) => s + ingresoMensual(e), 0),
+      cambioMrr: cambioIngresoDelMes(lista, mesActual).cambio,
+      pagosMes: (pagos ?? []).filter((p) => p.fecha.startsWith(mesActual)).length,
+      diasVencido: masViejo ? -diasHasta(masViejo) : 0,
+      diasProximo: proximo ? diasHasta(proximo) : null,
       cobradoMes: (pagos ?? []).filter((p) => p.fecha.startsWith(mesActual)).reduce((s, p) => s + p.valor, 0),
       vencido: vencidas.reduce((s, e) => s + e.valor_plan, 0),
       nVencidas: vencidas.length,
@@ -89,24 +95,53 @@ export function CobrosPage() {
       <Cifras
         cargando={cargandoEmpresas || cargandoPagos}
         items={[
-          { etiqueta: 'Ingreso mensual esperado', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
           {
-            etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`,
+            etiqueta: 'Ingreso mensual esperado',
+            valor: formatCOP(cifras.mrr),
+            cambio:
+              cifras.cambioMrr > 0
+                ? { texto: `+${formatCOP(cifras.cambioMrr)} este mes`, tono: 'bien', icono: 'sube' }
+                : cifras.cambioMrr < 0
+                  ? { texto: `−${formatCOP(-cifras.cambioMrr)} este mes`, tono: 'mal', icono: 'baja' }
+                  : { texto: 'Sin cambios este mes', tono: 'neutro' },
+          },
+          {
+            etiqueta: 'Cobrado este mes',
             valor: formatCOP(cifras.cobradoMes),
-            nota: ((n) => (n === 0 ? 'Ningún pago aún' : n === 1 ? '1 pago registrado' : `${n} pagos registrados`))(
-              (pagos ?? []).filter((p) => p.fecha.startsWith(mesActual)).length
-            ),
+            progreso: {
+              valor: cifras.cobradoMes,
+              total: Math.max(cifras.mrr, cifras.cobradoMes),
+              texto:
+                cifras.pagosMes === 0
+                  ? 'Ningún pago aún'
+                  : `${cifras.pagosMes} pago${cifras.pagosMes === 1 ? '' : 's'} · de lo esperado`,
+              color: 'verde',
+            },
           },
           {
             etiqueta: 'Vencido',
             valor: formatCOP(cifras.vencido),
-            nota: cifras.nVencidas === 0 ? 'Ninguna' : cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
             alerta: cifras.vencido > 0,
+            cambio:
+              cifras.nVencidas > 0
+                ? {
+                    texto: `${cifras.nVencidas} vidriería${cifras.nVencidas === 1 ? '' : 's'} · la más vieja hace ${cifras.diasVencido} día${cifras.diasVencido === 1 ? '' : 's'}`,
+                    tono: 'mal',
+                  }
+                : { texto: 'Todas al día', tono: 'bien', icono: 'check' },
           },
           {
             etiqueta: 'Por cobrar, 30 días',
             valor: formatCOP(cifras.porCobrar),
-            nota: cifras.nProximos === 0 ? 'Ninguno' : cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
+            cambio: {
+              texto:
+                cifras.nProximos === 0
+                  ? 'Nada en los próximos 30 días'
+                  : `${cifras.nProximos} cobro${cifras.nProximos === 1 ? '' : 's'} · el próximo ${
+                      cifras.diasProximo === 0 ? 'hoy' : cifras.diasProximo === 1 ? 'mañana' : `en ${cifras.diasProximo} días`
+                    }`,
+              tono: 'neutro',
+            },
           },
         ]}
       />

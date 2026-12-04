@@ -7,9 +7,8 @@ import { Cifras, Encabezado, Etiqueta, Iniciales, Seccion, Vacio, type Tono, Acc
 import { GraficoEstudio } from './GraficoEstudio'
 import { DIAS_SIN_USO, diasDesde, haceCuanto, sinUso, fechaHoraCorta, fechaCorta } from './fechas'
 import { hoyISO } from './periodos'
-import { estadoCobro, ingresoMensual, textoCobro } from './negocio'
+import { cambioIngresoDelMes, estadoCobro, ingresoMensual, textoCobro } from './negocio'
 
-const diaBogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' })
 const hoyLargo = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
 /** Portada del panel del superadmin: el negocio y el uso de todas las vidrierías. */
@@ -22,19 +21,16 @@ export function ResumenPlataformaPage() {
     const vencidas = activas.filter((e) => estadoCobro(e) === 'vencido')
     // Movimiento del mes (hora de Colombia): altas nuevas y suspensiones.
     const mes = hoyISO().slice(0, 7)
-    const deEsteMes = (f: string | null) => !!f && diaBogota.format(new Date(f)).slice(0, 7) === mes
-    const nuevas = activas.filter((e) => deEsteMes(e.created_at))
-    const bajas = lista.filter((e) => !e.activa && deEsteMes(e.suspendida_at))
-    const mensual = (e: EmpresaResumen) => ingresoMensual({ ...e, activa: true })
+    const mov = cambioIngresoDelMes(lista, mes)
     const masViejo = vencidas.reduce<string | null>((m, e) => (!m || (e.proximo_cobro ?? m) < m ? e.proximo_cobro : m), null)
     return {
       activas: activas.length,
       enPrueba: activas.filter((e) => e.plan === 'prueba').length,
       suspendidas: lista.length - activas.length,
       mrr: lista.reduce((s, e) => s + ingresoMensual(e), 0),
-      cambioMrr: nuevas.reduce((s, e) => s + mensual(e), 0) - bajas.reduce((s, e) => s + mensual(e), 0),
-      nuevas: nuevas.length,
-      bajas: bajas.length,
+      cambioMrr: mov.cambio,
+      nuevas: mov.nuevas,
+      bajas: mov.bajas,
       vencidas: vencidas.length,
       diasVencido: masViejo ? (diasDesde(masViejo) ?? 0) : 0,
       valorVencido: vencidas.reduce((s, e) => s + e.valor_plan, 0),

@@ -104,3 +104,22 @@ export function accionAuditoria(accion: string) {
 /** Colores de los gráficos del panel. */
 export const COLOR_TINTA = '#0071e3'
 export const COLOR_VENTA = '#34c759'
+
+const diaBogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' })
+
+/**
+ * Cuánto cambió el ingreso mensual este mes (hora de Colombia): suma lo que pagan las
+ * vidrierías dadas de alta este mes y resta las suspendidas este mes. No ve cambios de
+ * plan (la base no guarda su historial).
+ */
+export function cambioIngresoDelMes(lista: EmpresaResumen[], mes: string): { cambio: number; nuevas: number; bajas: number } {
+  const deEsteMes = (f: string | null) => !!f && diaBogota.format(new Date(f)).slice(0, 7) === mes
+  const mensual = (e: EmpresaResumen) => ingresoMensual({ ...e, activa: true })
+  const nuevas = lista.filter((e) => e.activa && deEsteMes(e.created_at))
+  const bajas = lista.filter((e) => !e.activa && deEsteMes(e.suspendida_at))
+  return {
+    cambio: nuevas.reduce((t, e) => t + mensual(e), 0) - bajas.reduce((t, e) => t + mensual(e), 0),
+    nuevas: nuevas.length,
+    bajas: bajas.length,
+  }
+}
