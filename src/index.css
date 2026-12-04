@@ -539,3 +539,8 @@
 /* Las tarjetas dentro de una cuadrícula pueden encogerse: un gráfico o una tabla ya no
    empujan la página hacia el lado en el celular. */
 .panel-apple .grid > * { min-width: 0; }
+
+/* Indicador de actividad (LoadingSpinner): cada rayita se apaga en turno. */
+.indicador-actividad rect { animation: indicador-rayita 1s linear infinite; opacity: 0.25; }
+@keyframes indicador-rayita { 0% { opacity: 1; } 100% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .indicador-actividad rect { animation: none; } }

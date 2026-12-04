@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { KeyRound, LogOut } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -37,6 +37,10 @@ export function Navbar() {
   const { user, usuario, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
   const title = getTitle(location.pathname)
+  // La pestaña del navegador dice dónde estás: «Inventario · VidrioSystem».
+  useEffect(() => {
+    document.title = title === 'VidrioSystem' ? title : `${title} · VidrioSystem`
+  }, [title])
   // El apellido es opcional: sin él, `apellido[0]` daría "undefined".
   const initials = usuario
     ? `${usuario.nombre.charAt(0)}${usuario.apellido?.charAt(0) ?? ''}`.toUpperCase()
