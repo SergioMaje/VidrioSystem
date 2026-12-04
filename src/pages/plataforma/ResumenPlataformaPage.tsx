@@ -5,9 +5,11 @@ import { cn, diasHasta, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { Cifras, Encabezado, Etiqueta, Iniciales, Seccion, Vacio, type Tono, AccionRegistrada } from './componentes'
 import { GraficoEstudio } from './GraficoEstudio'
-import { DIAS_SIN_USO, haceCuanto, sinUso, fechaHoraCorta, fechaCorta } from './fechas'
+import { DIAS_SIN_USO, diasDesde, haceCuanto, sinUso, fechaHoraCorta, fechaCorta } from './fechas'
+import { hoyISO } from './periodos'
 import { estadoCobro, ingresoMensual, textoCobro } from './negocio'
 
+const diaBogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' })
 const hoyLargo = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
 
 /** Portada del panel del superadmin: el negocio y el uso de todas las vidrierías. */
@@ -18,13 +20,23 @@ export function ResumenPlataformaPage() {
     const lista = empresas ?? []
     const activas = lista.filter((e) => e.activa)
     const vencidas = activas.filter((e) => estadoCobro(e) === 'vencido')
+    // Movimiento del mes (hora de Colombia): altas nuevas y suspensiones.
+    const mes = hoyISO().slice(0, 7)
+    const deEsteMes = (f: string | null) => !!f && diaBogota.format(new Date(f)).slice(0, 7) === mes
+    const nuevas = activas.filter((e) => deEsteMes(e.created_at))
+    const bajas = lista.filter((e) => !e.activa && deEsteMes(e.suspendida_at))
+    const mensual = (e: EmpresaResumen) => ingresoMensual({ ...e, activa: true })
+    const masViejo = vencidas.reduce<string | null>((m, e) => (!m || (e.proximo_cobro ?? m) < m ? e.proximo_cobro : m), null)
     return {
       activas: activas.length,
       enPrueba: activas.filter((e) => e.plan === 'prueba').length,
       suspendidas: lista.length - activas.length,
       mrr: lista.reduce((s, e) => s + ingresoMensual(e), 0),
-      pagando: activas.filter((e) => ingresoMensual(e) > 0).length,
+      cambioMrr: nuevas.reduce((s, e) => s + mensual(e), 0) - bajas.reduce((s, e) => s + mensual(e), 0),
+      nuevas: nuevas.length,
+      bajas: bajas.length,
       vencidas: vencidas.length,
+      diasVencido: masViejo ? (diasDesde(masViejo) ?? 0) : 0,
       valorVencido: vencidas.reduce((s, e) => s + e.valor_plan, 0),
       usuarios: lista.reduce((s, e) => s + e.usuarios_activos, 0),
       usuariosTotal: lista.reduce((s, e) => s + e.usuarios_total, 0),
@@ -41,31 +53,43 @@ export function ResumenPlataformaPage() {
           {
             etiqueta: 'Ingreso mensual',
             valor: formatCOP(t.mrr),
-            progreso: { valor: t.pagando, total: t.activas, texto: `${t.pagando} de ${t.activas} vidrierías pagan`, color: 'verde' },
+            cambio:
+              t.cambioMrr > 0
+                ? { texto: `+${formatCOP(t.cambioMrr)} este mes`, tono: 'bien', icono: 'sube' }
+                : t.cambioMrr < 0
+                  ? { texto: `−${formatCOP(-t.cambioMrr)} este mes`, tono: 'mal', icono: 'baja' }
+                  : { texto: 'Sin cambios este mes', tono: 'neutro' },
           },
           {
             etiqueta: 'Vidrierías activas',
             valor: t.activas,
-            progreso: {
-              valor: t.activas,
-              total: t.activas + t.suspendidas,
-              texto: `${t.activas} de ${t.activas + t.suspendidas} activas${t.enPrueba > 0 ? ` · ${t.enPrueba} en prueba` : ''}`,
-              color: 'azul',
+            cambio: {
+              texto: [
+                t.nuevas > 0 ? `+${t.nuevas} este mes` : 'Ninguna nueva este mes',
+                t.suspendidas > 0 ? `${t.suspendidas} suspendida${t.suspendidas === 1 ? '' : 's'}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              tono: t.nuevas > 0 ? 'bien' : 'neutro',
+              icono: t.nuevas > 0 ? 'sube' : undefined,
             },
           },
           {
             etiqueta: 'Cobros vencidos',
             valor: formatCOP(t.valorVencido),
             alerta: t.vencidas > 0,
-            progreso:
+            cambio:
               t.vencidas > 0
-                ? { valor: t.vencidas, total: t.activas, texto: `${t.vencidas} de ${t.activas} sin pagar`, color: 'rojo' }
-                : { valor: t.activas, total: t.activas, texto: 'Todas al día', color: 'verde' },
+                ? {
+                    texto: `${t.vencidas} vidriería${t.vencidas === 1 ? '' : 's'} · la más vieja hace ${t.diasVencido} día${t.diasVencido === 1 ? '' : 's'}`,
+                    tono: 'mal',
+                  }
+                : { texto: 'Todas al día', tono: 'bien', icono: 'check' },
           },
           {
             etiqueta: 'Usuarios activos',
             valor: t.usuarios,
-            progreso: { valor: t.usuarios, total: t.usuariosTotal, texto: `${t.usuarios} de ${t.usuariosTotal} con acceso`, color: 'morado' },
+            progreso: { valor: t.usuarios, total: t.usuariosTotal, texto: `${t.usuarios} de ${t.usuariosTotal} con acceso`, color: 'azul' },
           },
         ]}
       />

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, Inbox, PauseCircle, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Inbox, PauseCircle, type LucideIcon } from 'lucide-react'
 import { cn, formatCOP } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { vidrio } from './estilos'
@@ -46,6 +46,12 @@ const RELLENO: Record<ColorCifra, string> = {
   gris: 'bg-gris-300',
 }
 
+export interface CambioCifra {
+  texto: ReactNode
+  tono: 'bien' | 'mal' | 'neutro'
+  icono?: 'sube' | 'baja' | 'check'
+}
+
 /** Cuánto del total: barra fina de un solo color con el texto «X de Y …» y el porcentaje. */
 export interface ProgresoCifra {
   valor: number
@@ -60,6 +66,8 @@ export interface Cifra {
   nota?: ReactNode
   alerta?: boolean
   progreso?: ProgresoCifra
+  /** Qué cambió (como en Bolsa): flecha o check y texto; verde si es bueno, rojo si es malo. */
+  cambio?: CambioCifra
 }
 
 /**
@@ -93,12 +101,27 @@ export function Cifras({ items, cargando }: { items: Cifra[]; cargando?: boolean
               >
                 {c.valor}
               </p>
-              {c.progreso ? <Progreso {...c.progreso} /> : c.nota && <p className="mt-auto pt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
+              {c.cambio ? <Cambio {...c.cambio} /> : c.progreso ? <Progreso {...c.progreso} /> : c.nota && <p className="mt-auto pt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
             </>
           )}
         </div>
       ))}
     </div>
+  )
+}
+
+function Cambio({ texto, tono, icono }: CambioCifra) {
+  const Icono = icono === 'sube' ? ArrowUpRight : icono === 'baja' ? ArrowDownRight : icono === 'check' ? CheckCircle2 : null
+  return (
+    <p
+      className={cn(
+        'mt-auto flex items-center gap-1 pt-3 text-[13px] font-medium',
+        tono === 'bien' ? 'text-apple-verde-texto' : tono === 'mal' ? 'text-apple-rojo-texto' : 'text-gris-500'
+      )}
+    >
+      {Icono && <Icono className="h-4 w-4 shrink-0" strokeWidth={2.4} />}
+      <span className="truncate">{texto}</span>
+    </p>
   )
 }
 
