@@ -21,7 +21,16 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 const MESES_ESP = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 type StockBajoItem = { id: string; nombre: string; stock_actual: number; stock_minimo: number; unidad_medida: { simbolo: string } | null }
-type PipelineConteo = Record<OrdenTrabajo['estado'], number> & { entregadasMes: number }
+type PipelineConteo = Record<OrdenTrabajo['estado'], number> & {
+  entregadasMes: number
+  /** Órdenes de cada etapa cuya entrega estimada ya pasó. */
+  atrasadas: Partial<Record<OrdenTrabajo['estado'], number>>
+}
+
+/** Fecha local AAAA-MM-DD; toISOString usa UTC y en la noche de Colombia ya es el día siguiente. */
+function fechaLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -74,15 +83,18 @@ export function DashboardPage() {
   const { data: pipeline } = useQuery({
     queryKey: ['dashboard_pipeline'],
     queryFn: async (): Promise<PipelineConteo> => {
-      const inicioMes = new Date()
-      inicioMes.setDate(1)
-      const inicioMesStr = inicioMes.toISOString().split('T')[0]
+      const hoy = new Date()
+      const hoyStr = fechaLocal(hoy)
+      const inicioMesStr = fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1))
+      const contarAtrasadas = (estado: OrdenTrabajo['estado']) =>
+        supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', estado).lt('fecha_entrega_estimada', hoyStr)
 
-      const [pendiente, enProduccion, lista, entregadasMes] = await Promise.all([
+      const [pendiente, enProduccion, lista, entregadasMes, ...atrasadas] = await Promise.all([
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'pendiente'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'en_produccion'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'lista'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'entregada').gte('fecha_entrega_real', inicioMesStr),
+        ...ESTADOS_ACTIVOS.map(contarAtrasadas),
       ])
 
       return {
@@ -92,6 +104,7 @@ export function DashboardPage() {
         entregada: 0,
         cancelada: 0,
         entregadasMes: entregadasMes.count ?? 0,
+        atrasadas: Object.fromEntries(ESTADOS_ACTIVOS.map((e, i) => [e, atrasadas[i].count ?? 0])),
       }
     },
   })
@@ -283,13 +296,14 @@ export function DashboardPage() {
                         ) : null
                       )}
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-gris-900/[0.06]">
+                  {/* Leyenda directo sobre la tarjeta, sin caja propia: solo líneas finas entre columnas. */}
+                  <div className="mt-3 grid grid-cols-3 divide-x divide-gris-900/[0.08]">
                     {ESTADOS_ACTIVOS.map((estado) => (
                       <button
                         key={estado}
                         type="button"
                         onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                        className="group flex items-center gap-3 bg-superficie px-3 py-3 text-left sm:px-4 transition-colors hover:bg-gris-50"
+                        className="group flex items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors first:pl-0 hover:bg-gris-900/[0.04] sm:px-4 sm:first:pl-0"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-gris-500 sm:text-[13px]">
@@ -299,8 +313,16 @@ export function DashboardPage() {
                           <p className="mt-0.5 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-gris-900">
                             {pipeline[estado]}
                           </p>
+                          {(() => {
+                            const n = pipeline.atrasadas[estado] ?? 0
+                            return (
+                              <p className={`mt-0.5 whitespace-nowrap text-[12px] sm:text-[13px] ${n > 0 ? 'text-apple-rojo-texto' : 'text-gris-400'}`}>
+                                {n > 0 ? `${n} atrasada${n === 1 ? '' : 's'}` : 'Al día'}
+                              </p>
+                            )
+                          })()}
                         </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 opacity-0 transition-opacity group-hover:opacity-100" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-colors group-hover:text-gris-500" />
                       </button>
                     ))}
                   </div>
