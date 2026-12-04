@@ -76,7 +76,7 @@
   .panel-apple [role='dialog'] {
     border-radius: 20px;
     border: 1px solid rgb(255 255 255 / 0.7);
-    background: rgb(255 255 255 / 0.82);
+    background: rgb(255 255 255 / 0.96);
     backdrop-filter: blur(40px) saturate(180%);
     box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 30px 80px -20px rgb(0 0 0 / 0.35);
   }
@@ -332,3 +332,6 @@
 .panel-apple :is(.text-blue-900) { color: #1d1d1f; }
 /* Esquinas: las cajas pequeñas (rounded-md) pasan de 6 a 10 px, como en macOS. */
 .panel-apple .rounded-md { border-radius: 10px; }
+/* Botones: el componente ya separa ícono y texto (gap); el mr-2 que traen las pantallas
+   duplicaba el espacio. */
+.panel-apple .gap-2 > svg:is(.mr-1, .mr-2, .ml-1, .ml-2) { margin-left: 0; margin-right: 0; }

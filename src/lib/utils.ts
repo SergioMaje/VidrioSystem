@@ -57,24 +57,19 @@ const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/
  * `new Date('2026-11-05')` se lee como medianoche UTC y en Colombia (UTC-5)
  * cae en el día anterior, así que las columnas `date` se parsean como fecha local.
  */
+const mesCortoApp = new Intl.DateTimeFormat('es-CO', { month: 'short' })
+
+/** Fecha al estilo Apple: «2 dic 2026» (sin ceros a la izquierda ni barras). */
 export function formatFecha(dateStr: string): string {
   const date = new Date(SOLO_FECHA.test(dateStr) ? dateStr + 'T00:00:00' : dateStr)
-  return new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date)
+  return `${date.getDate()} ${mesCortoApp.format(date).replace('.', '')} ${date.getFullYear()}`
 }
 
+/** «2 dic 2026, 5:13 p. m.» */
 export function formatFechaHora(dateStr: string): string {
   const date = new Date(dateStr)
-  return new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  const hora = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(date)
+  return `${formatFecha(dateStr)}, ${hora}`
 }
 
 /** Solo la hora: "08:14". Para cuando la fecha ya está en el contexto. */

@@ -186,7 +186,10 @@ export function CotizacionDetalle() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
-          <h2 className="text-xl font-bold">{cotizacion.numero}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{cotizacion.numero}</h2>
+            <Badge variant={cfg.variant} className={anulada ? 'px-3 py-1 text-sm' : undefined}>{cfg.label}</Badge>
+          </div>
           <p className="text-sm text-muted-foreground">
             {opcion && (
               <span className="font-medium text-foreground">
@@ -231,7 +234,6 @@ export function CotizacionDetalle() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Badge variant={cfg.variant} className={anulada ? 'px-3 py-1 text-sm' : undefined}>{cfg.label}</Badge>
         {credito && !anulada && (
           liquidada ? (
             <Badge variant="outline" className="gap-1" title="Aprobada con pago en $0 y pagada contra su cuenta de cobro">
@@ -420,14 +422,6 @@ export function CotizacionDetalle() {
 
       {esAdmin && <SolicitudAnticipoPanel cotizacion={cotizacion} />}
 
-      {esAdmin && cotizacion.estado === 'vendida' && (
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" className="text-destructive" onClick={() => setAnularCotizacionOpen(true)}>
-            <Ban className="mr-2 h-4 w-4" />
-            Anular cotización
-          </Button>
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
@@ -466,7 +460,7 @@ export function CotizacionDetalle() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Ãtems</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Ítems</CardTitle></CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
@@ -792,6 +786,15 @@ export function CotizacionDetalle() {
             navigate(`/cotizaciones/${destino}`, { state: origen })
           }}
         />
+      )}
+      {/* Acción destructiva al final de la página, como «Eliminar contacto» en Contactos. */}
+      {esAdmin && cotizacion.estado === 'vendida' && (
+        <div className="flex justify-center border-t border-gris-900/[0.06] pt-4">
+          <Button variant="ghost" className="text-apple-rojo hover:bg-apple-rojo/[0.07] hover:text-apple-rojo" onClick={() => setAnularCotizacionOpen(true)}>
+            <Ban className="h-4 w-4" />
+            Anular cotización
+          </Button>
+        </div>
       )}
       <AnularVentaDialog venta={aAnular} documento={cotizacion.numero} onClose={() => setAAnular(null)} />
       <AnularCotizacionDialog
