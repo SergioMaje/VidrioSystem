@@ -1,3 +1,4 @@
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -85,24 +86,24 @@ export function CarteraPage() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Resumen
-          titulo="Por cobrar"
-          valor={formatCOP(resumen.total)}
-          detalle={
-            resumen.sinCuenta > 0
+      <FranjaCifras
+        cifras={[
+          {
+            titulo: 'Por cobrar',
+            valor: formatCOP(resumen.total),
+            nota: resumen.sinCuenta > 0
               ? `${formatCOP(resumen.sinCuenta)} sin cuenta de cobro vigente`
-              : `${abiertas.length} cotizaci${abiertas.length === 1 ? 'ón' : 'ones'} con pago en $0`
-          }
-        />
-        <Resumen titulo="Vencido" valor={formatCOP(resumen.vencido)} destacado={resumen.vencido > 0} />
-        <Resumen titulo="Por vencer" valor={formatCOP(resumen.porVencer)} detalle="Entregadas, dentro del plazo" />
-        <Resumen
-          titulo="Por entregar"
-          valor={formatCOP(resumen.porEntregar)}
-          detalle={`${resumen.nPorEntregar} trabajo${resumen.nPorEntregar === 1 ? '' : 's'}: el plazo corre al entregar`}
-        />
-      </div>
+              : `${abiertas.length} cotizaci${abiertas.length === 1 ? 'ón' : 'ones'} con pago en $0`,
+          },
+          { titulo: 'Vencido', valor: formatCOP(resumen.vencido), tono: resumen.vencido > 0 ? 'rojo' : undefined, nota: resumen.vencido > 0 ? 'Cobrar primero' : 'Nada vencido' },
+          { titulo: 'Por vencer', valor: formatCOP(resumen.porVencer), nota: 'Entregadas, dentro del plazo' },
+          {
+            titulo: 'Por entregar',
+            valor: formatCOP(resumen.porEntregar),
+            nota: `${resumen.nPorEntregar} trabajo${resumen.nPorEntregar === 1 ? '' : 's'}: el plazo corre al entregar`,
+          },
+        ]}
+      />
 
       {resumen.tramos.size > 0 && (() => {
         // Antigüedad de la deuda como una sola barra, igual que el almacenamiento del iPhone.
@@ -259,14 +260,3 @@ export function CarteraPage() {
   )
 }
 
-function Resumen({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <p className="text-[13px] text-gris-500">{titulo}</p>
-        <p className={cn('mt-1 text-[22px] font-semibold tracking-[-0.02em] tabular-nums text-gris-900', destacado && 'text-apple-rojo-texto')}>{valor}</p>
-        {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
-      </CardContent>
-    </Card>
-  )
-}

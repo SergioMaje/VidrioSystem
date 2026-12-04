@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { traerTodo } from '@/lib/traerTodo'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Ban, Banknote, Download, FileSpreadsheet, HandCoins, Landmark, TrendingUp } from 'lucide-react'
+import { Ban, Banknote, Download, FileSpreadsheet, HandCoins, Landmark } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -181,6 +184,9 @@ export function ReportesPage() {
   const ingresos = pagosPeriodo?.filter((v) => !esVentaAnulada(v))
   const anuladas = (pagosPeriodo ?? []).filter(esVentaAnulada)
   const [verAnuladas, setVerAnuladas] = useState(false)
+  // Reportes largos: 50 filas y «Ver 50 más», igual que las listas (el total sí suma todo).
+  const pagInv = useMostrarMas(inventario ?? [], 'inventario')
+  const pagVentas = useMostrarMas(ventas ?? [], `${desde}|${hasta}`)
   const { data: desembolsos } = useDesembolsos(desde, hasta)
   const desembolsosVivos = (desembolsos ?? []).filter((d) => !d.anulado_at)
 
@@ -378,12 +384,12 @@ export function ReportesPage() {
               ) : !inventario || inventario.length === 0 ? (
                 <p className="py-12 text-center text-sm text-muted-foreground">No hay materiales en el inventario</p>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                        <th className="px-4 py-3 text-left">Código</th>
-                        <th className="px-4 py-3 text-left">Nombre</th>
+                        <th className="px-4 py-3 text-left">Material</th>
                         <th className="px-4 py-3 text-left">Categoría</th>
                         <th className="px-4 py-3 text-right">Existencias</th>
                         <th className="px-4 py-3 text-right">Costo unit.</th>
@@ -391,12 +397,14 @@ export function ReportesPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {inventario.map((item) => (
+                      {pagInv.visibles.map((item) => (
                         <tr key={item.id} className="border-b last:border-0 hover:bg-muted/30">
-                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{item.codigo}</td>
-                          <td className="px-4 py-3 font-medium">{item.nombre}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{item.categoria}</td>
-                          <td className="px-4 py-3 text-right font-mono">
+                          <td className="max-w-0 px-4 py-2.5" style={{ width: '45%' }}>
+                            <p className="truncate font-medium text-gris-900">{item.nombre}</p>
+                            <p className="truncate text-xs text-gris-400" title={item.codigo}>{item.codigo}</p>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{item.categoria}</td>
+                          <td className={`whitespace-nowrap px-4 py-2.5 text-right font-mono ${item.stock_actual < 0 ? 'text-apple-rojo-texto' : ''}`}>
                             {formatCantidad(item.stock_actual)} {item.unidad}
                           </td>
                           <td className="px-4 py-3 text-right font-mono">{formatCOP(item.precio_costo)}</td>
@@ -406,7 +414,7 @@ export function ReportesPage() {
                     </tbody>
                     <tfoot>
                       <tr className="border-t bg-muted/50">
-                        <td colSpan={5} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
+                        <td colSpan={4} className="px-4 py-3 text-right text-xs font-semibold uppercase text-muted-foreground">
                           Total valorizado
                         </td>
                         <td className="px-4 py-3 text-right font-bold">{formatCOP(totalInventario)}</td>
@@ -414,6 +422,8 @@ export function ReportesPage() {
                     </tfoot>
                   </table>
                 </div>
+                <MostrarMas {...pagInv} onVerMas={pagInv.verMas} />
+                </>
               )}
             </CardContent>
           </Card>
@@ -440,35 +450,13 @@ export function ReportesPage() {
           </Card>
 
           {ventas && (
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Card>
-                <CardContent className="flex items-center gap-4 p-5">
-                  <FileSpreadsheet className="h-8 w-8 text-muted-foreground" />
-                  <div>
-                    <p className="text-2xl font-bold">{ventas.length}</p>
-                    <p className="text-xs text-muted-foreground">Cotizaciones en el período</p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="flex items-center gap-4 p-5">
-                  <TrendingUp className="h-8 w-8 text-green-600" />
-                  <div>
-                    <p className="text-2xl font-bold">{formatCOP(totalVendidas)}</p>
-                    <p className="text-xs text-muted-foreground">Ventas concretadas</p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="flex items-center gap-4 p-5">
-                  <FileSpreadsheet className="h-8 w-8 text-blue-600" />
-                  <div>
-                    <p className="text-2xl font-bold">{formatCOP(totalVentas)}</p>
-                    <p className="text-xs text-muted-foreground">Total facturado (todas)</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <FranjaCifras
+              cifras={[
+                { titulo: 'Cotizaciones en el período', valor: ventas.length.toLocaleString('es-CO') },
+                { titulo: 'Ventas concretadas', valor: formatCOP(totalVendidas) },
+                { titulo: 'Total cotizado (todas)', valor: formatCOP(totalVentas) },
+              ]}
+            />
           )}
 
           <div className="flex items-center justify-between">
@@ -490,11 +478,12 @@ export function ReportesPage() {
                   No hay cotizaciones en el período seleccionado
                 </p>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-muted/50 text-xs font-medium uppercase text-muted-foreground">
-                        <th className="px-4 py-3 text-left">N° Cotización</th>
+                        <th className="px-4 py-3 text-left">Cotización</th>
                         <th className="px-4 py-3 text-left">Fecha</th>
                         <th className="px-4 py-3 text-left">Cliente</th>
                         <th className="px-4 py-3 text-center">Estado</th>
@@ -503,10 +492,10 @@ export function ReportesPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {ventas.map((cot) => (
+                      {pagVentas.visibles.map((cot) => (
                         <tr key={cot.id} className="border-b last:border-0 hover:bg-muted/30">
                           <td className="px-4 py-3 font-mono text-xs font-medium">{cot.numero}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{formatFecha(cot.created_at)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.created_at)}</td>
                           <td className="px-4 py-3">{cot.cliente}</td>
                           <td className="px-4 py-3 text-center">
                             <Badge variant={ESTADO_VARIANTS[cot.estado] ?? 'secondary'} className="capitalize">
@@ -528,6 +517,8 @@ export function ReportesPage() {
                     </tfoot>
                   </table>
                 </div>
+                <MostrarMas {...pagVentas} onVerMas={pagVentas.verMas} />
+                </>
               )}
             </CardContent>
           </Card>

@@ -534,3 +534,5 @@
 /* En las listas del celular los estados también van con punto y texto. */
 .panel-apple [data-lista-movil] [data-variante]:not([data-variante='outline']) { background: transparent; padding: 0; gap: 0.35rem; font-size: 13px; font-weight: 450; white-space: nowrap; }
 .panel-apple [data-lista-movil] [data-variante]:not([data-variante='outline'])::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: currentColor; }
+/* Casillas y radios con el azul del sistema. */
+.panel-apple :is(input[type='checkbox'], input[type='radio']) { accent-color: rgb(var(--apple-azul)); width: 1rem; height: 1rem; }

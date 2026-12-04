@@ -1,3 +1,4 @@
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { useMemo } from 'react'
 import { Download, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -117,19 +118,17 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Cifra titulo="Ingresos" valor={ingresos.total} clase="text-emerald-700" />
-        <Cifra titulo="Gastos" valor={totalEgresos} clase="text-amber-700" />
-        <Cifra titulo="Nómina pagada" valor={totalNomina} />
-        <Cifra
-          titulo={resultado >= 0 ? 'Quedó' : 'Faltó'}
-          valor={Math.abs(resultado)}
-          clase={resultado >= 0 ? 'text-emerald-700' : 'text-destructive'}
-          destacado
-        />
-      </div>
+      <FranjaCifras
+        cifras={[
+          { titulo: 'Ingresos', valor: formatCOP(ingresos.total) },
+          { titulo: 'Gastos', valor: formatCOP(totalEgresos) },
+          { titulo: 'Nómina pagada', valor: formatCOP(totalNomina) },
+          { titulo: resultado >= 0 ? 'Quedó' : 'Faltó', valor: formatCOP(Math.abs(resultado)), tono: resultado >= 0 ? 'verde' : 'rojo' },
+        ]}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* La nómina necesita ancho: en portátiles va debajo del resumen, no al lado. */}
+      <div className="grid gap-4 2xl:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <CardTitle className="text-base">Ingresos − gastos</CardTitle>
@@ -228,17 +227,6 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
         </Card>
       </div>
     </div>
-  )
-}
-
-function Cifra({ titulo, valor, clase, destacado }: { titulo: string; valor: number; clase?: string; destacado?: boolean }) {
-  return (
-    <Card className={cn(destacado && 'border-foreground/30')}>
-      <CardContent className="p-5">
-        <p className="text-xs font-medium uppercase text-muted-foreground">{titulo}</p>
-        <p className={cn('font-mono text-2xl font-bold', clase)}>{formatCOP(valor)}</p>
-      </CardContent>
-    </Card>
   )
 }
 
