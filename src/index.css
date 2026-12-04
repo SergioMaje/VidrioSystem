@@ -401,3 +401,33 @@
   .panel-apple-pagina { animation: none; }
   .panel-apple button.group:active { transform: none; }
 }
+
+/* Estados dentro de tablas: punto de color y texto, como Mail o Recordatorios.
+   La cápsula de color queda para fuera de las tablas (encabezados, fichas). */
+.panel-apple td [data-variante]:not([data-variante='outline']) {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+  gap: 0.4rem;
+}
+.panel-apple td [data-variante]:not([data-variante='outline'])::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.panel-apple td [data-variante='secondary'] { color: #6e6e73; }
+.panel-apple td [data-variante='secondary']::before { background: #aeaeb2; }
+.panel-apple td [data-variante]:not([data-variante='outline']) { font-size: 13px; font-weight: 450; }
+
+/* Cifras: la fuente del sistema con números de ancho fijo (como en Numbers), no monoespaciada. */
+.panel-apple .font-mono:not(code):not(pre):not(kbd) {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.005em;
+}
+/* Rótulos en mayúsculas sostenidas → frase normal en gris, como las etiquetas de Ajustes. */
+.panel-apple .uppercase:not(kbd) { text-transform: none; letter-spacing: normal; }
+.panel-apple td [data-variante] { white-space: nowrap; }

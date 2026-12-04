@@ -1,3 +1,4 @@
+import { iniciales, formatearTelefono, formatearDocumento } from '@/lib/contacto'
 import { useState } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt, Phone, Mail, MessageCircle, Check, type LucideIcon } from 'lucide-react'
@@ -208,25 +209,6 @@ export function ClienteDetalle() {
 }
 
 const soloDigitos = (t: string) => t.replace(/\D/g, '')
-
-function iniciales(nombre: string) {
-  const p = nombre.trim().split(/\s+/).filter(Boolean)
-  return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() || '?'
-}
-
-/** 3001234567 → 300 123 4567 (celular colombiano); lo demás se deja como lo escribieron. */
-function formatearTelefono(t: string | null) {
-  if (!t) return null
-  const d = soloDigitos(t)
-  return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : t
-}
-
-/** Cédula o NIT con puntos de miles: 1000000000 → 1.000.000.000; 900123456-7 se respeta. */
-function formatearDocumento(t: string | null) {
-  if (!t) return null
-  // Con texto, no con Number: un número de más de 15 dígitos se redondea y mostraría otros.
-  return /^\d{4,12}$/.test(t) ? t.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : t
-}
 
 function enlaceWhatsApp(t: string | null) {
   if (!t) return null

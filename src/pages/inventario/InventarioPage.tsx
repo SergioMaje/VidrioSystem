@@ -158,10 +158,8 @@ function InventarioLista() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-3">Código</th>
-                    <th className="px-4 py-3">Nombre</th>
+                    <th className="px-4 py-3">Material</th>
                     <th className="px-4 py-3">Categoría</th>
-                    <th className="px-4 py-3">Clase</th>
                     <th className="px-4 py-3 text-right">Existencias</th>
                     <th className="px-4 py-3 text-right">Costo</th>
                     <th className="px-4 py-3 text-right">Venta</th>
@@ -175,18 +173,19 @@ function InventarioLista() {
                       className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                       onClick={() => setItemSeleccionado(item)}
                     >
-                      <td className="max-w-[9rem] truncate px-4 py-3 text-xs text-gris-500" title={item.codigo}>{item.codigo}</td>
-                      <td className="min-w-[14rem] px-4 py-3 font-medium">
-                        {item.nombre}
-                        {medidasFisicas(item) && (
-                          <div className="text-xs font-normal text-muted-foreground">{medidasFisicas(item)}</div>
-                        )}
+                      {/* Nombre arriba; código y medidas en gris debajo, como en Contactos. */}
+                      <td className="max-w-0 px-4 py-2.5" style={{ width: '50%' }}>
+                        <p className="flex items-center gap-2">
+                          <span className="truncate font-medium text-gris-900">{item.nombre}</span>
+                          {item.clase_inventario !== 'stock_normal' && <ClaseBadge clase={item.clase_inventario} />}
+                        </p>
+                        <p className="truncate text-xs text-gris-400" title={item.codigo}>
+                          {item.codigo}
+                          {medidasFisicas(item) && ` · ${medidasFisicas(item)}`}
+                        </p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{item.categoria?.nombre ?? '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <ClaseBadge clase={item.clase_inventario} />
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-gris-500">{item.categoria?.nombre ?? '—'}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
                         {(() => {
                           const estado = estadoExistencias(item.stock_actual, item.stock_minimo, item.clase_inventario)
                           return (
@@ -195,15 +194,18 @@ function InventarioLista() {
                                 {formatCantidad(item.stock_actual)}
                               </span>
                               <span className="ml-1 text-gris-400">{item.unidad_medida?.simbolo ?? ''}</span>
-                              <span className={`block text-[11px] ${estado === 'agotado' ? 'text-apple-rojo-texto' : estado === 'bajo' ? 'text-apple-naranja-texto' : 'text-gris-400'}`}>
-                                {estado === 'agotado' ? 'Agotado' : estado === 'bajo' ? `Por agotarse · mín. ${formatCantidad(item.stock_minimo)}` : `mín. ${formatCantidad(item.stock_minimo)}`}
-                              </span>
+                              {/* El aviso solo cuando hace falta; si todo va bien, la fila queda limpia. */}
+                              {estado && (
+                                <span className={`block text-[11px] ${estado === 'agotado' ? 'text-apple-rojo-texto' : 'text-apple-naranja-texto'}`}>
+                                  {estado === 'agotado' ? 'Agotado' : `Por agotarse · mín. ${formatCantidad(item.stock_minimo)}`}
+                                </span>
+                              )}
                             </>
                           )
                         })()}
                       </td>
-                      <td className="px-4 py-3 text-right">{formatCOP(item.precio_costo)}</td>
-                      <td className="px-4 py-3 text-right">{formatCOP(item.precio_venta)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-gris-500">{formatCOP(item.precio_costo)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-gris-900">{formatCOP(item.precio_venta)}</td>
                     </tr>
                   ))}
                 </tbody>

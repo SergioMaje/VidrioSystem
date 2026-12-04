@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
+import { iniciales, formatearTelefono, formatearDocumento } from '@/lib/contacto'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Building2, User } from 'lucide-react'
+import { Search, Plus, Building2, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ClienteFormDialog } from './ClienteFormDialog'
@@ -67,12 +67,10 @@ export function ClientesPage() {
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Documento</th>
-                    <th className="px-4 py-3">Teléfono</th>
-                    <th className="px-4 py-3">Correo</th>
+                    <th className="px-4 py-3">Contacto</th>
                     <th className="px-4 py-3">Ciudad</th>
-                    <th className="px-4 py-3"></th>
+                    <th className="w-12 px-2 py-3"><span className="sr-only">Editar</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -80,29 +78,46 @@ export function ClientesPage() {
                     <tr
                       key={cliente.id}
                       {...FILA_NAVEGABLE}
-                      className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
+                      className={`group cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                       onClick={() => navigate(`/clientes/${cliente.id}`)}
                       title="Ver historial del cliente"
                     >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          {cliente.tipo === 'juridico' ? <Building2 className="h-4 w-4 text-muted-foreground" /> : <User className="h-4 w-4 text-muted-foreground" />}
-                          <div>
-                            <p className="font-medium">{nombreCompleto(cliente)}</p>
-                            {cliente.empresa && <p className="text-xs text-muted-foreground">{cliente.empresa}</p>}
+                      {/* Avatar con iniciales y empresa debajo, como en Contactos. */}
+                      <td className="max-w-0 px-4 py-2.5" style={{ width: '38%' }}>
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-300 to-gris-500 text-[11px] font-semibold text-white" aria-hidden>
+                            {cliente.tipo === 'juridico' ? <Building2 className="h-3.5 w-3.5" /> : iniciales(nombreCompleto(cliente))}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-gris-900">{nombreCompleto(cliente)}</p>
+                            {cliente.empresa && <p className="truncate text-xs text-gris-500" title={cliente.empresa}>{cliente.empresa}</p>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="secondary" className="capitalize">{cliente.tipo}</Badge>
+                      <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-gris-500">
+                        {formatearDocumento(cliente.documento) ?? <span className="text-gris-300">—</span>}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{cliente.documento ?? '—'}</td>
-                      <td className="px-4 py-3">{cliente.telefono ?? '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{cliente.email ?? '—'}</td>
-                      <td className="px-4 py-3">{cliente.ciudad ?? '—'}</td>
-                      <td className="px-4 py-3">
-                        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setEditCliente(cliente); setFormOpen(true) }}>
-                          Editar
+                      <td className="max-w-0 px-4 py-2.5" style={{ width: '30%' }}>
+                        {cliente.telefono || cliente.email ? (
+                          <>
+                            {cliente.telefono && <p className="truncate tabular-nums text-gris-900">{formatearTelefono(cliente.telefono)}</p>}
+                            {cliente.email && <p className="truncate text-xs text-gris-500" title={cliente.email}>{cliente.email}</p>}
+                          </>
+                        ) : (
+                          <span className="text-gris-300">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-gris-500">{cliente.ciudad ?? <span className="text-gris-300">—</span>}</td>
+                      <td className="px-2 py-2.5 text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-gris-400 opacity-0 transition-opacity hover:text-gris-900 focus-visible:opacity-100 group-hover:opacity-100"
+                          aria-label={`Editar ${nombreCompleto(cliente)}`}
+                          title="Editar"
+                          onClick={(e) => { e.stopPropagation(); setEditCliente(cliente); setFormOpen(true) }}
+                        >
+                          <Pencil className="h-4 w-4" />
                         </Button>
                       </td>
                     </tr>

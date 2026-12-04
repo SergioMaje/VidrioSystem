@@ -93,8 +93,8 @@ export function OrdenesPage() {
                     <th className="px-4 py-3">Número</th>
                     <th className="px-4 py-3">Cliente</th>
                     <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3">Fecha inicio</th>
-                    <th className="px-4 py-3">Entrega estimada</th>
+                    <th className="px-4 py-3">Inicio</th>
+                    <th className="px-4 py-3">Entrega</th>
                     <th className="px-4 py-3 text-right">Saldo</th>
                   </tr>
                 </thead>
@@ -114,22 +114,22 @@ export function OrdenesPage() {
                         className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                         onClick={() => navigate(`/ordenes/${orden.id}`)}
                       >
-                        <td className="px-4 py-3 font-mono text-xs font-medium">{orden.numero}</td>
-                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-gris-900">{orden.numero}</td>
+                        <td className="max-w-[16rem] truncate px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
                         <td className="px-4 py-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
-                        <td className="px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
                           {!saldo ? (
                             <span className="text-muted-foreground">—</span>
                           ) : sinAnticipo ? (
                             <Badge variant="destructive">Sin anticipo</Badge>
                           ) : estaLiquidada(saldo.saldo) ? (
-                            <span className="font-mono text-xs text-emerald-600">Pagada</span>
+                            <span className="text-[13px] text-apple-verde-texto">Pagada</span>
                           ) : (
                             <span className="inline-flex items-center gap-2">
                               {credito && <Badge variant="outline">Crédito</Badge>}
-                              <span className="font-mono text-xs text-amber-700">{formatCOP(saldo.saldo)}</span>
+                              <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
                             </span>
                           )}
                         </td>

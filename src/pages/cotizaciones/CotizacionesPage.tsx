@@ -183,7 +183,7 @@ function CotizacionesLista() {
                         onClick={() => navigate(`/cotizaciones/${cot.id}`)}
                       >
                         <td className="px-4 py-3">
-                          <span className="font-mono text-sm font-semibold">{cot.numero}</span>
+                          <span className="font-medium tabular-nums text-gris-900">{cot.numero}</span>
                           {cot.opcion_etiqueta && (
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
                               Opción {cot.opcion_etiqueta}{cot.opcion_nombre ? ` · ${cot.opcion_nombre}` : ''}
@@ -192,15 +192,15 @@ function CotizacionesLista() {
                         </td>
                         <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : '—'}</td>
-                        <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(cot.total)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums text-gris-900">{formatCOP(cot.total)}</td>
                         <td className="px-4 py-3 text-right">
                           {cot.estado !== 'vendida' || !saldo ? (
-                            <span className="text-muted-foreground">—</span>
+                            <span className="text-gris-300">—</span>
                           ) : estaLiquidada(saldo.saldo) ? (
-                            <span className="text-xs font-medium text-emerald-600">Pagada</span>
+                            <span className="text-[13px] text-apple-verde-texto">Pagada</span>
                           ) : (
-                            <span className="font-mono text-destructive" title={`${Math.round(saldo.pct_abonado)}% abonado`}>
+                            <span className="tabular-nums text-apple-rojo-texto" title={`${Math.round(saldo.pct_abonado)}% abonado`}>
                               {formatCOP(saldo.saldo)}
                             </span>
                           )}
