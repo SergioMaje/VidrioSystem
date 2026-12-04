@@ -16,15 +16,16 @@ import { mensajeError } from '@/lib/utils'
 import type { Cliente } from '@/types/database'
 
 const schema = z.object({
-  nombre: z.string().min(1, 'Requerido'),
-  apellido: z.string().optional(),
-  empresa: z.string().optional(),
+  nombre: z.string().trim().min(1, 'Requerido').max(120, 'Máximo 120 caracteres'),
+  apellido: z.string().max(80, 'Máximo 80 caracteres').optional(),
+  empresa: z.string().max(120, 'Máximo 120 caracteres').optional(),
   tipo: z.enum(['natural', 'juridico']),
-  documento: z.string().optional(),
-  telefono: z.string().optional(),
+  // Cédula (hasta 10 dígitos), NIT con dígito de verificación o pasaporte/CE con letras.
+  documento: z.string().trim().max(15, 'Máximo 15 caracteres').regex(/^[0-9A-Za-z.\- ]*$/, 'Solo números, letras, puntos y guiones').optional(),
+  telefono: z.string().max(25, 'Máximo 25 caracteres').optional(),
   email: z.string().email('Correo inválido').optional().or(z.literal('')),
-  direccion: z.string().optional(),
-  ciudad: z.string().optional(),
+  direccion: z.string().max(200, 'Máximo 200 caracteres').optional(),
+  ciudad: z.string().max(60, 'Máximo 60 caracteres').optional(),
   dias_credito: z.coerce.number().int('Días enteros').min(0, 'Mínimo 0').max(365, 'Máximo 365'),
   /** Solo dígitos; vacío = sin tope. */
   cupo_credito: z.string(),
@@ -120,12 +121,12 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Nombre</Label>
-              <Input {...register('nombre')} />
+              <Input maxLength={120} {...register('nombre')} />
               {errors.nombre && <p className="text-xs text-destructive">{errors.nombre.message}</p>}
             </div>
             <div className="space-y-1">
               <Label>Apellido (opcional)</Label>
-              <Input {...register('apellido')} />
+              <Input maxLength={80} {...register('apellido')} />
               {errors.apellido && <p className="text-xs text-destructive">{errors.apellido.message}</p>}
             </div>
           </div>
@@ -142,32 +143,33 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
             </div>
             <div className="space-y-1">
               <Label>Documento</Label>
-              <Input {...register('documento')} />
+              <Input maxLength={15} inputMode="text" {...register('documento')} />
+              {errors.documento && <p className="text-xs text-destructive">{errors.documento.message}</p>}
             </div>
           </div>
           <div className="space-y-1">
             <Label>Empresa (opcional)</Label>
-            <Input {...register('empresa')} />
+            <Input maxLength={120} {...register('empresa')} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Teléfono</Label>
-              <Input {...register('telefono')} />
+              <Input maxLength={25} {...register('telefono')} />
             </div>
             <div className="space-y-1">
               <Label>Correo electrónico</Label>
-              <Input type="email" {...register('email')} />
+              <Input type="email" maxLength={120} {...register('email')} />
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Dirección</Label>
-              <Input {...register('direccion')} />
+              <Input maxLength={200} {...register('direccion')} />
             </div>
             <div className="space-y-1">
               <Label>Ciudad</Label>
-              <Input {...register('ciudad')} />
+              <Input maxLength={60} {...register('ciudad')} />
             </div>
           </div>
           {esAdmin && (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { traerTodo } from '@/lib/traerTodo'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Ban, Banknote, Download, FileSpreadsheet, HandCoins, Landmark, TrendingUp } from 'lucide-react'
@@ -124,12 +125,13 @@ export function ReportesPage() {
   const { data: inventario, isLoading: loadingInv } = useQuery({
     queryKey: ['reporte_inventario'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('items_inventario')
         .select('id, nombre, codigo, stock_actual, precio_costo, categoria:categorias(nombre), unidad_medida:unidades_medida(simbolo)')
         .eq('activo', true)
         .order('nombre')
-      if (error) throw error
+        .order('id')
+        .range(d, h))
 
       return (data ?? []).map((item) => ({
         id: item.id,
@@ -147,13 +149,14 @@ export function ReportesPage() {
   const { data: ventas, isLoading: loadingVentas } = useQuery({
     queryKey: ['reporte_ventas', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('cotizaciones')
         .select('id, numero, created_at, estado, total, cliente:clientes(nombre, apellido), cotizacion_items(id)')
         .gte('created_at', desde)
         .lt('created_at', finDeDia(hasta))
         .order('created_at', { ascending: false })
-      if (error) throw error
+        .order('id')
+        .range(d, h))
 
       return (data ?? []).map((c) => {
         const cliente = c.cliente as unknown as { nombre: string; apellido: string } | null

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { hoyBogota } from '@/lib/utils'
 import {
   calcularTotales, etiquetaDeIndice, MAX_OPCIONES, siguienteEtiqueta,
@@ -27,12 +28,15 @@ export function useCotizaciones() {
     queryKey: ['cotizaciones'],
     queryFn: async () => {
       await expirarCotizacionesVencidas()
-      const { data, error } = await supabase
-        .from('cotizaciones')
-        .select('*, cliente:clientes(*)')
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      return data as Cotizacion[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('cotizaciones')
+          .select('*, cliente:clientes(*)')
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as Cotizacion[]
     },
   })
 }

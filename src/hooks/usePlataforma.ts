@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type {
   ActividadPeriodo,
   GrupoActividad,
@@ -28,10 +29,12 @@ export function useResumenEmpresas() {
   return useQuery({
     queryKey: [...KEY, 'empresas'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_resumen_empresas')
-      if (error) throw error
+      // El orden se repite aquí: el `.range()` lo aplica PostgREST sobre el resultado de la función.
+      const data = await traerTodo((desde, hasta) =>
+        supabase.rpc('plataforma_resumen_empresas').order('created_at').order('id').range(desde, hasta),
+      )
       // numeric y bigint llegan como número o texto según el tamaño: se normalizan.
-      return (data as EmpresaResumen[]).map((e) => ({
+      return (data as unknown as EmpresaResumen[]).map((e) => ({
         ...e,
         usuarios_activos: Number(e.usuarios_activos),
         usuarios_total: Number(e.usuarios_total),
@@ -120,9 +123,15 @@ export function useUsuariosDeEmpresa(empresaId: string | null) {
     queryKey: [...KEY, 'usuarios', empresaId],
     enabled: empresaId !== null,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_usuarios_empresa', { p_empresa_id: empresaId })
-      if (error) throw error
-      return data as UsuarioPlataforma[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .rpc('plataforma_usuarios_empresa', { p_empresa_id: empresaId })
+          .order('rol')
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as UsuarioPlataforma[]
     },
   })
 }
@@ -131,9 +140,14 @@ export function useEventosEmpresa(empresaId: string) {
   return useQuery({
     queryKey: [...KEY, 'eventos', empresaId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_eventos_empresa', { p_empresa_id: empresaId })
-      if (error) throw error
-      return data as EventoEmpresa[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .rpc('plataforma_eventos_empresa', { p_empresa_id: empresaId })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as EventoEmpresa[]
     },
   })
 }
@@ -142,9 +156,14 @@ export function usePagosEmpresa(empresaId: string) {
   return useQuery({
     queryKey: [...KEY, 'pagos', empresaId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_pagos_empresa', { p_empresa_id: empresaId })
-      if (error) throw error
-      return (data as PagoEmpresa[]).map((p) => ({ ...p, valor: Number(p.valor) }))
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .rpc('plataforma_pagos_empresa', { p_empresa_id: empresaId })
+          .order('fecha', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return (data as unknown as PagoEmpresa[]).map((p) => ({ ...p, valor: Number(p.valor) }))
     },
   })
 }
@@ -218,9 +237,14 @@ export function usePagosTodos() {
   return useQuery({
     queryKey: [...KEY, 'pagos-todos'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_pagos_todos')
-      if (error) throw error
-      return (data as PagoGlobal[]).map((p) => ({ ...p, valor: Number(p.valor) }))
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .rpc('plataforma_pagos_todos')
+          .order('fecha', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return (data as unknown as PagoGlobal[]).map((p) => ({ ...p, valor: Number(p.valor) }))
     },
   })
 }
@@ -242,9 +266,15 @@ export function useUsuariosTodos() {
   return useQuery({
     queryKey: [...KEY, 'usuarios-todos'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('plataforma_usuarios_todos')
-      if (error) throw error
-      return data as UsuarioGlobal[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .rpc('plataforma_usuarios_todos')
+          .order('empresa_nombre')
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as UsuarioGlobal[]
     },
   })
 }

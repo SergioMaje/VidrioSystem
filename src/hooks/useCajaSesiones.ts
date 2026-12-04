@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { finDeDia } from '@/lib/utils'
 import type { CashRegisterSession, Usuario } from '@/types/database'
 
@@ -100,8 +101,10 @@ export function useHistorialCaja(rango?: { desde: string; hasta: string }) {
           .gte('opened_at', new Date(rango.desde + 'T00:00:00').toISOString())
           .lt('opened_at', finDeDia(rango.hasta))
       }
-      const { data, error } = await consulta.order('closed_at', { ascending: false })
-      if (error) throw error
+      const base = consulta
+      const data = await traerTodo((desde, hasta) =>
+        base.order('closed_at', { ascending: false }).order('id').range(desde, hasta),
+      )
       return data as SesionCajaHistorial[]
     },
   })
@@ -174,10 +177,11 @@ export function useResumenSesiones() {
   return useQuery({
     queryKey: ['resumen-sesiones'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('caja_sesiones_resumen').select('*')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase.from('caja_sesiones_resumen').select('*').order('session_id').range(desde, hasta),
+      )
       const porSesion = new Map<string, ResumenSesion>()
-      for (const fila of (data ?? []) as ResumenSesion[]) porSesion.set(fila.session_id, fila)
+      for (const fila of data as unknown as ResumenSesion[]) porSesion.set(fila.session_id, fila)
       return porSesion
     },
   })

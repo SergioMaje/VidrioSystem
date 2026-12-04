@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { traerTodo } from '@/lib/traerTodo'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight } from 'lucide-react'
@@ -39,10 +40,12 @@ export function DashboardPage() {
     queryFn: async () => {
       // PostgREST no soporta comparar dos columnas entre sí en el query string,
       // así que se filtra en el cliente sobre los items activos.
-      const { data } = await supabase
+      const data = await traerTodo<StockBajoItem>((d, h) => supabase
         .from('items_inventario')
         .select('id, nombre, stock_actual, stock_minimo')
         .eq('activo', true)
+        .order('id')
+        .range(d, h))
       const bajos = (data ?? [] as StockBajoItem[])
         .filter((item) => item.stock_actual <= item.stock_minimo)
         .sort((a, b) => a.stock_actual - b.stock_actual)
@@ -58,11 +61,12 @@ export function DashboardPage() {
       await expirarCotizacionesVencidas()
       // Se cuentan envíos, no filas: un envío con tres opciones es una sola
       // cotización pendiente para el cliente.
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('cotizaciones')
         .select('id, grupo_id')
         .in('estado', ['borrador', 'enviada'])
-      if (error) throw error
+        .order('id')
+        .range(d, h))
       return new Set((data as { id: string; grupo_id: string | null }[]).map((c) => c.grupo_id ?? c.id)).size
     },
   })
@@ -113,9 +117,9 @@ export function DashboardPage() {
       hace5Meses.setDate(1)
       const desde = hace5Meses.toISOString().split('T')[0]
 
-      const [{ data: cots }, { data: ords }] = await Promise.all([
-        supabase.from('cotizaciones').select('created_at').gte('created_at', desde),
-        supabase.from('ordenes_trabajo').select('created_at').gte('created_at', desde),
+      const [cots, ords] = await Promise.all([
+        traerTodo((d, h) => supabase.from('cotizaciones').select('created_at').gte('created_at', desde).order('id').range(d, h)),
+        traerTodo((d, h) => supabase.from('ordenes_trabajo').select('created_at').gte('created_at', desde).order('id').range(d, h)),
       ])
 
       const meses: { mes: string; key: string; cotizaciones: number; ordenes: number }[] = []
@@ -148,10 +152,12 @@ export function DashboardPage() {
   const { data: topClientes } = useQuery({
     queryKey: ['dashboard_top_clientes'],
     queryFn: async () => {
-      const { data } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('cotizaciones')
         .select('cliente_id, total, cliente:clientes(nombre, apellido)')
         .eq('estado', 'vendida')
+        .order('id')
+        .range(d, h))
 
       if (!data) return []
 

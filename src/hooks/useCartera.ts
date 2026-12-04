@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { CuentaCobro, FilaCartera, OrdenTrabajo } from '@/types/database'
 
 /**
@@ -12,11 +13,15 @@ export function useCartera(clienteId?: string) {
     queryFn: async () => {
       let q = supabase.from('cartera').select('*')
       if (clienteId) q = q.eq('cliente_id', clienteId)
-      const { data, error } = await q
-        .order('dias_mora', { ascending: false })
-        .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
-      if (error) throw error
-      return (data ?? []) as FilaCartera[]
+      const base = q
+      const data = await traerTodo((desde, hasta) =>
+        base
+          .order('dias_mora', { ascending: false })
+          .order('fecha_vencimiento', { ascending: true, nullsFirst: false })
+          .order('cotizacion_id')
+          .range(desde, hasta),
+      )
+      return data as unknown as FilaCartera[]
     },
   })
 }

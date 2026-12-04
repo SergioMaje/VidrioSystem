@@ -1,18 +1,22 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { Cliente } from '@/types/database'
 
 export function useClientes() {
   return useQuery({
     queryKey: ['clientes'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('clientes')
-        .select('*')
-        .eq('activo', true)
-        .order('nombre')
-      if (error) throw error
-      return data as Cliente[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('clientes')
+          .select('*')
+          .eq('activo', true)
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as Cliente[]
     },
   })
 }

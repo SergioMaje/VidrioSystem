@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { finDeDia } from '@/lib/utils'
 import type { MetodoPago, VentaMostrador } from '@/types/database'
 
@@ -70,13 +71,16 @@ export function useVentasMostradorPeriodo(desde: string, hasta: string) {
   return useQuery({
     queryKey: ['ventas-mostrador', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ventas_mostrador')
-        .select('*, cliente:clientes(nombre, apellido), items:ventas_mostrador_items(*)')
-        .gte('created_at', desde)
-        .lt('created_at', finDeDia(hasta))
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('ventas_mostrador')
+          .select('*, cliente:clientes(nombre, apellido), items:ventas_mostrador_items(*)')
+          .gte('created_at', desde)
+          .lt('created_at', finDeDia(hasta))
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )
       return data as unknown as VentaMostradorDetalle[]
     },
     enabled: !!desde && !!hasta,

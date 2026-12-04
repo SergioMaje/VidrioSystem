@@ -224,7 +224,8 @@ function formatearTelefono(t: string | null) {
 /** Cédula o NIT con puntos de miles: 1000000000 → 1.000.000.000; 900123456-7 se respeta. */
 function formatearDocumento(t: string | null) {
   if (!t) return null
-  return /^\d+$/.test(t) ? Number(t).toLocaleString('es-CO') : t
+  // Con texto, no con Number: un número de más de 15 dígitos se redondea y mostraría otros.
+  return /^\d{4,12}$/.test(t) ? t.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : t
 }
 
 function enlaceWhatsApp(t: string | null) {

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate } from 'react-router-dom'
 import { Search, Plus, Building2, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,6 +33,8 @@ export function ClientesPage() {
     )
   }) ?? []
 
+  const pagina = useMostrarMas(filtrados, busqueda)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -57,6 +61,7 @@ export function ClientesPage() {
           ) : filtrados.length === 0 ? (
             <EmptyState title="No hay clientes" description="Agrega tu primer cliente" />
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -71,7 +76,7 @@ export function ClientesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtrados.map((cliente) => (
+                  {pagina.visibles.map((cliente) => (
                     <tr
                       key={cliente.id}
                       {...FILA_NAVEGABLE}
@@ -105,6 +110,8 @@ export function ClientesPage() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { useUsuariosTodos } from '@/hooks/usePlataforma'
@@ -74,6 +76,8 @@ export function UsuariosPlataformaPage() {
         u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : 'Nunca',
       ])
     )
+
+  const pagina = useMostrarMas(visibles, `${filtro}|${texto}|${orden.campo}|${orden.dir}`)
 
   return (
     <div className="space-y-6">
@@ -156,6 +160,7 @@ export function UsuariosPlataformaPage() {
         ) : visibles.length === 0 ? (
           <Vacio>Ningún usuario coincide.</Vacio>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-gris-200">
@@ -176,7 +181,7 @@ export function UsuariosPlataformaPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
-                {visibles.map((u) => (
+                {pagina.visibles.map((u) => (
                   <tr key={u.id}>
                     <td className={td}>
                       <p className="font-medium">{nombreCompleto(u)}</p>
@@ -206,6 +211,8 @@ export function UsuariosPlataformaPage() {
               </tbody>
             </table>
           </div>
+          <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+          </>
         )}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { mensajeError } from '@/lib/utils'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -46,10 +47,10 @@ const schema = z.object({
   // texto para poder distinguir "vacío" de 0 sin que zod coaccione a NaN.
   ancho_cm: z.string().optional(),
   alto_cm: z.string().optional(),
-  stock_actual: z.coerce.number().min(0),
-  stock_minimo: z.coerce.number().min(0),
-  precio_costo: z.coerce.number().min(0),
-  precio_venta: z.coerce.number().min(0),
+  stock_actual: z.coerce.number().min(0).max(9_999_999, 'Máximo 9.999.999'),
+  stock_minimo: z.coerce.number().min(0).max(9_999_999, 'Máximo 9.999.999'),
+  precio_costo: z.coerce.number().min(0).max(9_999_999_999, 'Máximo $9.999.999.999'),
+  precio_venta: z.coerce.number().min(0).max(9_999_999_999, 'Máximo $9.999.999.999'),
   rol_configurador: z.enum([NINGUNO, 'vidrio', 'chapa', 'pelicula']),
   vidrio_tipo: z.enum([NINGUNO, 'crudo', 'templado', 'laminado']),
   vidrio_calibre_mm: z.string().optional(),
@@ -163,7 +164,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
       const esDuplicado = msg.includes('duplicate') || msg.includes('unique') || msg.includes('23505')
       toast({
         title: esDuplicado ? 'El código ya existe' : 'Error al guardar',
-        description: esDuplicado ? 'Usa un código diferente, ese ya está registrado.' : msg || undefined,
+        description: esDuplicado ? 'Usa un código diferente, ese ya está registrado.' : mensajeError(err, msg) || undefined,
         variant: 'destructive',
       })
     }
@@ -306,10 +307,12 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                     La cantidad real se define al elegirlo en una orden de producción.
                   </p>
                 )}
+                {errors.stock_actual && <p className="text-xs text-destructive">{errors.stock_actual.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Cantidad mínima</Label>
                 <Input type="number" step="0.01" {...register('stock_minimo')} />
+                {errors.stock_minimo && <p className="text-xs text-destructive">{errors.stock_minimo.message}</p>}
               </div>
             </div>
 
@@ -323,6 +326,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                     <InputDinero value={field.value ? String(field.value) : ''} onChange={(d) => field.onChange(Number(d))} />
                   )}
                 />
+                {errors.precio_costo && <p className="text-xs text-destructive">{errors.precio_costo.message}</p>}
                 {/* El precio se almacena por unidad de medida — para el vidrio, por m² —
                     porque así lo multiplica el configurador. Este renglón traduce a la
                     vista con que se compra, para poder contrastarlo con la factura. */}
@@ -341,6 +345,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                     <InputDinero value={field.value ? String(field.value) : ''} onChange={(d) => field.onChange(Number(d))} />
                   )}
                 />
+                {errors.precio_venta && <p className="text-xs text-destructive">{errors.precio_venta.message}</p>}
                 {m2PorLamina && precioVentaActual > 0 && (
                   <p className="text-xs text-muted-foreground">
                     ≈ {formatCOP(precioPorPieza(precioVentaActual, m2PorLamina) ?? 0)} por lámina

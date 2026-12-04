@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { History, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -97,6 +99,8 @@ function CotizacionesLista() {
     buscado == null ? 0 : Number(b.consecutivo === buscado) - Number(a.consecutivo === buscado)
   ) ?? []
 
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -152,6 +156,7 @@ function CotizacionesLista() {
           ) : filtradas.length === 0 ? (
             <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -166,7 +171,7 @@ function CotizacionesLista() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtradas.map((cot) => {
+                  {pagina.visibles.map((cot) => {
                     const cliente = cot.cliente as { nombre: string; apellido: string } | undefined
                     const cfg = estadoConfig[cot.estado]
                     const saldo = saldos?.get(cot.id)
@@ -219,6 +224,8 @@ function CotizacionesLista() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { Usuario } from '@/types/database'
 
 const KEY = ['usuarios-empresa']
@@ -10,13 +11,16 @@ export function useUsuariosEmpresa() {
   return useQuery({
     queryKey: KEY,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('usuarios')
-        .select('*')
-        .order('activo', { ascending: false })
-        .order('nombre')
-      if (error) throw error
-      return data as Usuario[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('usuarios')
+          .select('*')
+          .order('activo', { ascending: false })
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as Usuario[]
     },
   })
 }

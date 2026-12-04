@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { traerTodo } from '@/lib/traerTodo'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
@@ -25,12 +28,13 @@ export function OrdenesPage() {
   const { data: ordenes, isLoading } = useQuery({
     queryKey: ['ordenes'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('ordenes_trabajo')
         .select('*, cliente:clientes(nombre, apellido), cotizacion:cotizaciones(condicion_pago)')
         .order('created_at', { ascending: false })
-      if (error) throw error
-      return data as (OrdenTrabajo & { cotizacion: { condicion_pago: CondicionPago } | null })[]
+        .order('id')
+        .range(d, h))
+      return data as unknown as (OrdenTrabajo & { cotizacion: { condicion_pago: CondicionPago } | null })[]
     },
   })
 
@@ -45,6 +49,8 @@ export function OrdenesPage() {
     const coincideEstado = estadoFiltro === 'todos' || o.estado === estadoFiltro
     return coincide && coincideEstado
   }) ?? []
+
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
 
   return (
     <div className="space-y-4">
@@ -79,6 +85,7 @@ export function OrdenesPage() {
           ) : filtradas.length === 0 ? (
             <EmptyState title="No hay órdenes" description="Las órdenes se crean al aprobar cotizaciones" />
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -92,7 +99,7 @@ export function OrdenesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtradas.map((orden) => {
+                  {pagina.visibles.map((orden) => {
                     const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
                     const cfg = estadoConfig[orden.estado]
                     const saldo = orden.cotizacion_id ? saldos?.get(orden.cotizacion_id) : undefined
@@ -132,6 +139,8 @@ export function OrdenesPage() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

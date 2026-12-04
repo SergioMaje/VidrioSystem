@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { finDeDia } from '@/lib/utils'
 import type { CategoriaGasto, MetodoPago, MovimientoCaja, MovimientoCajaConUsuario } from '@/types/database'
 
@@ -18,12 +19,15 @@ export function useMovimientosSesion(sessionId: string | undefined) {
   return useQuery({
     queryKey: ['gastos-sesion', sessionId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('caja_movimientos')
-        .select(SELECT_CON_USUARIOS)
-        .eq('session_id', sessionId)
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('caja_movimientos')
+          .select(SELECT_CON_USUARIOS)
+          .eq('session_id', sessionId)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
       return data as unknown as MovimientoCajaConUsuario[]
     },
     enabled: !!sessionId,
@@ -35,13 +39,16 @@ export function useMovimientosPeriodo(desde: string, hasta: string) {
   return useQuery({
     queryKey: ['gastos-periodo', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('caja_movimientos')
-        .select(SELECT_CON_USUARIOS)
-        .gte('created_at', desde)
-        .lt('created_at', finDeDia(hasta))
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('caja_movimientos')
+          .select(SELECT_CON_USUARIOS)
+          .gte('created_at', desde)
+          .lt('created_at', finDeDia(hasta))
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )
       return data as unknown as MovimientoCajaConUsuario[]
     },
     enabled: !!desde && !!hasta,

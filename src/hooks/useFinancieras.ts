@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { Financiera, FinancieraDesembolso, Usuario, VentaPorDesembolsar } from '@/types/database'
 
 const KEY = ['financieras']
@@ -49,12 +50,15 @@ export function useVentasPorDesembolsar() {
   return useQuery({
     queryKey: ['ventas-por-desembolsar'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('financieras_por_cobrar')
-        .select('*')
-        .order('created_at')
-      if (error) throw error
-      return data as VentaPorDesembolsar[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('financieras_por_cobrar')
+          .select('*')
+          .order('created_at')
+          .order('venta_id')
+          .range(desde, hasta),
+      )
+      return data as unknown as VentaPorDesembolsar[]
     },
   })
 }
@@ -70,18 +74,21 @@ export function useDesembolsos(desde: string, hasta: string) {
   return useQuery({
     queryKey: ['desembolsos', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('financiera_desembolsos')
-        .select(
-          // Dos FK a `usuarios` (usuario_id y anulado_por): el hint es obligatorio.
-          '*, financiera:financieras(nombre), cuenta:cuentas_pago_empresa(alias, banco), usuario:usuarios!financiera_desembolsos_usuario_id_fkey(nombre, apellido)'
-        )
-        // `fecha` es date, no timestamp: el rango se compara tal cual, sin finDeDia.
-        .gte('fecha', desde)
-        .lte('fecha', hasta)
-        .order('fecha', { ascending: false })
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('financiera_desembolsos')
+          .select(
+            // Dos FK a `usuarios` (usuario_id y anulado_por): el hint es obligatorio.
+            '*, financiera:financieras(nombre), cuenta:cuentas_pago_empresa(alias, banco), usuario:usuarios!financiera_desembolsos_usuario_id_fkey(nombre, apellido)'
+          )
+          // `fecha` es date, no timestamp: el rango se compara tal cual, sin finDeDia.
+          .gte('fecha', desde)
+          .lte('fecha', hasta)
+          .order('fecha', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )
       return data as unknown as DesembolsoConDetalle[]
     },
     enabled: !!desde && !!hasta,

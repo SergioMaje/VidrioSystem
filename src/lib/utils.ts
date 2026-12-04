@@ -11,6 +11,12 @@ export function cn(...inputs: ClassValue[]) {
  * solo se queda con el mensaje genérico y esconde lo que dijo la base.
  */
 export function mensajeError(err: unknown, porDefecto: string): string {
+  // Errores de la base que nadie entiende, en palabras de la vidriería.
+  const codigo = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : ''
+  if (codigo === '22003') return 'Un valor es demasiado grande. Revisa precios y cantidades.'
+  if (codigo === '22001') return 'Un texto es demasiado largo.'
+  if (codigo === '23505') return 'Ya existe un registro con ese dato (por ejemplo, el mismo código).'
+  if (codigo === '23503') return 'No se puede: hay otros registros que dependen de este.'
   if (err instanceof Error) return err.message
   if (typeof err === 'object' && err !== null && 'message' in err) {
     const mensaje = (err as { message: unknown }).message

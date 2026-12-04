@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useSearchParams } from 'react-router-dom'
 import { Search, Plus, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -71,6 +73,8 @@ function InventarioLista() {
     const coincideClase = claseFiltro === 'todas' || item.clase_inventario === claseFiltro
     return coincideBusqueda && coincideCategoria && coincideStock && coincideClase
   }) ?? []
+
+  const pagina = useMostrarMas(filtrados, `${busqueda}|${categoriaFiltro}|${stockFiltro}|${claseFiltro}`)
 
   return (
     <div className="space-y-4">
@@ -149,6 +153,7 @@ function InventarioLista() {
               description={busqueda ? 'Ningún material coincide con la búsqueda' : 'Agrega tu primer material al inventario'}
             />
           ) : (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -163,7 +168,7 @@ function InventarioLista() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtrados.map((item) => (
+                  {pagina.visibles.map((item) => (
                     <tr
                       key={item.id}
                       {...FILA_NAVEGABLE}
@@ -204,6 +209,8 @@ function InventarioLista() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>
