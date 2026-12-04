@@ -581,12 +581,12 @@ export function CotizacionDetalle() {
             {pagos && pagos.length > 0 && (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left text-xs font-medium uppercase text-muted-foreground">
+                  <tr className="border-b text-left text-xs font-medium text-muted-foreground">
                     <th className="py-2">Recibo</th>
-                    <th className="py-2">Fecha</th>
-                    <th className="py-2">Tipo</th>
-                    <th className="py-2">Método</th>
-                    <th className="py-2">Recibió</th>
+                    <th className="hidden py-2 sm:table-cell">Fecha</th>
+                    <th className="hidden py-2 sm:table-cell">Tipo</th>
+                    <th className="hidden py-2 sm:table-cell">Método</th>
+                    <th className="hidden py-2 sm:table-cell">Recibió</th>
                     <th className="py-2 text-right">Monto</th>
                     {esAdmin && <th className="py-2" />}
                   </tr>
@@ -606,9 +606,13 @@ export function CotizacionDetalle() {
                           // Cobro anterior a los recibos: no tiene número.
                           <span className="text-muted-foreground" title="Cobro registrado antes de los recibos de pago">—</span>
                         )}
+                        {/* En el celular la fecha, el tipo y el método van aquí; sus columnas se esconden. */}
+                        <p className={`text-xs text-muted-foreground sm:hidden ${anulada ? 'line-through' : ''}`}>
+                          {formatFechaHora(pago.created_at)} · {TIPO_PAGO_LABEL[pago.tipo]} · {METODO_PAGO_LABEL[pago.metodo_pago]}
+                        </p>
                       </td>
-                      <td className={`py-2 ${anulada ? 'line-through' : ''}`}>{formatFechaHora(pago.created_at)}</td>
-                      <td className="py-2">
+                      <td className={`hidden py-2 sm:table-cell ${anulada ? 'line-through' : ''}`}>{formatFechaHora(pago.created_at)}</td>
+                      <td className="hidden py-2 sm:table-cell">
                         <span className={anulada ? 'line-through' : ''}>{TIPO_PAGO_LABEL[pago.tipo]}</span>
                         {pago.autorizado_por && (
                           <span className="ml-1 text-xs text-amber-700" title={pago.motivo_autorizacion ?? ''}>
@@ -616,11 +620,11 @@ export function CotizacionDetalle() {
                           </span>
                         )}
                       </td>
-                      <td className="py-2">{METODO_PAGO_LABEL[pago.metodo_pago]}</td>
-                      <td className="py-2 text-muted-foreground">
+                      <td className="hidden py-2 sm:table-cell">{METODO_PAGO_LABEL[pago.metodo_pago]}</td>
+                      <td className="hidden py-2 text-muted-foreground sm:table-cell">
                         {pago.usuario ? nombreCompleto(pago.usuario) : '—'}
                       </td>
-                      <td className={`py-2 text-right font-mono ${anulada ? 'line-through' : ''}`}>
+                      <td className={`whitespace-nowrap py-2 text-right align-top tabular-nums sm:align-middle ${anulada ? 'line-through' : ''}`}>
                         {formatCOP(pago.monto)}
                       </td>
                       {esAdmin && (

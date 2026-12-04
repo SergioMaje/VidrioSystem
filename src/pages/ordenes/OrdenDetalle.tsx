@@ -319,17 +319,20 @@ export function OrdenDetalle() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
-        <Button data-volver variant="ghost" size="icon" onClick={() => navigate('/cotizaciones?tab=ordenes')}>
+        <Button data-volver variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/cotizaciones?tab=ordenes')} aria-label="Volver a las órdenes">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">{orden.numero}</h2>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="text-xl font-bold">{orden.numero}</h2>
+            <Badge variant={cfg.variant}>{cfg.label}</Badge>
+          </div>
           <p className="text-sm text-muted-foreground">
             Creada el {formatFecha(orden.created_at)}
             {cotizacion && (
               <>
                 {' · Cotización '}
-                <Link to={`/cotizaciones/${cotizacion.id}`} className="font-mono font-medium text-primary hover:underline">
+                <Link to={`/cotizaciones/${cotizacion.id}`} className="whitespace-nowrap font-medium text-primary hover:underline">
                   {cotizacion.numero}
                 </Link>
               </>
@@ -337,12 +340,12 @@ export function OrdenDetalle() {
           </p>
         </div>
         {itemsCotizacion && itemsCotizacion.length > 0 && (
-          <Button variant="outline" size="sm" onClick={imprimirFichaProduccion}>
-            <Printer className="mr-2 h-4 w-4" />
-            Ficha de producción
+          // En el celular solo el ícono, como «Imprimir» en la cotización.
+          <Button variant="outline" size="sm" className="shrink-0" onClick={imprimirFichaProduccion} aria-label="Ficha de producción" title="Ficha de producción">
+            <Printer className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Ficha de producción</span>
           </Button>
         )}
-        <Badge variant={cfg.variant}>{cfg.label}</Badge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
