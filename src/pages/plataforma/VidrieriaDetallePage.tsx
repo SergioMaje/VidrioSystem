@@ -170,7 +170,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <UsoModulos empresaId={empresa.id} />
 
       <Tabs defaultValue="actividad">
-        <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1">
+        <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <PiezaVidrio pos={posPestana} />
           {[
             ['actividad', 'Actividad'],
