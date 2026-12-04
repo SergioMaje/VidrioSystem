@@ -251,7 +251,7 @@ export function TrabajadorDetallePage() {
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">En contra</dt>
-              <dd className="font-mono">− {formatCOP(totales.enContra)}</dd>
+              <dd className={totales.enContra === 0 ? 'font-mono text-gris-400' : 'font-mono'}>{totales.enContra > 0 && '− '}{formatCOP(totales.enContra)}</dd>
             </div>
             <div className="flex justify-between border-t pt-1 font-semibold">
               <dt>{liquidacion ? (liquidacion.neto >= 0 ? 'Neto pagado' : 'Pasó a la siguiente') : 'Neto'}</dt>
