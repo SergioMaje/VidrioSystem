@@ -12,7 +12,7 @@ import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { useVentasPorDesembolsar } from '@/hooks/useFinancieras'
 import { supabase } from '@/lib/supabase'
-import { getSaludo, formatFecha, formatCantidad, formatCOP, diasHasta, nombreCompleto } from '@/lib/utils'
+import { getSaludo, getSubtituloSaludo, formatFecha, formatCantidad, formatCOP, diasHasta, nombreCompleto } from '@/lib/utils'
 import { ESTADOS_ORDEN_CONFIG, ESTADOS_ACTIVOS } from '@/lib/estadosOrden'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import type { OrdenTrabajo } from '@/types/database'
@@ -221,6 +221,7 @@ export function DashboardPage() {
   // Se elige una vez al entrar (cuando llega el nombre): no cambia con cada recarga de datos.
   const nombre = usuario?.nombre
   const saludo = useMemo(() => (nombre ? getSaludo(nombre) : 'Hola'), [nombre])
+  const subtitulo = useMemo(() => getSubtituloSaludo(), [])
 
   // `to` deja cada métrica en su listado con el filtro ya aplicado, para que el
   // número de la tarjeta y el de la página coincidan.
@@ -244,7 +245,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-[32px] font-bold leading-tight tracking-[-0.02em]">{saludo}</h2>
-        <p className="mt-1 text-[15px] text-gris-500">Aquí tienes el resumen de hoy</p>
+        <p className="mt-1 text-[15px] text-gris-500">{subtitulo}</p>
       </div>
 
       {/* Cifras en una sola franja de vidrio con líneas finas, como en el panel. */}

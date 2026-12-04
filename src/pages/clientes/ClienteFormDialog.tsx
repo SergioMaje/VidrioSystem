@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { InputDinero } from '@/components/shared/InputDinero'
+import { SelectorColorCliente } from '@/components/shared/AvatarCliente'
 import { useCrearCliente, useEditarCliente } from '@/hooks/useClientes'
 import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
@@ -29,6 +30,8 @@ const schema = z.object({
   dias_credito: z.coerce.number().int('Días enteros').min(0, 'Mínimo 0').max(365, 'Máximo 365'),
   /** Solo dígitos; vacío = sin tope. */
   cupo_credito: z.string(),
+  /** Color de la esfera; null = gris por defecto. */
+  color: z.string().nullable(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -49,9 +52,9 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
   // Cosmético: el trigger clientes_proteger_credito rechaza el cambio si no es admin.
   const esAdmin = usuario?.rol === 'admin'
 
-  const { register, handleSubmit, setValue, reset, control, formState: { errors, isSubmitting } } = useForm<FormData>({
+  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { tipo: 'natural', dias_credito: 30, cupo_credito: '' },
+    defaultValues: { tipo: 'natural', dias_credito: 30, cupo_credito: '', color: null },
   })
 
   useEffect(() => {
@@ -69,9 +72,10 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
           ciudad: cliente.ciudad ?? '',
           dias_credito: cliente.dias_credito,
           cupo_credito: cliente.cupo_credito != null ? String(Math.round(cliente.cupo_credito)) : '',
+          color: cliente.color ?? null,
         })
       } else {
-        reset({ nombre: '', apellido: '', tipo: 'natural', dias_credito: 30, cupo_credito: '' })
+        reset({ nombre: '', apellido: '', tipo: 'natural', dias_credito: 30, cupo_credito: '', color: null })
       }
     }
   }, [open, cliente, reset])
@@ -133,13 +137,20 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Tipo</Label>
-              <Select defaultValue="natural" onValueChange={(v) => setValue('tipo', v as 'natural' | 'juridico')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="natural">Persona natural</SelectItem>
-                  <SelectItem value="juridico">Persona jurídica</SelectItem>
-                </SelectContent>
-              </Select>
+              {/* Controlado: al editar una empresa debe mostrar «Persona jurídica», no el valor inicial. */}
+              <Controller
+                control={control}
+                name="tipo"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={(v) => field.onChange(v as 'natural' | 'juridico')}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="natural">Persona natural</SelectItem>
+                      <SelectItem value="juridico">Persona jurídica</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
             <div className="space-y-1">
               <Label>Documento</Label>
@@ -171,6 +182,14 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
               <Label>Ciudad</Label>
               <Input maxLength={60} {...register('ciudad')} />
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Color</Label>
+            <Controller
+              control={control}
+              name="color"
+              render={({ field }) => <SelectorColorCliente value={field.value} onChange={field.onChange} />}
+            />
           </div>
           {esAdmin && (
             <div className="space-y-3 rounded-md border p-3">

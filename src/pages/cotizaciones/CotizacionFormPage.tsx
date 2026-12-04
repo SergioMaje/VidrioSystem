@@ -23,7 +23,8 @@ import { hoyBogota, mensajeError, sumarDias } from '@/lib/utils'
 import {
   borrarBorrador, borrarTodo, claveBorrador, claveParte, guardarBorrador, haceCuanto, leerBorrador, leerParte, ultimoGuardado,
 } from '@/lib/borradorCotizacion'
-import { History, X } from 'lucide-react'
+import { ArrowLeft, History, X } from 'lucide-react'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import type { Cotizacion, CotizacionItem, EnvioCategoria } from '@/types/database'
 
@@ -382,6 +383,22 @@ export function CotizacionFormPage() {
     if (clave) borrarTodo(clave)
   }
 
+  // ── Salir sin guardar: vuelve a donde se vino (la cotización o la lista) ──
+  const destinoVolver = modoEdicion && id ? `/cotizaciones/${id}` : modoAgregar && agregarA ? `/cotizaciones/${agregarA}` : '/cotizaciones'
+  const numeroVolver = modoEdicion ? cotizacionExistente?.numero : modoAgregar ? envioOrigen?.numero : undefined
+  const [confirmarSalir, setConfirmarSalir] = useState(false)
+  const salirDescartando = () => {
+    finalizarBorrador()
+    setConfirmarSalir(false)
+    navigate(destinoVolver)
+  }
+  const salir = () => {
+    // Un ítem a medio armar en cualquiera de las pestañas también cuenta como cambio.
+    const itemAMedias = !!clave && ['configurador', 'item-libre', 'predeterminada'].some((parte) => leerParte(claveParte(clave, parte)) !== null)
+    if ((inicial !== null && actual !== inicial) || itemAMedias) setConfirmarSalir(true)
+    else salirDescartando()
+  }
+
   const letras = letrasDeOpciones(opciones, categorias, cargado?.letrasUsadas ?? {})
   // Posición de la categoría que forma el número (COT-…-2A): la guardada, o
   // las siguientes para las nuevas. Al crear coincide con el índice.
@@ -693,6 +710,41 @@ export function CotizacionFormPage() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="-mb-2 flex min-w-0 items-center gap-2 xl:col-span-2">
+        <Button
+          data-volver
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ml-2 shrink-0"
+          onClick={salir}
+          title={numeroVolver ? `Volver a ${numeroBaseEnvio(numeroVolver)} sin guardar` : 'Volver a cotizaciones sin guardar'}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Volver
+        </Button>
+        <span className="truncate text-[13px] text-gris-500">
+          {modoAgregar
+            ? `Nueva opción para ${numeroVolver ? numeroBaseEnvio(numeroVolver) : 'el envío'}`
+            : modoEdicion
+              ? `Editando ${numeroVolver ?? 'la cotización'}`
+              : 'Nueva cotización'}
+        </span>
+      </div>
+      <ConfirmDialog
+        open={confirmarSalir}
+        onOpenChange={setConfirmarSalir}
+        title="¿Salir sin guardar?"
+        description={
+          modoAgregar
+            ? 'La opción nueva no se agregará y se borra lo que llevas. La cotización queda como estaba.'
+            : modoEdicion
+              ? 'Se descartan los cambios que hiciste. La cotización queda como estaba.'
+              : 'Se borra la cotización que llevas armada.'
+        }
+        confirmLabel="Salir sin guardar"
+        onConfirm={salirDescartando}
+      />
       {recuperadoEn && (
         <div
           role="status"

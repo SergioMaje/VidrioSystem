@@ -1,5 +1,5 @@
-import { iniciales, formatearTelefono, formatearDocumento } from '@/lib/contacto'
-import { useState } from 'react'
+import { formatearTelefono, formatearDocumento } from '@/lib/contacto'
+import { forwardRef, useState, type ButtonHTMLAttributes } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt, Phone, Mail, MessageCircle, Check, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,8 +12,12 @@ import type { OrigenNavegacion } from '@/components/shared/EnlaceDocumento'
 import { BadgeAnulada } from '@/pages/caja/AnularVentaDialog'
 import { AccionesCuentaCobro } from '@/components/shared/AccionesCuentaCobro'
 import { ClienteFormDialog } from './ClienteFormDialog'
+import { MenuCorreo } from '@/components/shared/MenuCorreo'
+import { AvatarCliente, SelectorColorCliente } from '@/components/shared/AvatarCliente'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useToast } from '@/hooks/useToast'
 import { useCartera } from '@/hooks/useCartera'
-import { useCliente } from '@/hooks/useClientes'
+import { useCliente, useEditarCliente } from '@/hooks/useClientes'
 import {
   useCotizacionesDeCliente,
   useOrdenesDeCliente,
@@ -25,7 +29,7 @@ import { ESTADOS_COTIZACION_CONFIG, textoOpcion } from '@/lib/cotizaciones'
 import { ESTADOS_ORDEN_CONFIG, ESTADOS_ACTIVOS } from '@/lib/estadosOrden'
 import { etiquetaDocumento } from '@/lib/imprimirCotizacion'
 import { ESTADO_CARTERA_CONFIG, estaLiquidada, textoCondicionCredito, textoVenceTrasEntrega } from '@/lib/pagos'
-import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
+import { formatCOP, formatFecha, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { Cotizacion, CotizacionSaldo, VentaMostrador } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 
@@ -43,6 +47,8 @@ export function ClienteDetalle() {
   const tab = TABS.includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'cotizaciones'
   const cambiarTab = (t: string) => setSearchParams(t === 'cotizaciones' ? {} : { tab: t }, { replace: true })
   const [editarOpen, setEditarOpen] = useState(false)
+  const editarCliente = useEditarCliente()
+  const { toast } = useToast()
 
   const { data: cliente, isLoading } = useCliente(id!)
   const { data: cotizaciones, isLoading: cargandoCot } = useCotizacionesDeCliente(id!)
@@ -86,9 +92,36 @@ export function ClienteDetalle() {
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-400 to-gris-600 text-[22px] font-semibold text-white">
-              {iniciales(nombreCompleto(cliente))}
-            </div>
+            {/* Tocar la esfera deja cambiarle el color (también se puede desde Editar). */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  title="Cambiar color"
+                  aria-label="Cambiar el color del cliente"
+                  className="w-fit rounded-full transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <AvatarCliente
+                    nombre={nombreCompleto(cliente)}
+                    color={cliente.color}
+                    className="h-16 w-16 text-[22px]"
+                  />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[15rem] p-3">
+                <DropdownMenuLabel className="px-0 pt-0">Color</DropdownMenuLabel>
+                <SelectorColorCliente
+                  value={cliente.color}
+                  disabled={editarCliente.isPending}
+                  onChange={(color) =>
+                    editarCliente.mutate(
+                      { id: cliente.id, data: { color } },
+                      { onError: (err) => toast({ title: mensajeError(err, 'No se pudo cambiar el color'), variant: 'destructive' }) }
+                    )
+                  }
+                />
+              </DropdownMenuContent>
+            </DropdownMenu>
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-[26px] font-bold leading-tight tracking-[-0.02em]">{nombreCompleto(cliente)}</h2>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gris-500">
@@ -106,7 +139,14 @@ export function ClienteDetalle() {
             <div className="flex items-start gap-2">
               <AccionRapida icono={Phone} texto="Llamar" href={cliente.telefono ? `tel:${soloDigitos(cliente.telefono)}` : null} />
               <AccionRapida icono={MessageCircle} texto="WhatsApp" href={enlaceWhatsApp(cliente.telefono)} />
-              <AccionRapida icono={Mail} texto="Correo" href={cliente.email ? `mailto:${cliente.email}` : null} />
+              {/* Menú: no todos tienen app de correo; en el PC se ofrece Gmail/Outlook web. */}
+              {cliente.email ? (
+                <MenuCorreo email={cliente.email}>
+                  <AccionRapida icono={Mail} texto="Correo" />
+                </MenuCorreo>
+              ) : (
+                <AccionRapida icono={Mail} texto="Correo" href={null} />
+              )}
               <AccionRapida icono={Pencil} texto="Editar" onClick={() => setEditarOpen(true)} />
             </div>
           </div>
@@ -217,22 +257,34 @@ function enlaceWhatsApp(t: string | null) {
   return `https://wa.me/${d.length === 10 ? '57' + d : d}`
 }
 
-function AccionRapida({ icono: Icono, texto, href, onClick }: { icono: LucideIcon; texto: string; href?: string | null; onClick?: () => void }) {
-  const desactivada = !onClick && !href
+type AccionRapidaProps = {
+  icono: LucideIcon
+  texto: string
+  href?: string | null
+  onClick?: () => void
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>
+
+/** Con `forwardRef` y el resto de props al botón: así sirve de disparador de un menú (Correo). */
+const AccionRapida = forwardRef<HTMLButtonElement, AccionRapidaProps>(function AccionRapida(
+  { icono: Icono, texto, href, onClick, ...resto },
+  ref
+) {
+  const conMenu = 'aria-haspopup' in resto
+  const desactivada = !onClick && !href && !conMenu
   const circulo = (
     <span className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${desactivada ? 'bg-gris-900/[0.04] text-gris-300' : 'bg-apple-azul/10 text-apple-azul group-hover:bg-apple-azul/[0.16]'}`}>
       <Icono className="h-[18px] w-[18px]" />
     </span>
   )
   const clase = `group flex w-16 flex-col items-center gap-1 text-[11px] ${desactivada ? 'cursor-default text-gris-300' : 'text-apple-azul'}`
-  if (onClick) return <button type="button" onClick={onClick} className={clase}>{circulo}{texto}</button>
+  if (onClick || conMenu) return <button ref={ref} type="button" {...resto} onClick={onClick} className={clase}>{circulo}{texto}</button>
   if (!href) return <span className={clase} aria-disabled title={`Sin ${texto === 'Correo' ? 'correo' : 'teléfono'} registrado`}>{circulo}{texto}</span>
   return (
     <a href={href} className={clase} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
       {circulo}{texto}
     </a>
   )
-}
+})
 
 function Dato({ titulo, valor, onAgregar }: { titulo: string; valor: string | null; onAgregar: () => void }) {
   return (
