@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { FondoApple, Marca } from '@/components/shared/FondoApple'
 import { cn } from '@/lib/utils'
-import { CodigoInput, VidaCodigo } from './CodigoInput'
+import { CodigoInput, VidaCodigo } from '@/components/shared/CodigoInput'
 
 type Estado =
   | { paso: 'cargando' }

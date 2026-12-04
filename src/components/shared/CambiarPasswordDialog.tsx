@@ -18,11 +18,12 @@ export function CambiarPasswordDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Cambiar contraseña</DialogTitle>
-          <DialogDescription>Para confirmar que eres tú, escribe primero la que usas hoy.</DialogDescription>
+          <DialogDescription>Para confirmar que eres tú te pedimos la que usas hoy y un código que te enviamos al correo.</DialogDescription>
         </DialogHeader>
         {open && (
           <NuevaPasswordForm
             pedirActual="Contraseña actual"
+            pedirCodigo
             className="pt-2"
             claseBoton={claseBoton}
             onListo={() => {

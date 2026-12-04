@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Check, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { ArrowLeft, Check, Eye, EyeOff, Loader2, Mail } from 'lucide-react'
+import { CodigoInput } from '@/components/shared/CodigoInput'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -55,6 +56,7 @@ interface Form {
 export function NuevaPasswordForm({
   textoBoton = 'Guardar contraseña',
   pedirActual,
+  pedirCodigo,
   onListo,
   className,
   claseBoton,
@@ -62,13 +64,28 @@ export function NuevaPasswordForm({
   textoBoton?: string
   /** Etiqueta del campo de la contraseña actual; sin ella no se pide. */
   pedirActual?: string
+  /** Antes de guardar, envía un código al correo y lo pide (cambio voluntario). */
+  pedirCodigo?: boolean
   onListo: () => void
   className?: string
   /** Clases extra del botón (el panel de la plataforma lo usa oscuro). */
   claseBoton?: string
 }) {
-  const { cambiarPassword, user } = useAuth()
+  const { cambiarPassword, enviarCodigoPassword, verificarCodigoPassword, user } = useAuth()
   const [error, setError] = useState<string | null>(null)
+  // Segundo paso: el código del correo. `datos` guarda lo escrito en el primero.
+  const [datos, setDatos] = useState<Form | null>(null)
+  const [codigo, setCodigo] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [reenviarEn, setReenviarEn] = useState(0)
+  // Código ya comprobado: si solo falló la contraseña actual, no hay que pedir otro.
+  const [codigoValido, setCodigoValido] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (reenviarEn <= 0) return
+    const t = setTimeout(() => setReenviarEn((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [reenviarEn])
 
   const schema = z
     .object({
@@ -96,11 +113,112 @@ export function NuevaPasswordForm({
   const onSubmit = async (d: Form) => {
     setError(null)
     try {
+      if (pedirCodigo && codigoValido) {
+        await cambiarPassword(d.password, pedirActual ? d.actual : undefined, codigoValido)
+        onListo()
+        return
+      }
+      if (pedirCodigo) {
+        await enviarCodigoPassword()
+        setDatos(d)
+        setCodigo('')
+        setReenviarEn(60)
+        return
+      }
       await cambiarPassword(d.password, pedirActual ? d.actual : undefined)
       onListo()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña')
+      const mensaje = err instanceof Error ? err.message : 'No se pudo cambiar la contraseña'
+      if (mensaje.includes('código')) setCodigoValido(null)
+      setError(mensaje)
     }
+  }
+
+  const confirmarCodigo = async (c = codigo) => {
+    if (!datos || c.length !== 6 || guardando) return
+    setError(null)
+    setGuardando(true)
+    try {
+      await verificarCodigoPassword(c)
+      setCodigoValido(c)
+      await cambiarPassword(datos.password, pedirActual ? datos.actual : undefined, c)
+      onListo()
+    } catch (err) {
+      const mensaje = err instanceof Error ? err.message : 'No se pudo cambiar la contraseña'
+      // Si lo que falló fue la contraseña actual, se corrige en el primer paso.
+      if (mensaje.includes('contraseña actual')) {
+        setDatos(null)
+        setError(`${mensaje}. Corrígela; el código del correo sigue sirviendo.`)
+      } else {
+        setCodigoValido(null)
+        setError(mensaje)
+      }
+      setCodigo('')
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const reenviar = async () => {
+    setError(null)
+    try {
+      await enviarCodigoPassword()
+      setCodigo('')
+      setReenviarEn(60)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar el código')
+    }
+  }
+
+  if (datos) {
+    return (
+      <div className={cn('space-y-5', className)}>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0071e3]/10 text-[#0071e3]">
+            <Mail className="h-5 w-5" />
+          </span>
+          <p className="text-sm leading-relaxed text-stone-600">
+            Te enviamos un código de 6 dígitos a <strong className="font-medium text-stone-900">{user?.email}</strong>. Vale por
+            15 minutos.
+          </p>
+        </div>
+        <div>
+          <Label htmlFor="codigo-correo" className="mb-2 block">
+            Código del correo
+          </Label>
+          <CodigoInput id="codigo-correo" value={codigo} onChange={setCodigo} onCompleto={(c) => void confirmarCodigo(c)} disabled={guardando} error={!!error} />
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setDatos(null)
+              setError(null)
+            }}
+            className="inline-flex items-center gap-1 text-stone-500 hover:text-stone-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Volver
+          </button>
+          <button
+            type="button"
+            onClick={() => void reenviar()}
+            disabled={reenviarEn > 0}
+            className="font-medium text-[#0066cc] hover:underline disabled:font-normal disabled:text-stone-400 disabled:no-underline"
+          >
+            {reenviarEn > 0 ? `Reenviar en ${reenviarEn} s` : 'Reenviar código'}
+          </button>
+        </div>
+        <Button type="button" className={cn('w-full', claseBoton)} disabled={codigo.length !== 6 || guardando} onClick={() => void confirmarCodigo()}>
+          {guardando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Confirmar y cambiar
+        </Button>
+      </div>
+    )
   }
 
   return (
@@ -161,13 +279,15 @@ export function NuevaPasswordForm({
 
       {pedirActual && (
         <p className="text-xs leading-relaxed text-stone-500">
-          Al guardar cerramos tu sesión en los otros dispositivos y te enviamos un correo avisando del cambio.
+          {pedirCodigo
+            ? 'Te enviaremos un código al correo para confirmar. Al cambiarla cerramos tu sesión en los otros dispositivos.'
+            : 'Al guardar cerramos tu sesión en los otros dispositivos y te enviamos un correo avisando del cambio.'}
         </p>
       )}
 
       <Button type="submit" className={cn('w-full', claseBoton)} disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {textoBoton}
+        {pedirCodigo ? (codigoValido ? 'Cambiar contraseña' : 'Enviarme el código') : textoBoton}
       </Button>
     </form>
   )

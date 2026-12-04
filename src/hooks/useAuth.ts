@@ -37,7 +37,11 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   /** Cambia la contraseña de la sesión actual y quita la marca de contraseña temporal. */
-  cambiarPassword: (password: string, actual?: string) => Promise<void>
+  cambiarPassword: (password: string, actual?: string, codigo?: string) => Promise<void>
+  /** Envía al correo el código de 6 dígitos para cambiar la contraseña. */
+  enviarCodigoPassword: () => Promise<void>
+  /** Comprueba el código en la base (máx. 5 intentos, vale 15 min). */
+  verificarCodigoPassword: (codigo: string) => Promise<void>
   enviarRecuperacion: (email: string) => Promise<void>
 }
 
@@ -216,10 +220,33 @@ export function useAuthState() {
   const verVidrieria = (empresaId: string) => cambiarVista(empresaId)
   const salirDeVista = () => cambiarVista(null)
 
-  const cambiarPassword = async (password: string, actual?: string) => {
+  const enviarCodigoPassword = async () => {
+    const { error } = await supabase.auth.reauthenticate()
+    if (error) throw new Error(traducirError(error.message, error.code))
+  }
+
+  const verificarCodigoPassword = async (codigo: string) => {
+    const { data, error } = await supabase.rpc('verificar_codigo_password', { p_codigo: codigo })
+    if (error) throw new Error('No se pudo comprobar el código. Intenta de nuevo.')
+    if (data === 'ok') return
+    throw new Error(
+      data === 'vencido'
+        ? 'El código venció. Pide uno nuevo.'
+        : data === 'bloqueado'
+          ? 'Demasiados intentos con este código. Pide uno nuevo.'
+          : 'El código no es correcto. Revisa el último correo que te enviamos.'
+    )
+  }
+
+  const cambiarPassword = async (password: string, actual?: string, codigo?: string) => {
     // Auth exige la actual (config.toml: require_current_password), salvo con el enlace
-    // de recuperación, que ya prueba que es la dueña del correo.
-    const { error } = await supabase.auth.updateUser(actual ? { password, current_password: actual } : { password })
+    // de recuperación, que ya prueba que es la dueña del correo. El código del correo va
+    // como nonce: Auth lo valida si la sesión tiene más de 24 h (secure_password_change).
+    const { error } = await supabase.auth.updateUser({
+      password,
+      ...(actual ? { current_password: actual } : {}),
+      ...(codigo ? { nonce: codigo } : {}),
+    })
     if (error) throw new Error(traducirError(error.message, error.code))
     // Quien tenga la contraseña vieja y una sesión abierta en otro equipo queda fuera.
     await supabase.auth.signOut({ scope: 'others' })
@@ -249,11 +276,18 @@ export function useAuthState() {
     signIn,
     signOut,
     cambiarPassword,
+    enviarCodigoPassword,
+    verificarCodigoPassword,
     enviarRecuperacion,
   }
 }
 
 function traducirError(msg: string, codigo?: string): string {
+  if (codigo === 'reauthentication_not_valid') return 'El código del correo venció o no es correcto. Pide uno nuevo.'
+  if (codigo === 'reauthentication_needed') return 'Falta el código que te enviamos al correo'
+  const espera = msg.match(/only request this after (\d+) seconds/)
+  if (espera) return `Espera ${espera[1]} segundos antes de pedir otro código`
+  if (codigo === 'over_email_send_rate_limit') return 'Ya te enviamos varios correos. Espera unos minutos y vuelve a intentar.'
   if (codigo === 'current_password_invalid') return 'La contraseña actual no es correcta'
   if (codigo === 'current_password_required') return 'Escribe tu contraseña actual'
   if (codigo === 'weak_password') return 'La contraseña nueva es muy débil: usa al menos 8 caracteres con letras y números'

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/utils'
 import { boton } from './estilos'
-import { CodigoInput, VidaCodigo } from './CodigoInput'
+import { CodigoInput, VidaCodigo } from '@/components/shared/CodigoInput'
 import { SudoContext } from './useSudo'
 
 const KEY_SUDO = ['plataforma', 'sudo']

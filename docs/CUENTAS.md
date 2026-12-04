@@ -36,20 +36,32 @@ Restablecer desde el admin no depende del correo: sirve aunque el correo no lleg
 
 | Desde | Pide | Después |
 |---|---|---|
-| Menú de la cuenta (app y panel) | La contraseña **actual** | Cierra las otras sesiones y llega un correo de aviso |
+| Menú de la cuenta (app y panel) | La contraseña **actual** y un **código de 6 dígitos** que llega al correo | Cierra las otras sesiones y llega un correo de aviso |
 | Primer ingreso | La **temporal** que dio el admin | Igual |
 | Enlace de «olvidé mi contraseña» | Nada más (el enlace del correo ya lo prueba) | Igual |
 
 - Reglas: mínimo 8 caracteres con letras y números (las exige Supabase Auth); la app además
   pide que no contenga el correo y sea distinta de la actual, y muestra la fortaleza.
 - El cambio de un superadmin queda en la Auditoría (trigger en `auth.users`).
+- Código del correo: lo envía Supabase Auth (`supabase.auth.reauthenticate()`, plantilla
+  `supabase/templates/codigo_password.html`) y lo comprueba `verificar_codigo_password()` en la
+  base: vale 15 minutos y admite 5 intentos por código. Auth solo lo exige por su cuenta si la
+  sesión tiene más de 24 h (`secure_password_change`), por eso lo comprueba también la base.
+  Límite: quien tenga la sesión abierta **y** la contraseña actual podría saltarse el código
+  llamando a la API de Auth directamente (sin la app); la pantalla y la base no lo pueden impedir.
+  Se puede pedir otro código cada 60 s (lo limita Auth).
 - También llega correo al vincular o quitar la app de 2FA.
 - Local: `supabase/config.toml` (`[auth.email] require_current_password`, `password_requirements`,
   `[auth.email.notification.*]`) y plantillas en `supabase/templates/aviso_*.html`; se ven en
   Mailpit (http://127.0.0.1:54324). **Producción (a mano, una vez):** Authentication → Sign In /
   Providers → Email: «Require current password when updating», mínimo 8 y «Letters and digits»;
   Authentication → Emails → Security notifications: activar «Password changed», «MFA factor
-  enrolled» y «MFA factor unenrolled» y pegar las plantillas de `supabase/templates/`.
+  enrolled» y «MFA factor unenrolled» y pegar las plantillas de `supabase/templates/`;
+  Authentication → Sign In / Providers → Email: activar «Secure password change»;
+  Authentication → Emails → Templates → «Reauthentication»: asunto «Tu código de VidrioSystem
+  para cambiar la contraseña» y el HTML de `supabase/templates/codigo_password.html`.
+  **El código necesita el SMTP propio (Resend)**: sin él el correo no llega a los usuarios y
+  nadie podrá cambiar la contraseña desde el menú (sí con «olvidé mi contraseña»).
 
 ## Superadmin
 

@@ -328,6 +328,48 @@ select pg_temp.afirmar(
   (select count(*) = 0 from public.plataforma_auditoria where accion = 'password' and actor_id = pg_temp.id('vendedor')),
   'el cambio de contraseña de un usuario de vidriería no va a la auditoría de la plataforma');
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- Código del correo para cambiar la contraseña (verificar_codigo_password)
+-- ════════════════════════════════════════════════════════════════════════════
+-- Simula el correo que envía Auth: guarda el hash sha224(correo || código).
+update auth.users
+   set reauthentication_token = encode(extensions.digest(convert_to(email || '123456', 'UTF8'), 'sha224'), 'hex'),
+       reauthentication_sent_at = now()
+ where id = pg_temp.id('vendedor');
+
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.afirmar(public.verificar_codigo_password('12345') = 'invalido', 'un código sin 6 dígitos no sirve');
+select pg_temp.afirmar(public.verificar_codigo_password('654321') = 'invalido', 'un código equivocado no sirve');
+select pg_temp.afirmar(public.verificar_codigo_password('123456') = 'ok', 'el código del correo sirve');
+select pg_temp.afirmar(public.verificar_codigo_password('000000') = 'invalido', 'segundo intento fallido');
+select pg_temp.afirmar(public.verificar_codigo_password('000001') = 'invalido', 'tercer intento fallido');
+select pg_temp.afirmar(public.verificar_codigo_password('000002') = 'invalido', 'cuarto intento fallido');
+select pg_temp.afirmar(public.verificar_codigo_password('000003') = 'bloqueado', 'al quinto fallo se bloquea');
+select pg_temp.afirmar(public.verificar_codigo_password('123456') = 'bloqueado', 'bloqueado, ni el correcto sirve');
+select pg_temp.falla($q$ select count(*) from public.verificacion_password $q$, 'permission denied', 'nadie lee los intentos desde la app');
+reset role;
+
+-- Un código nuevo reinicia los intentos.
+update auth.users set reauthentication_sent_at = now() + interval '1 second' where id = pg_temp.id('vendedor');
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.afirmar(public.verificar_codigo_password('123456') = 'ok', 'con un código nuevo se puede de nuevo');
+reset role;
+
+-- Pasados 15 minutos vence.
+update auth.users set reauthentication_sent_at = now() - interval '16 minutes' where id = pg_temp.id('vendedor');
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.afirmar(public.verificar_codigo_password('123456') = 'vencido', 'el código vence a los 15 minutos');
+reset role;
+
+-- Sin sesión no responde.
+set local role anon;
+select pg_temp.falla($q$ select public.verificar_codigo_password('123456') $q$, 'permission denied', 'anon no puede verificar códigos');
+reset role;
+
+
 -- Como lo hace PostgREST con un GET: transacción de solo lectura.
 set local transaction_read_only = on;
 -- Con una sesión sin 2FA la vista no se resuelve ni para leer.
