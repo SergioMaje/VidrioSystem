@@ -19,7 +19,7 @@ alter table public.cotizaciones
 comment on column public.cotizaciones.mostrar_cantidad is
   'El cliente ve cantidad y precio unitario de cada producto. False: solo el total por producto.';
 
--- consolidar_eleccion_envio: igual que en 20261204120000_anticipo_por_cotizacion.sql,
+-- consolidar_eleccion_envio: igual que en 20261204150000_anticipo_por_cotizacion.sql,
 -- y el pedido hereda si muestra la cantidad.
 create or replace function public.consolidar_eleccion_envio(
   p_grupo_id uuid,
@@ -168,7 +168,7 @@ $function$;
 revoke execute on function public.consolidar_eleccion_envio(uuid, uuid[]) from public, anon;
 grant execute on function public.consolidar_eleccion_envio(uuid, uuid[]) to authenticated;
 
--- actualizar_envio: igual que en 20261204120000_anticipo_por_cotizacion.sql,
+-- actualizar_envio: igual que en 20261204150000_anticipo_por_cotizacion.sql,
 -- guardando mostrar_cantidad en todas las opciones (es dato del envío).
 create or replace function public.actualizar_envio(
   p_cotizacion_id uuid,
