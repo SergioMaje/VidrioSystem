@@ -356,10 +356,10 @@ export function OrdenDetalle() {
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-base">Fechas</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Inicio:</span><span>{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : 'Pendiente'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Entrega estimada:</span><span>{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Entrega real:</span><span>{orden.fecha_entrega_real ? formatFecha(orden.fecha_entrega_real) : '—'}</span></div>
+          <CardContent className="divide-y divide-gris-900/[0.06] text-sm">
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Inicio</span><span className="tabular-nums text-gris-900">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : 'Pendiente'}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Entrega estimada</span><span className="tabular-nums text-gris-900">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Entrega real</span><span className="tabular-nums text-gris-900">{orden.fecha_entrega_real ? formatFecha(orden.fecha_entrega_real) : '—'}</span></div>
           </CardContent>
         </Card>
       </div>
@@ -367,6 +367,21 @@ export function OrdenDetalle() {
       {itemsCotizacion && itemsCotizacion.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-base font-semibold">Ítems a producir</h3>
+          {/* El aviso de ítems manuales va una sola vez, no repetido en cada tarjeta. */}
+          {(() => {
+            const manuales = itemsCotizacion.filter((i) => {
+              const d = detalleProduccion(i)
+              return d.cortes.length === 0 && d.materiales.length === 0
+            }).length
+            return manuales > 0 ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-800">
+                {manuales === itemsCotizacion.length
+                  ? 'Todos los ítems son manuales'
+                  : `${manuales} de ${itemsCotizacion.length} ítems son manuales`}
+                : sin despiece ni lista de materiales. Tomar las medidas de corte y descontar los materiales a mano.
+              </p>
+            ) : null
+          })()}
           {itemsCotizacion.map((item, idx) => {
             const { cortes, materiales } = detalleProduccion(item)
             const color = nombreColorPerfil(item.color_perfil)
@@ -400,9 +415,7 @@ export function OrdenDetalle() {
                         {item.referencia
                           ? <Badge variant="outline" className="text-xs">{item.referencia.nombre}</Badge>
                           : (
-                            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-xs text-amber-800">
-                              Manual — sin plantilla
-                            </Badge>
+                            <Badge variant="warning" className="text-xs">Manual</Badge>
                           )}
                         {item.referencia?.es_corrediza && (
                           ladoTexto
@@ -425,13 +438,8 @@ export function OrdenDetalle() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {cortes.length === 0 && materiales.length === 0 ? (
-                    <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                      Ítem manual: sin despiece ni lista de materiales. Tomar las medidas de corte
-                      y descontar los materiales a mano.
-                    </p>
-                  ) : (
+                <CardContent className={cortes.length === 0 && materiales.length === 0 ? 'hidden' : 'space-y-4'}>
+                  {cortes.length === 0 && materiales.length === 0 ? null : (
                     <>
                       {dibujable && (
                         <div className="flex justify-center" data-preview={item.id}>

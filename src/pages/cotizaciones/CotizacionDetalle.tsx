@@ -447,14 +447,14 @@ export function CotizacionDetalle() {
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-base">Detalles</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Creación:</span><span>{formatFechaHora(cotizacion.created_at)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Emisión:</span><span>{formatFecha(cotizacion.fecha_emision)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Vencimiento:</span><span>{cotizacion.fecha_vencimiento ? formatFecha(cotizacion.fecha_vencimiento) : '—'}</span></div>
+          <CardContent className="divide-y divide-gris-900/[0.06] text-sm">
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Creación</span><span className="tabular-nums text-gris-900">{formatFechaHora(cotizacion.created_at)}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Emisión</span><span className="tabular-nums text-gris-900">{formatFecha(cotizacion.fecha_emision)}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Vencimiento</span><span className="tabular-nums text-gris-900">{cotizacion.fecha_vencimiento ? formatFecha(cotizacion.fecha_vencimiento) : '—'}</span></div>
             {cotizacion.fecha_aprobacion && (
-              <div className="flex justify-between"><span className="text-muted-foreground">Aprobación:</span><span>{formatFechaHora(cotizacion.fecha_aprobacion)}</span></div>
+              <div className="flex justify-between py-1.5"><span className="text-gris-500">Aprobación</span><span className="tabular-nums text-gris-900">{formatFechaHora(cotizacion.fecha_aprobacion)}</span></div>
             )}
-            {cotizacion.iva_pct > 0 && <div className="flex justify-between"><span className="text-muted-foreground">IVA:</span><span>{cotizacion.iva_pct}%</span></div>}
+            {cotizacion.iva_pct > 0 && <div className="flex justify-between py-1.5"><span className="text-gris-500">IVA</span><span className="tabular-nums text-gris-900">{cotizacion.iva_pct}%</span></div>}
           </CardContent>
         </Card>
       </div>
