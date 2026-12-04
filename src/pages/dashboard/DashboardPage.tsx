@@ -5,7 +5,6 @@ import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight, Check } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { expirarCotizacionesVencidas } from '@/hooks/useCotizaciones'
@@ -422,58 +421,63 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Wallet className="h-[18px] w-[18px] text-apple-rojo" />
             Cuentas por cobrar
           </CardTitle>
-          <CardDescription>Vendidas con saldo pendiente</CardDescription>
+          <CardDescription>
+            {morosas && morosas.length > 0
+              ? `${formatCOP(carteraTotal)} en ${morosas.length} venta${morosas.length === 1 ? '' : 's'} con saldo`
+              : 'Ventas con saldo pendiente'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {!morosas ? (
             <LoadingSpinner />
           ) : morosas.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">No hay saldos pendientes</p>
+            <p className="flex items-center justify-center gap-1.5 py-4 text-sm text-apple-verde-texto"><Check className="h-4 w-4" />Nadie te debe nada</p>
           ) : (
             <>
-              <div className="divide-y">
+              <div className="divide-y divide-gris-900/[0.06]">
                 {morosas.slice(0, 6).map((m) => (
                   <div
                     key={m.cotizacion_id}
                     {...FILA_NAVEGABLE}
-                    className={`flex cursor-pointer items-center justify-between py-3 transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
+                    className={`group -mx-2 flex cursor-pointer items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-gris-900/[0.03] ${filaNavegableClase}`}
                     onClick={() => navigate(`/cotizaciones/${m.cotizacion_id}`)}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{m.numero}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {m.cliente} · Abonado {formatCOP(m.total_abonado)} de {formatCOP(m.total)}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline gap-2 text-sm">
+                        <span className="min-w-0 truncate font-medium text-gris-900">{m.cliente}</span>
+                        <span className="shrink-0 font-mono text-xs text-gris-400">{m.numero}</span>
                       </p>
+                      {/* Barra de lo abonado: se entiende de un vistazo, sin leer cifras. */}
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1 w-24 overflow-hidden rounded-full bg-gris-900/[0.07]">
+                          <div className="h-full rounded-full bg-apple-verde" style={{ width: `${Math.min(100, Math.max(0, m.pct_abonado))}%` }} />
+                        </div>
+                        <span className="text-xs text-gris-500 tabular-nums">
+                          {m.pct_abonado > 0 ? `${m.pct_abonado} % abonado de ${formatCOP(m.total)}` : `Sin abonos · total ${formatCOP(m.total)}`}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-red-600">{formatCOP(m.saldo)}</p>
-                      <Badge variant="destructive">{m.pct_abonado}%</Badge>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold tabular-nums text-gris-900">{formatCOP(m.saldo)}</p>
+                      <p className="text-[11px] text-gris-400">por cobrar</p>
                     </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                   </div>
                 ))}
               </div>
-              <div className="mt-3 flex items-center justify-between text-xs">
-                {morosas.length > 6 ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/cotizaciones')}
-                    className="text-muted-foreground underline-offset-2 hover:underline"
-                  >
-                    +{morosas.length - 6} más
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <span className="text-muted-foreground">
-                  Cartera pendiente: <span className="font-semibold text-foreground">{formatCOP(carteraTotal)}</span>
-                </span>
-              </div>
+              {morosas.length > 6 && (
+                <Button variant="link" size="sm" className="mt-2 h-auto px-0" onClick={() => navigate('/cotizaciones?estado=por_cobrar')}>
+                  Ver las {morosas.length}
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              )}
             </>
           )}
         </CardContent>
@@ -483,9 +487,9 @@ export function DashboardPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-[18px] w-[18px] text-gris-500" />
-            Top clientes
+            Mejores clientes
           </CardTitle>
-          <CardDescription>Clientes con mayor valor en cotizaciones vendidas</CardDescription>
+          <CardDescription>Quienes más te han comprado</CardDescription>
         </CardHeader>
         <CardContent>
           {!topClientes ? (
@@ -493,19 +497,23 @@ export function DashboardPage() {
           ) : topClientes.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No hay cotizaciones vendidas aún</p>
           ) : (
-            <div className="divide-y">
+            <div className="space-y-4">
               {topClientes.map((cliente, i) => (
-                <div key={cliente.nombre} className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium">{cliente.nombre}</p>
-                      <p className="text-xs text-muted-foreground">{cliente.cotizaciones} cotización{cliente.cotizaciones !== 1 ? 'es' : ''}</p>
+                <div key={cliente.nombre} className="flex items-start gap-3">
+                  <span className="mt-px w-4 shrink-0 text-right text-[13px] font-medium tabular-nums text-gris-400">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-3">
+                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-gris-900" title={cliente.nombre}>{cliente.nombre}</p>
+                      <p className="shrink-0 text-sm font-semibold tabular-nums text-gris-900">{formatCOP(cliente.total)}</p>
                     </div>
+                    {/* Barra relativa al primero, como el tiempo de uso del iPhone. */}
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-gris-900/[0.06]">
+                      <div className="h-full rounded-full bg-apple-azul/80" style={{ width: `${(cliente.total / topClientes[0].total) * 100}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-gris-400">
+                      {cliente.cotizaciones} venta{cliente.cotizaciones !== 1 ? 's' : ''}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold">{formatCOP(cliente.total)}</p>
                 </div>
               ))}
             </div>
@@ -513,13 +521,15 @@ export function DashboardPage() {
         </CardContent>
       </Card>
 
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Truck className="h-[18px] w-[18px] text-gris-500" />
-            Entregas próximas y atrasadas
+            Entregas
           </CardTitle>
-          <CardDescription>Órdenes activas ordenadas por fecha de entrega</CardDescription>
+          <CardDescription>Lo atrasado primero, luego lo que viene</CardDescription>
         </CardHeader>
         <CardContent>
           {!entregas ? (
@@ -527,35 +537,39 @@ export function DashboardPage() {
           ) : entregas.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No hay órdenes activas</p>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y divide-gris-900/[0.06]">
               {entregas.map((orden) => {
                 const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
                 const cfg = ESTADOS_ORDEN_CONFIG[orden.estado]
                 const dias = orden.fecha_entrega_estimada ? diasHasta(orden.fecha_entrega_estimada) : null
+                // Cuándo, en palabras y con un solo color según la urgencia.
+                const cuando =
+                  dias === null ? { texto: 'Sin fecha', clase: 'text-gris-400' }
+                  : dias < 0 ? { texto: `Atrasada ${Math.abs(dias)} día${Math.abs(dias) === 1 ? '' : 's'}`, clase: 'text-apple-rojo-texto' }
+                  : dias === 0 ? { texto: 'Hoy', clase: 'text-apple-naranja-texto' }
+                  : dias === 1 ? { texto: 'Mañana', clase: 'text-apple-naranja-texto' }
+                  : { texto: `En ${dias} días`, clase: dias <= 3 ? 'text-apple-naranja-texto' : 'text-gris-500' }
+                const PUNTO: Record<string, string> = { pendiente: 'bg-gris-400', en_produccion: 'bg-apple-azul', lista: 'bg-apple-verde' }
                 return (
                   <div
                     key={orden.id}
                     {...FILA_NAVEGABLE}
-                    className={`flex cursor-pointer items-center justify-between py-3 transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
+                    className={`group -mx-2 flex cursor-pointer items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-gris-900/[0.03] ${filaNavegableClase}`}
                     onClick={() => navigate(`/ordenes/${orden.id}`)}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{orden.numero}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {cliente ? nombreCompleto(cliente) : '—'}
-                        {orden.fecha_entrega_estimada && ` · Entrega: ${formatFecha(orden.fecha_entrega_estimada)}`}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline gap-2 text-sm">
+                        <span className="min-w-0 truncate font-medium text-gris-900">{cliente ? nombreCompleto(cliente) : 'Sin cliente'}</span>
+                        <span className="shrink-0 font-mono text-xs text-gris-400">{orden.numero}</span>
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gris-500">
+                        <span className={`h-1.5 w-1.5 rounded-full ${PUNTO[orden.estado] ?? 'bg-gris-400'}`} aria-hidden />
+                        {cfg.label}
+                        {orden.fecha_entrega_estimada && <span className="text-gris-400">· {formatFecha(orden.fecha_entrega_estimada)}</span>}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={cfg.variant}>{cfg.label}</Badge>
-                      {dias === null ? (
-                        <span className="text-xs text-muted-foreground">Sin fecha</span>
-                      ) : (
-                        <Badge variant={dias < 0 ? 'destructive' : dias <= 3 ? 'warning' : 'outline'}>
-                          {dias < 0 ? `Vencida ${Math.abs(dias)}d` : dias === 0 ? 'Hoy' : `En ${dias}d`}
-                        </Badge>
-                      )}
-                    </div>
+                    <span className={`shrink-0 text-sm font-medium tabular-nums ${cuando.clase}`}>{cuando.texto}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                   </div>
                 )
               })}
