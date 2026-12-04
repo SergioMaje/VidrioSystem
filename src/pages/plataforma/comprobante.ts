@@ -19,9 +19,6 @@ export const numeroComprobante = (n: number) => `N.º ${String(n).padStart(5, '0
 export const periodoPago = (c: Pick<ComprobantePago, 'cubre_desde' | 'cubre_hasta'>) =>
   c.cubre_desde ? `${fechaCorta(c.cubre_desde)} – ${fechaCorta(c.cubre_hasta)}` : `Hasta ${fechaCorta(c.cubre_hasta)}`
 
-/** Código corto para verificar el comprobante contra el registro (primeros caracteres del id). */
-export const codigoVerificacion = (id: string) => id.replace(/-/g, '').slice(0, 12).toUpperCase().replace(/(.{4})(?=.)/g, '$1-')
-
 const nombreArchivo = (c: ComprobantePago) =>
   `comprobante-${String(c.numero).padStart(5, '0')}-${c.empresa_nombre
     .normalize('NFD')
@@ -48,7 +45,11 @@ const css = `
   .monto small{display:block;font-size:11px;color:#6e6e73}
   .monto b{display:block;font-size:30px;letter-spacing:-.02em;margin-top:2px}
   .monto em{display:block;font-style:normal;font-size:11px;color:#424245;margin-top:2px}
-  .sello{border:1.5px solid #248a3d;color:#248a3d;border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;letter-spacing:.12em}
+  /* Sello de caucho: doble borde, tinta un poco transparente y ladeado, como en papel. */
+  .sello{transform:rotate(-7deg);border:3px double #1e6f3a;border-radius:6px;padding:6px 18px 5px;color:#1e6f3a;
+    text-align:center;opacity:.82;margin-right:8px}
+  .sello b{display:block;font-size:21px;font-weight:800;letter-spacing:.22em;line-height:1.1;padding-left:.22em}
+  .sello span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.16em;border-top:1px solid #1e6f3a;margin-top:3px;padding-top:2px}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:26px}
   h2{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#6e6e73;margin-bottom:8px}
   .nombre{font-size:14px;font-weight:600;margin-bottom:3px}
@@ -64,7 +65,8 @@ const css = `
   .pie{margin-top:40px;padding-top:16px;border-top:1px solid #d2d2d7;font-size:10.5px;color:#6e6e73;display:flex;justify-content:space-between;gap:24px}
   .pie p+p{margin-top:3px}
   .codigo{font-family:Consolas,'SF Mono',monospace;color:#1d1d1f;letter-spacing:.04em}
-  @media print{body{padding:0}@page{size:letter;margin:1.6cm}}`
+  /* Margen 0: así el navegador no imprime «about:blank» ni la fecha en los bordes. */
+  @media print{@page{size:letter;margin:0}}`
 
 export function htmlComprobante(c: ComprobantePago): string {
   const e = escapar
@@ -83,7 +85,7 @@ export function htmlComprobante(c: ComprobantePago): string {
 
   <div class="monto">
     <div><small>Valor recibido</small><b>${formatCOP(c.valor)}</b><em>Son ${e(numeroALetras(c.valor))} m/cte.</em></div>
-    <div class="sello">PAGADO</div>
+    <div class="sello"><b>PAGADO</b><span>${fechaCorta(c.fecha).toUpperCase()}</span></div>
   </div>
 
   <div class="cols">
@@ -120,7 +122,6 @@ export function htmlComprobante(c: ComprobantePago): string {
       <p>Registrado por ${c.registrado_por_email ? e(c.registrado_por_email) : 'VidrioSystem'} el ${fechaHoraCorta(c.registrado_at)}</p>
       <p>Este comprobante certifica el pago recibido. No es una factura electrónica de venta.</p>
     </div>
-    <div class="der"><p>Código de verificación</p><p class="codigo">${codigoVerificacion(c.id)}</p></div>
   </div>
 </body></html>`
 }

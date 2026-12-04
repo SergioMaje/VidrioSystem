@@ -6,7 +6,7 @@ import { useComprobantePago } from '@/hooks/usePlataforma'
 import { useToast } from '@/hooks/useToast'
 import { cn, formatCOP, mensajeError } from '@/lib/utils'
 import { Esqueleto } from './componentes'
-import { codigoVerificacion, descargarComprobantePdf, imprimirComprobante, numeroComprobante, periodoPago } from './comprobante'
+import { descargarComprobantePdf, imprimirComprobante, numeroComprobante, periodoPago } from './comprobante'
 import { boton } from './estilos'
 import { fechaCorta, fechaHoraCorta } from './fechas'
 import { nombrePlan } from './negocio'
@@ -89,7 +89,6 @@ export function ComprobantePagoDialog({ pagoId, onCerrar }: { pagoId: string | n
                 </Dato>
                 <Dato etiqueta="Registró">{c && (c.registrado_por_email ?? '—')}</Dato>
                 <Dato etiqueta="Registrado el">{c && fechaHoraCorta(c.registrado_at)}</Dato>
-                <Dato etiqueta="Verificación">{c && <span className="font-mono text-xs tracking-wide">{codigoVerificacion(c.id)}</span>}</Dato>
               </Grupo>
             </>
           )}
