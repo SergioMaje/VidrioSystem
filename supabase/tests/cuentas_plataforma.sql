@@ -273,6 +273,22 @@ select pg_temp.afirmar(
 select pg_temp.afirmar(
   (select count(*) >= 1 from public.plataforma_auditoria_listar(100) where accion = 'sudo'),
   'abrir el modo sudo queda en la auditoría');
+select pg_temp.afirmar(
+  (select count(*) = 2 and min(total) >= 5 from public.plataforma_auditoria_buscar(null, null, null, null, null, null, 2)),
+  'la auditoría pagina y trae el total');
+select pg_temp.afirmar(
+  (with p1 as (select * from public.plataforma_auditoria_buscar(null, null, null, null, null, null, 2)),
+        ult as (select created_at, id from p1 order by created_at, id limit 1)
+   select not exists (
+     select 1 from public.plataforma_auditoria_buscar(null, null, null, null,
+       (select created_at from ult), (select id from ult), 2) b where b.id in (select id from p1))),
+  'la página siguiente no repite registros');
+select pg_temp.afirmar(
+  (select bool_and(accion = 'pago') from public.plataforma_auditoria_buscar(null, null, 'pago', null, null, null, 50)),
+  'la auditoría filtra por acción en el servidor');
+select pg_temp.afirmar(
+  (select count(*) >= 1 from public.plataforma_auditoria_buscar(null, null, null, 'Llamar el viernes', null, null, 50)),
+  'la auditoría busca en el detalle en el servidor');
 select pg_temp.falla($q$ select * from public.plataforma_auditoria $q$,
   'permission denied', 'la auditoría no se lee directo por la API');
 select pg_temp.falla($q$ delete from public.plataforma_auditoria $q$,

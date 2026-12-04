@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import type {
   ActividadPeriodo,
@@ -159,6 +159,57 @@ export function useAuditoria(empresaId: string | null = null, limite = 300) {
       })
       if (error) throw error
       return data as AuditoriaFila[]
+    },
+  })
+}
+
+export interface FiltrosAuditoria {
+  desde: string | null
+  actor: string | null
+  accion: string | null
+  texto: string
+}
+
+type FilaAuditoriaConTotal = AuditoriaFila & { total: number }
+
+/** Una página de la auditoría (más reciente primero), desde el registro `antes` hacia atrás. */
+export async function buscarAuditoria(f: FiltrosAuditoria, limite: number, antes?: { fecha: string; id: number }) {
+  const { data, error } = await supabase.rpc('plataforma_auditoria_buscar', {
+    p_desde: f.desde,
+    p_actor: f.actor,
+    p_accion: f.accion,
+    p_texto: f.texto.trim() || null,
+    p_antes_fecha: antes?.fecha ?? null,
+    p_antes_id: antes?.id ?? null,
+    p_limite: limite,
+  })
+  if (error) throw error
+  const filas = data as FilaAuditoriaConTotal[]
+  return { filas, total: Number(filas[0]?.total ?? 0) }
+}
+
+/** Auditoría paginada: 50 por página; «más antiguos» pide la siguiente con el cursor. */
+export function useAuditoriaPaginada(f: FiltrosAuditoria, porPagina = 50) {
+  return useInfiniteQuery({
+    queryKey: [...KEY, 'auditoria-paginada', f, porPagina],
+    initialPageParam: undefined as { fecha: string; id: number } | undefined,
+    queryFn: ({ pageParam }) => buscarAuditoria(f, porPagina, pageParam),
+    getNextPageParam: (ultima) => {
+      if (ultima.filas.length < porPagina) return undefined
+      const f = ultima.filas[ultima.filas.length - 1]
+      return { fecha: f.created_at, id: f.id }
+    },
+    placeholderData: (previa) => previa,
+  })
+}
+
+export function usePersonasAuditoria() {
+  return useQuery({
+    queryKey: [...KEY, 'auditoria-personas'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_auditoria_personas')
+      if (error) throw error
+      return (data as { actor_email: string }[]).map((p) => p.actor_email)
     },
   })
 }
