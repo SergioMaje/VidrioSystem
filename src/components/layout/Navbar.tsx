@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { KeyRound, LogOut } from 'lucide-react'
+import { KeyRound, LogOut, Menu } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -32,7 +33,7 @@ function getTitle(pathname: string): string {
   return 'VidrioSystem'
 }
 
-export function Navbar() {
+export function Navbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
   const location = useLocation()
   const { user, usuario, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
@@ -48,8 +49,11 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-gris-900/[0.06] bg-superficie/55 px-4 backdrop-blur-xl lg:px-6">
-      <div className="pl-10 lg:pl-0">
-        <h1 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h1>
+      <div className="flex min-w-0 items-center gap-1">
+        <Button variant="ghost" size="icon" className="-ml-2 shrink-0 lg:hidden" onClick={onAbrirMenu} aria-label="Abrir menú">
+          <Menu className="h-5 w-5" />
+        </Button>
+        <h1 className="truncate text-[17px] font-semibold tracking-[-0.01em]">{title}</h1>
       </div>
       <div className="flex items-center gap-3">
         <DropdownMenu>

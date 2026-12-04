@@ -77,7 +77,7 @@ export function PlataformaLayout() {
 
   return (
     <SudoProvider>
-      <div className="relative flex h-screen overflow-hidden bg-gris-100 text-gris-900">
+      <div className="relative flex h-[100dvh] overflow-hidden bg-gris-100 text-gris-900">
         {/* Luz de fondo suave para que se note el vidrio de menús y tarjetas. */}
         <div
           aria-hidden

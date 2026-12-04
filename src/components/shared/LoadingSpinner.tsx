@@ -40,7 +40,7 @@ export function LoadingSpinner({ className, size = 'md' }: LoadingSpinnerProps) 
 
 export function PageLoader() {
   return (
-    <div className="flex h-screen items-center justify-center">
+    <div className="flex h-[100dvh] items-center justify-center">
       <LoadingSpinner size="lg" />
     </div>
   )

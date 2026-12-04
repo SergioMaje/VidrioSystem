@@ -303,7 +303,7 @@ export function DashboardPage() {
                         key={estado}
                         type="button"
                         onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                        className="group flex items-center gap-2 rounded-lg px-3 py-2.5 text-left transition-colors first:pl-0 hover:bg-gris-900/[0.04] sm:px-4 sm:first:pl-0"
+                        className="group flex items-center gap-1 px-2.5 py-2.5 text-left first:pl-0 sm:gap-2 sm:px-4 sm:first:pl-0"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-gris-500 sm:text-[13px]">

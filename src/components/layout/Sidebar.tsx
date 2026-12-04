@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { LogOut, Menu, X, Building2 } from 'lucide-react'
+import { LogOut, X, Building2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PiezaVidrio } from '@/components/ui/pieza-vidrio'
 import { Marca } from '@/components/shared/FondoApple'
@@ -103,21 +103,13 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   )
 }
 
-export function Sidebar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-
+/**
+ * Menú lateral. En el celular se abre desde el botón de la barra superior (Navbar), que
+ * va dentro de la barra y no flotando sobre la página.
+ */
+export function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen: boolean; setMobileOpen: (abierto: boolean) => void }) {
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="fixed left-3 top-3.5 z-50 lg:hidden"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Abrir menú"
-      >
-        <Menu className="h-5 w-5" />
-      </Button>
-
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/25 backdrop-blur-sm lg:hidden"
