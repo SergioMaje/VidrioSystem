@@ -11,7 +11,7 @@ const badgeVariants = cva(
         default: 'bg-apple-azul/10 text-apple-azul',
         secondary: 'bg-gris-900/[0.06] text-gris-700',
         destructive: 'bg-apple-rojo/10 text-apple-rojo-texto',
-        outline: 'text-gris-700 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)]',
+        outline: 'text-gris-700 shadow-[inset_0_0_0_1px_rgb(var(--gris-900)/0.12)]',
         success: 'bg-apple-verde/[0.14] text-apple-verde-texto',
         warning: 'bg-apple-naranja/[0.14] text-apple-naranja-texto',
       },

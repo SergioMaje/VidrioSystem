@@ -472,11 +472,16 @@ export function CotizacionDetalle() {
               </tr>
             </thead>
             <tbody>
+              {!cotizacion.items?.length && (
+                <tr className="border-b">
+                  <td colSpan={4} className="px-4 py-6 text-center text-[13px] text-gris-400">Esta cotización no tiene ítems.</td>
+                </tr>
+              )}
               {cotizacion.items?.map((item) => (
                 <tr key={item.id} className="border-b">
                   <td className="px-4 py-3">
                     <p>{item.descripcion}</p>
-                    {item.ancho_cm && item.alto_cm && <p className="text-xs text-muted-foreground">{item.ancho_cm}×{item.alto_cm}cm</p>}
+                    {item.ancho_cm && item.alto_cm && <p className="text-xs text-muted-foreground">{item.ancho_cm} × {item.alto_cm} cm</p>}
                     {detalleMedidasPorLado(medidasDeItem(item)) && (
                       <p className="text-xs text-amber-700">{detalleMedidasPorLado(medidasDeItem(item))}</p>
                     )}
