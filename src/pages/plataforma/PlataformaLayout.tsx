@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog'
 import { useAuth } from '@/hooks/useAuth'
-import { cn, formatHora } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { horaCorta } from './fechas'
 import { Buscador } from './Buscador'
 import { SudoProvider } from './sudo'
 import { useSudo } from './useSudo'
@@ -190,7 +191,7 @@ function Menu() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{nombre}</span>
-              <span className="block truncate text-xs text-gris-500">{user?.email}</span>
+              <span className="block truncate text-xs text-gris-500">Superadmin</span>
             </span>
             <ChevronsUpDown className="h-4 w-4 shrink-0 text-gris-400" />
           </DropdownMenuTrigger>
@@ -256,7 +257,7 @@ function BarraSuperior({ onBuscar }: { onBuscar: () => void }) {
             {sudoHasta && <span className="absolute inset-0 animate-ping rounded-full bg-apple-verde/50 [animation-duration:2.4s] motion-reduce:hidden" />}
             <span className={cn('relative h-2 w-2 rounded-full', sudoHasta ? 'bg-apple-verde shadow-[0_0_6px_rgba(52,199,89,0.7)]' : 'bg-gris-400')} />
           </span>
-          {sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}
+          {sudoHasta ? `Verificado hasta las ${horaCorta(sudoHasta.toISOString())}` : 'Sin verificar'}
         </button>
         <button type="button" onClick={signOut} className="text-xs text-gris-500 hover:text-gris-900 md:hidden">
           Salir

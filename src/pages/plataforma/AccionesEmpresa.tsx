@@ -11,6 +11,7 @@ import { cn, formatCOP, hoyBogota, mensajeError } from '@/lib/utils'
 import type { EmpresaResumen, MotivoSuspension, PlanEmpresa } from '@/types/database'
 import { diasDesde, haceCuanto } from './fechas'
 import { boton } from './estilos'
+import { CampoFecha } from './CampoFecha'
 import { MEDIOS_PAGO, MOTIVOS, PLANES, sinCodigo } from './negocio'
 import { useSudo } from './useSudo'
 
@@ -327,7 +328,7 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
               label={plan === 'prueba' ? 'La prueba termina el' : 'Próximo cobro'}
               ayuda={plan === 'prueba' ? 'Opcional. Para acordarse de pasarla a un plan de pago.' : undefined}
             >
-              <Input id="proximo-cobro" type="date" value={proximo} onChange={(e) => setProximo(e.target.value)} />
+              <CampoFecha id="proximo-cobro" etiqueta="Próximo cobro" valor={proximo} onCambio={setProximo} />
             </Campo>
           )}
           <DialogFooter>
@@ -390,7 +391,7 @@ export function PagoDialog({ empresa, open, onOpenChange }: DialogoProps) {
         <form onSubmit={enviar} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Campo id="fecha-pago" label="Fecha">
-              <Input id="fecha-pago" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              <CampoFecha id="fecha-pago" etiqueta="Fecha del pago" valor={fecha} max={hoyBogota()} onCambio={setFecha} />
             </Campo>
             <Campo id="valor-pago" label="Valor">
               <InputDinero id="valor-pago" value={valor} onChange={setValor} />

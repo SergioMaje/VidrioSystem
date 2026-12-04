@@ -200,3 +200,27 @@
 @media (prefers-reduced-motion: reduce) {
   .esqueleto { animation: none; }
 }
+
+/* Calendario de vidrio (CampoFecha), mismo material que los menús. */
+.calendario-vidrio {
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.85);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 18px 50px -12px rgb(0 0 0 / 0.28);
+}
+
+/* Teclado: anillo azul visible en todo lo que se puede enfocar del panel. */
+.panel-apple :is(a, button, [role='tab'], [role='radio'], [role='menuitem'], tr[tabindex], summary):focus-visible {
+  outline: 2px solid #0071e3 !important;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.panel-apple tr[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+/* Textos de apoyo de los diálogos con el gris del panel (no el gris azulado de la app). */
+.panel-apple [role='dialog'] .text-muted-foreground {
+  color: #6e6e73;
+}

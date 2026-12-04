@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuditoria } from '@/hooks/usePlataforma'
-import { cn, formatFecha, formatFechaHora, formatHora } from '@/lib/utils'
-import { Encabezado, Vacio, AccionRegistrada, Cargando, Desplegable } from './componentes'
+import { cn } from '@/lib/utils'
+import { fechaHoraCorta, fechaCorta, horaCorta } from './fechas'
+import { Encabezado, Vacio, AccionRegistrada, Cargando, Desplegable, Iniciales } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { ACCIONES_AUDITORIA, accionAuditoria } from './negocio'
@@ -43,7 +44,7 @@ export function AuditoriaPage() {
         { titulo: 'IP', ancho: 16 },
       ],
       visibles.map((f) => [
-        formatFechaHora(f.created_at),
+        fechaHoraCorta(f.created_at),
         f.actor_email,
         accionAuditoria(f.accion).nombre,
         f.empresa_nombre,
@@ -84,7 +85,7 @@ export function AuditoriaPage() {
           maxLength={80}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          className="h-9 min-w-56 flex-1 rounded-lg border border-gris-200 bg-white/80 px-3 text-sm outline-none focus:border-gris-400 sm:flex-none"
+          className="h-9 min-w-56 flex-1 rounded-lg px-3 text-sm sm:flex-none"
         />
         <span className="ml-auto self-center text-xs text-gris-400">{visibles.length} registros</span>
       </div>
@@ -115,8 +116,8 @@ export function AuditoriaPage() {
                 {visibles.map((f) => (
                   <tr key={f.id} className="align-top">
                     <td className={cn(td, 'align-top tabular-nums')}>
-                      <p className="text-gris-900">{formatFecha(f.created_at)}</p>
-                      <p className="text-xs text-gris-500">{formatHora(f.created_at)}</p>
+                      <p className="text-gris-900">{fechaCorta(f.created_at)}</p>
+                      <p className="text-xs text-gris-500">{horaCorta(f.created_at)}</p>
                     </td>
                     <td className={cn(td, 'align-top')}>
                       <div className="flex min-w-0 items-center gap-2">
@@ -134,9 +135,14 @@ export function AuditoriaPage() {
                       <Detalle texto={f.detalle} />
                     </td>
                     <td className={cn(td, 'align-top')}>
-                      <p className="truncate text-gris-700" title={f.actor_email ?? undefined}>
-                        {f.actor_email ?? '—'}
-                      </p>
+                      {f.actor_email ? (
+                        <div className="flex min-w-0 items-center gap-2" title={f.actor_email}>
+                          <Iniciales nombre={f.actor_email.split('@')[0].replace(/[._-]+/g, ' ').toUpperCase()} className="h-6 w-6 text-[10px]" />
+                          <span className="truncate text-gris-700">{f.actor_email.split('@')[0]}</span>
+                        </div>
+                      ) : (
+                        <span className="text-gris-400">—</span>
+                      )}
                     </td>
                     <td className={cn(td, 'align-top whitespace-nowrap font-mono text-xs text-gris-500')}>{f.ip ?? '—'}</td>
                   </tr>

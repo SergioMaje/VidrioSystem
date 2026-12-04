@@ -16,19 +16,18 @@ import {
   useUsuariosDeEmpresa,
 } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
-import { cn, formatCOP, formatFecha, formatFechaHora, mensajeError, nombreCompleto } from '@/lib/utils'
+import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
 import { Cifras, CobroEmpresa, PiezaVidrio, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando } from './componentes'
 import { boton, td, th } from './estilos'
 import { useIndicador } from './indicador'
-import { haceCuanto } from './fechas'
+import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
 import { COLOR_TINTA, estadoCobro, nombreMotivo, nombrePlan, sinCodigo, textoCobro } from './negocio'
 import { useSudo } from './useSudo'
 
-const mesCorto = new Intl.DateTimeFormat('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' })
-const ejes = { tick: { fontSize: 11, fill: '#86868b' }, axisLine: false, tickLine: false } as const
+const ejes = { tick: { fontSize: 11, fill: '#737378' }, axisLine: false, tickLine: false } as const
 const tooltip = { contentStyle: { borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 } }
 
 export function VidrieriaDetallePage() {
@@ -103,7 +102,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
             <EstadoEmpresa empresa={empresa} />
             <span>Plan {nombrePlan(empresa.plan).toLowerCase()}</span>
             <span className="text-gris-300">·</span>
-            <span>Cliente desde {formatFecha(empresa.created_at)}</span>
+            <span>Cliente desde {fechaCorta(empresa.created_at)}</span>
           </span>
         }
       >
@@ -125,7 +124,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       {!empresa.activa && (
         <Aviso tono="rojo">
           <p className="font-medium">
-            Suspendida{empresa.suspendida_at ? ` el ${formatFechaHora(empresa.suspendida_at)}` : ''} · {nombreMotivo(empresa.suspension_motivo)}
+            Suspendida{empresa.suspendida_at ? ` el ${fechaHoraCorta(empresa.suspendida_at)}` : ''} · {nombreMotivo(empresa.suspension_motivo)}
           </p>
           {empresa.suspension_mensaje && <p className="mt-1 opacity-90">Sus usuarios ven: «{empresa.suspension_mensaje}»</p>}
         </Aviso>
@@ -141,7 +140,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           }
         >
           <span className="font-medium">Cobro vencido:</span> {textoCobro(empresa.proximo_cobro).toLowerCase()} (
-          {formatFecha(empresa.proximo_cobro)}, {formatCOP(empresa.valor_plan)}).
+          {fechaCorta(empresa.proximo_cobro)}, {formatCOP(empresa.valor_plan)}).
         </Aviso>
       )}
 
@@ -258,11 +257,11 @@ function UsoModulos({ empresaId }: { empresaId: string }) {
 
 function Actividad({ empresaId }: { empresaId: string }) {
   const { data: mensual } = useActividadMensual(12, empresaId)
-  const datosMensuales = useMemo(() => (mensual ?? []).map((d) => ({ ...d, etiqueta: mesCorto.format(new Date(d.mes)) })), [mensual])
+  const datosMensuales = useMemo(() => (mensual ?? []).map((d, i) => ({ ...d, etiqueta: etiquetaMesEje(d.mes.slice(0, 10), i === 0) })), [mensual])
 
   return (
     <div className="space-y-6">
-      <GraficoEstudio empresaId={empresaId} />
+      <GraficoEstudio empresaId={empresaId} titulo="Cotizaciones y ventas" />
       <Seccion titulo="Últimos 12 meses" descripcion="Valor vendido a sus clientes por mes">
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={datosMensuales}>
@@ -274,8 +273,8 @@ function Actividad({ empresaId }: { empresaId: string }) {
               width={48}
               tickFormatter={(v: number) => (v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}k` : String(v))}
             />
-            <Tooltip {...tooltip} cursor={{ fill: '#f5f5f7' }} formatter={(v: number) => formatCOP(v)} />
-            <Bar dataKey="valor_vendido" name="Vendido" fill={COLOR_TINTA} radius={[2, 2, 0, 0]} maxBarSize={28} />
+            <Tooltip {...tooltip} cursor={false} formatter={(v: number) => formatCOP(v)} />
+            <Bar dataKey="valor_vendido" name="Vendido" fill={COLOR_TINTA} radius={[6, 6, 6, 6]} maxBarSize={18} background={{ fill: 'rgba(0,0,0,0.035)', radius: 6 }} />
           </BarChart>
         </ResponsiveContainer>
       </Seccion>
@@ -320,7 +319,7 @@ function UsuariosTabla({ empresaId }: { empresaId: string }) {
                     <Etiqueta tono="emerald">Activo</Etiqueta>
                   )}
                 </td>
-                <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
+                <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : undefined}>
                   {haceCuanto(u.ultimo_ingreso)}
                 </td>
               </tr>
@@ -388,13 +387,13 @@ function PlanYPagos({ empresa, onPlan, onPago }: { empresa: EmpresaResumen; onPl
             <tbody className="divide-y divide-gris-100">
               {(pagos ?? []).map((p) => (
                 <tr key={p.id}>
-                  <td className={cn(td, 'tabular-nums')}>{formatFecha(p.fecha)}</td>
+                  <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.fecha)}</td>
                   <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
                   <td className={td}>
                     {p.metodo}
                     {p.referencia && <span className="block text-xs text-gris-500">{p.referencia}</span>}
                   </td>
-                  <td className={cn(td, 'tabular-nums')}>{formatFecha(p.cubre_hasta)}</td>
+                  <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.cubre_hasta)}</td>
                   <td className={cn(td, 'text-xs text-gris-500')}>{p.registrado_por_email ?? '—'}</td>
                 </tr>
               ))}
@@ -469,7 +468,7 @@ function Historial({ empresaId }: { empresaId: string }) {
           <ol className="space-y-5">
             {(eventos ?? []).map((ev) => (
               <li key={ev.id} className="grid grid-cols-[7.5rem_1fr] gap-4 text-sm">
-                <time className="pt-0.5 text-xs tabular-nums text-gris-400">{formatFechaHora(ev.created_at)}</time>
+                <time className="pt-0.5 text-xs tabular-nums text-gris-400">{fechaHoraCorta(ev.created_at)}</time>
                 <div className="relative border-l border-gris-200 pl-4">
                   <span className={cn('absolute -left-[4px] top-1.5 h-[7px] w-[7px] rounded-full', COLOR_EVENTO[ev.tipo])} />
                   <p className="font-medium">{ev.titulo}</p>
@@ -512,7 +511,7 @@ function Accesos({ empresaId }: { empresaId: string }) {
           <tbody className="divide-y divide-gris-100">
             {accesos.map((f) => (
               <tr key={f.id}>
-                <td className={cn(td, 'tabular-nums')}>{formatFechaHora(f.created_at)}</td>
+                <td className={cn(td, 'tabular-nums')}>{fechaHoraCorta(f.created_at)}</td>
                 <td className={td}>{f.actor_email}</td>
                 <td className={cn(td, 'font-mono text-xs text-gris-500')}>{f.ip ?? '—'}</td>
               </tr>

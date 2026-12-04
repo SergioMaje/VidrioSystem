@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { ChevronRight, Search } from 'lucide-react'
 import { useResumenEmpresas } from '@/hooks/usePlataforma'
-import { cn, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
+import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, Desplegable } from './componentes'
 import { td, th } from './estilos'
-import { haceCuanto } from './fechas'
+import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
 const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen) => boolean }[] = [
@@ -46,7 +46,16 @@ export function VidrieriasPage() {
 
   return (
     <div className="space-y-6">
-      <Encabezado titulo="Vidrierías" descripcion={empresas ? `${empresas.length} en total` : undefined} />
+      <Encabezado
+        titulo="Vidrierías"
+        descripcion={
+          empresas
+            ? conteos.atencion > 0
+              ? `${conteos.atencion} ${conteos.atencion === 1 ? 'requiere' : 'requieren'} atención`
+              : 'Todas en orden'
+            : undefined
+        }
+      />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
@@ -91,7 +100,7 @@ export function VidrieriasPage() {
               maxLength={80}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="h-9 w-full rounded-lg border border-gris-200 bg-white/80 pl-9 pr-3 text-sm outline-none focus:border-gris-400"
+              className="h-9 w-full rounded-lg pl-9 pr-3 text-sm"
             />
           </div>
         </div>
@@ -115,6 +124,7 @@ export function VidrieriasPage() {
                   <th className={cn(th, 'text-right')}>Cotiz. 30 d</th>
                   <th className={cn(th, 'text-right')}>Vendido 30 d</th>
                   <th className={th}>Actividad</th>
+                  <th className="w-8" aria-label="Abrir" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -122,7 +132,7 @@ export function VidrieriasPage() {
                   <tr
                     key={e.id}
                     tabIndex={0}
-                    className="cursor-pointer hover:bg-gris-50 focus:bg-gris-50 focus:outline-none"
+                    className="group cursor-pointer hover:bg-gris-900/[0.025] focus-visible:bg-gris-900/[0.025]"
                     onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
                     onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
                   >
@@ -131,7 +141,7 @@ export function VidrieriasPage() {
                         <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
                         <div className="min-w-0">
                           <p className="truncate font-medium text-gris-900">{e.nombre}</p>
-                          <p className="text-xs text-gris-400">Desde {formatFecha(e.created_at)}</p>
+                          <p className="text-xs text-gris-400">Desde {fechaCorta(e.created_at)}</p>
                         </div>
                       </div>
                     </td>
@@ -150,8 +160,11 @@ export function VidrieriasPage() {
                     </td>
                     <td className={cn(td, 'text-right tabular-nums')}>{e.cotizaciones_30d}</td>
                     <td className={cn(td, 'text-right tabular-nums')}>{formatCOP(e.valor_vendido_30d)}</td>
-                    <td className={cn(td, 'text-gris-500')} title={e.ultima_actividad ? formatFechaHora(e.ultima_actividad) : undefined}>
+                    <td className={cn(td, 'text-gris-500')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
+                    </td>
+                    <td className="w-8 pr-4 text-gris-300">
+                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                     </td>
                   </tr>
                 ))}

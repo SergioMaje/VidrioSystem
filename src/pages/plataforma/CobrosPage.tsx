@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { usePagosTodos, useResumenEmpresas } from '@/hooks/usePlataforma'
-import { cn, diasHasta, formatCOP, formatFecha, hoyBogota } from '@/lib/utils'
+import { cn, diasHasta, formatCOP, hoyBogota } from '@/lib/utils'
+import { fechaCorta, etiquetaMesEje } from './fechas'
 import { CobroEmpresa, Cifras, Encabezado, Etiqueta, PlanEmpresaTexto, Seccion, Vacio, Cargando, Desplegable } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { COLOR_VENTA, estadoCobro, ingresoMensual } from './negocio'
 
-const mesCorto = new Intl.DateTimeFormat('es-CO', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 const mesLargo = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** Cobros: lo que entra por planes, lo que se debe y todos los pagos recibidos. */
@@ -40,9 +40,9 @@ export function CobrosPage() {
       const d = new Date(Date.UTC(a, m - 1 - (11 - i), 1))
       return d.toISOString().slice(0, 7)
     })
-    return meses.map((clave) => ({
+    return meses.map((clave, i) => ({
       clave,
-      etiqueta: mesCorto.format(new Date(clave + '-01')),
+      etiqueta: etiquetaMesEje(clave, i === 0),
       cobrado: (pagos ?? []).filter((p) => p.fecha.startsWith(clave)).reduce((s, p) => s + p.valor, 0),
     }))
   }, [pagos, mesActual])
@@ -72,12 +72,12 @@ export function CobrosPage() {
         { titulo: 'Registró', ancho: 28 },
       ],
       pagosVisibles.map((p) => [
-        formatFecha(p.fecha),
+        fechaCorta(p.fecha),
         p.empresa_nombre,
         p.valor,
         p.metodo,
         p.referencia,
-        formatFecha(p.cubre_hasta),
+        fechaCorta(p.cubre_hasta),
         p.registrado_por_email,
       ])
     )
@@ -90,17 +90,23 @@ export function CobrosPage() {
         cargando={cargandoEmpresas || cargandoPagos}
         items={[
           { etiqueta: 'Ingreso mensual esperado', valor: formatCOP(cifras.mrr), nota: 'Planes activos; el anual, prorrateado' },
-          { etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`, valor: formatCOP(cifras.cobradoMes) },
+          {
+            etiqueta: `Cobrado en ${mesLargo.format(new Date(mesActual + '-01'))}`,
+            valor: formatCOP(cifras.cobradoMes),
+            nota: ((n) => (n === 0 ? 'Ningún pago aún' : n === 1 ? '1 pago registrado' : `${n} pagos registrados`))(
+              (pagos ?? []).filter((p) => p.fecha.startsWith(mesActual)).length
+            ),
+          },
           {
             etiqueta: 'Vencido',
             valor: formatCOP(cifras.vencido),
-            nota: cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
+            nota: cifras.nVencidas === 0 ? 'Ninguna' : cifras.nVencidas === 1 ? '1 vidriería' : `${cifras.nVencidas} vidrierías`,
             alerta: cifras.vencido > 0,
           },
           {
             etiqueta: 'Por cobrar, 30 días',
             valor: formatCOP(cifras.porCobrar),
-            nota: cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
+            nota: cifras.nProximos === 0 ? 'Ninguno' : cifras.nProximos === 1 ? '1 cobro' : `${cifras.nProximos} cobros`,
           },
         ]}
       />
@@ -109,16 +115,16 @@ export function CobrosPage() {
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={porMes}>
             <CartesianGrid stroke="#f5f5f7" vertical={false} />
-            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#86868b' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} />
             <YAxis
-              tick={{ fontSize: 11, fill: '#86868b' }}
+              tick={{ fontSize: 11, fill: '#737378' }}
               axisLine={false}
               tickLine={false}
               width={48}
               tickFormatter={(v: number) => (v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}k` : String(v))}
             />
-            <Tooltip cursor={{ fill: '#f5f5f7' }} contentStyle={{ borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 }} formatter={(v: number) => formatCOP(v)} />
-            <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_VENTA} radius={[2, 2, 0, 0]} maxBarSize={28} />
+            <Tooltip cursor={false} contentStyle={{ borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 }} formatter={(v: number) => formatCOP(v)} />
+            <Bar dataKey="cobrado" name="Cobrado" fill={COLOR_VENTA} radius={[6, 6, 6, 6]} maxBarSize={18} minPointSize={0} background={{ fill: 'rgba(0,0,0,0.035)', radius: 6 }} />
           </BarChart>
         </ResponsiveContainer>
       </Seccion>
@@ -218,7 +224,7 @@ export function CobrosPage() {
               <tbody className="divide-y divide-gris-100">
                 {pagosVisibles.map((p) => (
                   <tr key={p.id}>
-                    <td className={cn(td, 'tabular-nums')}>{formatFecha(p.fecha)}</td>
+                    <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.fecha)}</td>
                     <td className={td}>
                       <Link to={`/plataforma/vidrierias/${p.empresa_id}`} className="hover:underline">
                         {p.empresa_nombre}
@@ -229,7 +235,7 @@ export function CobrosPage() {
                       {p.metodo}
                       {p.referencia && <span className="block text-xs text-gris-500">{p.referencia}</span>}
                     </td>
-                    <td className={cn(td, 'tabular-nums')}>{formatFecha(p.cubre_hasta)}</td>
+                    <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.cubre_hasta)}</td>
                     <td className={cn(td, 'text-xs text-gris-500')}>{p.registrado_por_email ?? '—'}</td>
                   </tr>
                 ))}

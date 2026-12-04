@@ -1,11 +1,11 @@
 import { useRef, type ReactNode } from 'react'
 import { CheckCircle2, Inbox, type LucideIcon } from 'lucide-react'
-import { cn, formatCOP, formatFecha } from '@/lib/utils'
+import { cn, formatCOP } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { vidrio } from './estilos'
 import { useIndicador, type Posicion } from './indicador'
 import type { EmpresaResumen } from '@/types/database'
-import { sinUso } from './fechas'
+import { sinUso, fechaCorta } from './fechas'
 import { estadoCobro, nombrePlan, textoCobro, accionAuditoria } from './negocio'
 
 // Piezas del panel superadmin, estilo Apple: vidrio translúcido, grises de apple.com,
@@ -211,7 +211,7 @@ export function Segmentos<T extends string>({
       ref={ref}
       role="radiogroup"
       aria-label={etiqueta}
-      className={cn('relative inline-flex rounded-xl bg-gris-900/[0.06] p-1', className)}
+      className={cn('relative inline-flex h-9 items-stretch rounded-[11px] bg-gris-900/[0.06] p-[3px]', className)}
     >
       <PiezaVidrio pos={pos} />
       {opciones.map((o) => (
@@ -222,7 +222,7 @@ export function Segmentos<T extends string>({
           aria-checked={o.valor === valor}
           onClick={() => onCambio(o.valor)}
           className={cn(
-            'relative z-10 whitespace-nowrap rounded-[10px] px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300',
+            'relative z-10 flex items-center whitespace-nowrap rounded-[8px] px-3.5 text-[13px] font-medium transition-colors duration-300',
             o.valor === valor ? 'text-gris-900' : 'text-gris-500 hover:text-gris-800'
           )}
         >
@@ -336,7 +336,7 @@ export function CobroEmpresa({ empresa }: { empresa: EmpresaResumen }) {
   const estado = estadoCobro(empresa)
   return (
     <div className="leading-tight">
-      <p className="tabular-nums text-gris-900">{formatFecha(empresa.proximo_cobro)}</p>
+      <p className="tabular-nums text-gris-900">{fechaCorta(empresa.proximo_cobro)}</p>
       <p
         className={cn(
           'text-xs',
@@ -350,6 +350,16 @@ export function CobroEmpresa({ empresa }: { empresa: EmpresaResumen }) {
 }
 
 /** Iniciales de una vidriería, como monograma. */
+/** Degradados suaves para los avatares (como los contactos de iOS, pero con color). */
+const TONOS_AVATAR = [
+  'from-[#5ac8fa] to-[#0a84ff]',
+  'from-[#a78bfa] to-[#7c3aed]',
+  'from-[#34d399] to-[#059669]',
+  'from-[#fbbf24] to-[#f59e0b]',
+  'from-[#f472b6] to-[#db2777]',
+  'from-[#a1a1aa] to-[#71717a]',
+]
+
 export function Iniciales({ nombre, className }: { nombre: string; className?: string }) {
   const letras = nombre
     .replace(/\(.*?\)/g, '')
@@ -358,10 +368,13 @@ export function Iniciales({ nombre, className }: { nombre: string; className?: s
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('')
+  const tono = TONOS_AVATAR[[...nombre].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TONOS_AVATAR.length]
   return (
     <span
+      aria-hidden
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-md border border-gris-200 bg-gris-50 font-semibold text-gris-700',
+        'flex shrink-0 items-center justify-center rounded-full bg-gradient-to-b font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]',
+        tono,
         className
       )}
     >

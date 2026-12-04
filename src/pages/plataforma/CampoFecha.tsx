@@ -1,0 +1,137 @@
+import { useMemo, useState } from 'react'
+import * as Popover from '@radix-ui/react-popover'
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { fechaCorta } from './fechas'
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+function aISO(a: number, m: number, d: number): string {
+  return `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+/**
+ * Campo de fecha con calendario de vidrio (el <input type="date"> abre el calendario de
+ * Windows, que no se puede estilizar). Valor y límites en texto ISO (AAAA-MM-DD).
+ */
+export function CampoFecha({
+  id,
+  valor,
+  onCambio,
+  min,
+  max,
+  etiqueta,
+  className,
+}: {
+  id?: string
+  valor: string
+  onCambio: (iso: string) => void
+  min?: string
+  max?: string
+  etiqueta?: string
+  className?: string
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const base = valor || max || new Date().toISOString().slice(0, 10)
+  const [vista, setVista] = useState(() => ({ a: Number(base.slice(0, 4)), m: Number(base.slice(5, 7)) - 1 }))
+
+  const celdas = useMemo(() => {
+    const primero = (new Date(Date.UTC(vista.a, vista.m, 1)).getUTCDay() + 6) % 7 // lunes = 0
+    const dias = new Date(Date.UTC(vista.a, vista.m + 1, 0)).getUTCDate()
+    return [...Array<null>(primero).fill(null), ...Array.from({ length: dias }, (_, i) => i + 1)]
+  }, [vista])
+
+  const mover = (delta: number) =>
+    setVista((v) => {
+      const m = v.m + delta
+      return { a: v.a + Math.floor(m / 12), m: ((m % 12) + 12) % 12 }
+    })
+
+  const hoy = new Date().toISOString().slice(0, 10)
+
+  return (
+    <Popover.Root
+      open={abierto}
+      onOpenChange={(v) => {
+        if (v) setVista({ a: Number(base.slice(0, 4)), m: Number(base.slice(5, 7)) - 1 })
+        setAbierto(v)
+      }}
+    >
+      <Popover.Trigger
+        id={id}
+        aria-label={etiqueta}
+        className={cn(
+          'flex h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-gris-900/[0.05] px-3 text-left text-sm text-gris-900 transition-colors hover:bg-gris-900/[0.08] data-[state=open]:bg-white data-[state=open]:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]',
+          className
+        )}
+      >
+        <span className={cn(!valor && 'text-gris-400')}>{valor ? fechaCorta(valor) : 'Elige la fecha'}</span>
+        <CalendarDays className="h-4 w-4 text-gris-400" />
+      </Popover.Trigger>
+
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={8}
+          collisionPadding={12}
+          aria-label="Calendario"
+          className="calendario-vidrio z-[60] w-[272px] p-3 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <p className="pl-1 text-sm font-semibold capitalize text-gris-900">
+              {MESES[vista.m]} {vista.a}
+            </p>
+            <div className="flex gap-0.5">
+              <button type="button" aria-label="Mes anterior" onClick={() => mover(-1)} className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button type="button" aria-label="Mes siguiente" onClick={() => mover(1)} className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 text-center text-[11px] font-medium text-gris-400">
+            {DIAS.map((d, i) => (
+              <span key={i} className="py-1">
+                {d}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-y-0.5 text-center text-sm">
+            {celdas.map((d, i) => {
+              if (d === null) return <span key={`v${i}`} />
+              const iso = aISO(vista.a, vista.m, d)
+              const fuera = (min && iso < min) || (max && iso > max)
+              const elegido = iso === valor
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  disabled={!!fuera}
+                  aria-pressed={elegido}
+                  aria-label={fechaCorta(iso)}
+                  onClick={() => {
+                    onCambio(iso)
+                    setAbierto(false)
+                  }}
+                  className={cn(
+                    'mx-auto flex h-8 w-8 items-center justify-center rounded-full tabular-nums transition-colors',
+                    elegido
+                      ? 'bg-apple-azul font-semibold text-white'
+                      : iso === hoy
+                        ? 'font-semibold text-apple-azul hover:bg-apple-azul/10'
+                        : 'text-gris-900 hover:bg-gris-900/[0.06]',
+                    fuera && 'pointer-events-none text-gris-300'
+                  )}
+                >
+                  {d}
+                </button>
+              )
+            })}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}

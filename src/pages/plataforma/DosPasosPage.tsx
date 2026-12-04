@@ -84,13 +84,14 @@ export function DosPasosPage() {
     <FondoApple>
     <div className="grid min-h-screen text-gris-900 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
       {/* Contexto: qué es este acceso y en qué paso va. */}
-      <aside className="hidden flex-col justify-between p-12 lg:flex">
+      <aside className="hidden flex-col p-12 lg:flex">
         <Marca subtitulo="Administración" />
         <p className="sr-only">
           VidrioSystem administración
         </p>
 
-        <div className="max-w-md">
+        <div className="my-auto max-w-md space-y-10">
+          <div>
           <h1 className="text-[44px] font-bold leading-[1.05] tracking-[-0.03em]">
             Acceso del equipo
             <br />
@@ -100,12 +101,14 @@ export function DosPasosPage() {
             Desde aquí se ven todas las vidrierías, sus cobros y sus datos. Por eso, además de la contraseña, pedimos el
             código de tu celular. Cada acción queda registrada con tu nombre.
           </p>
-        </div>
-
-        <ol className="max-w-sm rounded-2xl border border-white/80 bg-white/60 p-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+          </div>
+        <ol className="rounded-2xl border border-white/80 bg-white/60 p-2 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
           <Etapa hecho n={1} titulo="Contraseña" detalle={user?.email} />
           <Etapa actual n={2} titulo={vinculando ? 'Vincular tu celular' : 'Código del celular'} detalle="Abre tu app de autenticación" />
         </ol>
+        </div>
+
+
       </aside>
 
       {/* Formulario. */}

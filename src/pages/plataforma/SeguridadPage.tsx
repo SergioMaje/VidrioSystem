@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuditoria } from '@/hooks/usePlataforma'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
-import { formatFechaHora, formatHora } from '@/lib/utils'
+import { cn,  } from '@/lib/utils'
+import { fechaHoraCorta, horaCorta } from './fechas'
 import { Encabezado, Etiqueta, Seccion, Vacio, AccionRegistrada } from './componentes'
 import { boton } from './estilos'
 import { useSudo } from './useSudo'
@@ -37,21 +38,21 @@ export function SeguridadPage() {
             <div>
               <p className="font-medium">{factor ? 'App de autenticación vinculada' : 'Sin app vinculada'}</p>
               <p className="mt-1 text-gris-500">
-                {factor ? `Desde el ${formatFechaHora(factor.created_at)}.` : 'Se vincula la próxima vez que entres.'}
+                {factor ? `Desde el ${fechaHoraCorta(factor.created_at)}` : 'Se vincula la próxima vez que entres.'}
               </p>
             </div>
             <Etiqueta tono={factor ? 'emerald' : 'red'}>{factor ? 'Activa' : 'Falta'}</Etiqueta>
           </div>
           <p className="mt-4 border-t border-gris-100 pt-4 text-xs leading-relaxed text-gris-500">
-            ¿Cambiaste de celular? Otro superadmin te quita la app vinculada desde Supabase (ver docs/CUENTAS.md) y al
-            entrar te sale un código QR nuevo.
+            ¿Cambiaste de celular? Pídele a otro superadmin que quite tu app vinculada. La próxima vez que entres te
+            saldrá un código QR nuevo para vincular el celular nuevo.
           </p>
         </Seccion>
 
         <Seccion titulo="Verificación reciente">
           <div className="flex items-start justify-between gap-4 text-sm">
             <div>
-              <p className="font-medium">{sudoHasta ? `Verificado hasta las ${formatHora(sudoHasta.toISOString())}` : 'Sin verificar'}</p>
+              <p className="font-medium">{sudoHasta ? `Verificado hasta las ${horaCorta(sudoHasta.toISOString())}` : 'Sin verificar'}</p>
               <p className="mt-1 text-gris-500">
                 {sudoHasta
                   ? 'Las acciones delicadas no te piden el código hasta esa hora; cada una la corre 2 horas más.'
@@ -59,7 +60,7 @@ export function SeguridadPage() {
               </p>
             </div>
             {sudoHasta && (
-              <button type="button" className={boton('contorno', true)} onClick={cerrarSudo}>
+              <button type="button" className={cn(boton('contorno', true), 'shrink-0 whitespace-nowrap')} onClick={cerrarSudo}>
                 Terminar ahora
               </button>
             )}
@@ -97,7 +98,7 @@ export function SeguridadPage() {
             {mias.map((f) => {
               return (
                 <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
-                  <span className="w-32 text-xs tabular-nums text-gris-400">{formatFechaHora(f.created_at)}</span>
+                  <span className="w-32 text-xs tabular-nums text-gris-400">{fechaHoraCorta(f.created_at)}</span>
                   <AccionRegistrada accion={f.accion} />
                   {f.empresa_nombre && <span>{f.empresa_nombre}</span>}
                   <span className="ml-auto font-mono text-xs text-gris-400">{f.ip}</span>

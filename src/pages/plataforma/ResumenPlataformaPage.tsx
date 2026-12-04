@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuditoria, useResumenEmpresas } from '@/hooks/usePlataforma'
-import { cn, diasHasta, formatCOP, formatFecha, formatFechaHora } from '@/lib/utils'
+import { cn, diasHasta, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { Cifras, Encabezado, Etiqueta, Iniciales, Seccion, Vacio, type Tono, AccionRegistrada } from './componentes'
 import { GraficoEstudio } from './GraficoEstudio'
-import { DIAS_SIN_USO, haceCuanto, sinUso } from './fechas'
+import { DIAS_SIN_USO, haceCuanto, sinUso, fechaHoraCorta, fechaCorta } from './fechas'
 import { estadoCobro, ingresoMensual, textoCobro } from './negocio'
 
 const hoyLargo = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' })
@@ -49,7 +49,7 @@ export function ResumenPlataformaPage() {
             progreso: {
               valor: t.activas,
               total: t.activas + t.suspendidas,
-              texto: t.enPrueba > 0 ? `${t.enPrueba} en prueba` : `${t.suspendidas} suspendida${t.suspendidas === 1 ? '' : 's'}`,
+              texto: `${t.activas} de ${t.activas + t.suspendidas} activas${t.enPrueba > 0 ? ` · ${t.enPrueba} en prueba` : ''}`,
               color: 'azul',
             },
           },
@@ -203,7 +203,7 @@ function ProximosCobros({ empresas }: { empresas: EmpresaResumen[] }) {
                   <div className="min-w-0">
                     <p className="truncate">{e.nombre}</p>
                     <p className={cn('text-xs', cobro === 'vencido' ? 'text-apple-rojo-texto' : cobro === 'por_vencer' ? 'text-apple-naranja-texto' : 'text-gris-500')}>
-                      {e.plan === 'prueba' ? 'Fin de la prueba' : textoCobro(e.proximo_cobro!)} · {formatFecha(e.proximo_cobro!)}
+                      {e.plan === 'prueba' ? 'Fin de la prueba' : textoCobro(e.proximo_cobro!)} · {fechaCorta(e.proximo_cobro!)}
                     </p>
                   </div>
                   <span className="tabular-nums">{e.plan === 'prueba' ? '—' : formatCOP(e.valor_plan)}</span>
@@ -236,7 +236,7 @@ function ActividadEquipo() {
           {(filas ?? []).map((f) => {
             return (
               <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
-                <span className="w-32 shrink-0 text-xs tabular-nums text-gris-400">{formatFechaHora(f.created_at)}</span>
+                <span className="w-32 shrink-0 text-xs tabular-nums text-gris-400">{fechaHoraCorta(f.created_at)}</span>
                 <span className="text-gris-600">{f.actor_email}</span>
                 <AccionRegistrada accion={f.accion} />
                 {f.empresa_nombre && (

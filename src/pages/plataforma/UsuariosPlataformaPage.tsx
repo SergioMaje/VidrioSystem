@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { useUsuariosTodos } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
-import { cn, formatFechaHora, nombreCompleto } from '@/lib/utils'
+import { cn, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
 import { Cifras, Encabezado, Etiqueta, Vacio, Segmentos, Cargando } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
-import { diasDesde, haceCuanto } from './fechas'
+import { diasDesde, haceCuanto, fechaHoraCorta } from './fechas'
 
 type Filtro = 'todos' | 'activos' | 'sin_ingreso' | 'inactivos_30' | 'desactivados'
 
@@ -34,7 +34,7 @@ export function UsuariosPlataformaPage() {
     () => Object.fromEntries(FILTROS.map((f) => [f.valor, (usuarios ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
     [usuarios]
   )
-  const semana = (usuarios ?? []).filter((u) => (diasDesde(u.ultimo_ingreso) ?? Infinity) <= 7).length
+  const semana = (usuarios ?? []).filter((u) => u.activo && (diasDesde(u.ultimo_ingreso) ?? Infinity) <= 7).length
 
   const visibles = useMemo(() => {
     const q = texto.trim().toLowerCase()
@@ -62,7 +62,7 @@ export function UsuariosPlataformaPage() {
         u.empresa_nombre,
         nombreRol(u.rol),
         !u.activo ? 'Desactivado' : u.debe_cambiar_password ? 'Sin primer ingreso' : 'Activo',
-        u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : 'Nunca',
+        u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : 'Nunca',
       ])
     )
 
@@ -77,9 +77,13 @@ export function UsuariosPlataformaPage() {
       <Cifras
         cargando={isLoading}
         items={[
-          { etiqueta: 'Usuarios', valor: usuarios?.length ?? 0 },
-          { etiqueta: 'Activos', valor: conteos.activos },
-          { etiqueta: 'Entraron esta semana', valor: semana },
+          {
+            etiqueta: 'Usuarios',
+            valor: usuarios?.length ?? 0,
+            nota: `En ${new Set((usuarios ?? []).map((u) => u.empresa_id)).size} vidrierías`,
+          },
+          { etiqueta: 'Activos', valor: conteos.activos, nota: conteos.desactivados ? `${conteos.desactivados} desactivados` : 'Ninguno desactivado' },
+          { etiqueta: 'Entraron esta semana', valor: semana, nota: `De ${conteos.activos} activos` },
           { etiqueta: 'Nunca han entrado', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
         ]}
       />
@@ -108,7 +112,7 @@ export function UsuariosPlataformaPage() {
             maxLength={80}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            className="h-9 w-full rounded-lg border border-gris-200 bg-white/80 pl-9 pr-3 text-sm outline-none focus:border-gris-400"
+            className="h-9 w-full rounded-lg pl-9 pr-3 text-sm"
           />
         </div>
       </div>
@@ -138,7 +142,7 @@ export function UsuariosPlataformaPage() {
                       <p className="text-xs text-gris-500">{u.email}</p>
                     </td>
                     <td className={td}>
-                      <Link to={`/plataforma/vidrierias/${u.empresa_id}`} className="hover:underline">
+                      <Link to={`/plataforma/vidrierias/${u.empresa_id}`} className="font-medium text-apple-azul hover:underline">
                         {u.empresa_nombre}
                       </Link>
                       {!u.empresa_activa && <span className="ml-2 text-xs text-apple-rojo-texto">suspendida</span>}
@@ -153,7 +157,7 @@ export function UsuariosPlataformaPage() {
                         <Etiqueta tono="emerald">Activo</Etiqueta>
                       )}
                     </td>
-                    <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? formatFechaHora(u.ultimo_ingreso) : undefined}>
+                    <td className={cn(td, 'text-gris-500')} title={u.ultimo_ingreso ? fechaHoraCorta(u.ultimo_ingreso) : undefined}>
                       {haceCuanto(u.ultimo_ingreso)}
                     </td>
                   </tr>

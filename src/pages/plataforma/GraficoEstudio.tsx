@@ -14,6 +14,7 @@ import { cn, formatCOP } from '@/lib/utils'
 import type { ActividadPeriodo, GrupoActividad } from '@/types/database'
 import { boton } from './estilos'
 import { Esqueleto } from './componentes'
+import { CampoFecha } from './CampoFecha'
 import { COLOR_TINTA } from './negocio'
 import {
   MENU_PERIODOS,
@@ -112,12 +113,12 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
               className={cn(
                 'relative px-5 py-4 text-left transition-colors',
                 i > 0 && 'border-l border-gris-200',
-                elegida ? 'bg-white/60' : 'bg-gris-900/[0.025] hover:bg-gris-900/[0.045]'
+                elegida ? 'bg-transparent' : 'bg-transparent hover:bg-gris-900/[0.03]'
               )}
             >
               {elegida && <span className="absolute inset-x-0 top-0 h-0.5 bg-apple-azul" />}
               <p className={cn('text-xs', elegida ? 'font-medium text-gris-900' : 'text-gris-500')}>{m.nombre}</p>
-              <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">
+              <p className={cn('mt-1.5 text-2xl font-semibold tabular-nums tracking-tight', !elegida && 'text-gris-500')}>
                 {cargando ? <span className="text-gris-300">—</span> : m.formato(ahora)}
               </p>
               {!cargando && variacion !== undefined && <Variacion valor={variacion} antes={m.formato(antes)} />}
@@ -141,7 +142,7 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
               <CartesianGrid stroke="#ececf0" vertical={false} />
               <XAxis
                 dataKey="etiqueta"
-                tick={{ fontSize: 11, fill: '#86868b' }}
+                tick={{ fontSize: 11, fill: '#737378' }}
                 axisLine={{ stroke: '#e8e8ed' }}
                 tickLine={false}
                 interval="preserveStartEnd"
@@ -149,7 +150,7 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
               />
               <YAxis
                 orientation="right"
-                tick={{ fontSize: 11, fill: '#86868b' }}
+                tick={{ fontSize: 11, fill: '#737378' }}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
@@ -157,14 +158,14 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
                 tickFormatter={(v: number) => compacto(v, clave === 'valor_vendido')}
               />
               <Tooltip
-                cursor={{ stroke: '#86868b', strokeWidth: 1 }}
+                cursor={{ stroke: '#737378', strokeWidth: 1 }}
                 content={(props) => (
                   <Burbuja active={props.active} payload={props.payload} formato={metrica.formato} nombre={metrica.nombre} grupo={grupo} />
                 )}
               />
               {elegido.anterior && (
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="anterior"
                   stroke="#aeaeb2"
                   strokeWidth={1.5}
@@ -174,9 +175,9 @@ export function GraficoEstudio({ empresaId = null, titulo }: { empresaId?: strin
                   isAnimationActive={false}
                 />
               )}
-              <Area type="monotone" dataKey="actual" stroke="none" fill={`url(#${idDegradado})`} isAnimationActive={false} activeDot={false} />
+              <Area type="linear" dataKey="actual" stroke="none" fill={`url(#${idDegradado})`} isAnimationActive={false} activeDot={false} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="actual"
                 stroke={COLOR_TINTA}
                 strokeWidth={2.25}
@@ -219,7 +220,7 @@ function SelectorPeriodo({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex items-center gap-3 rounded-lg border border-gris-200 bg-white/80 py-1.5 pl-3 pr-2 text-left outline-none hover:border-gris-300 focus-visible:ring-2 focus-visible:ring-gris-300 data-[state=open]:border-gris-400">
+        <DropdownMenuTrigger className="flex items-center gap-3 rounded-[10px] bg-gris-900/[0.05] py-1.5 pl-3 pr-2 text-left outline-none hover:bg-gris-900/[0.08] focus-visible:ring-2 focus-visible:ring-gris-300 data-[state=open]:border-gris-400">
           <span className="leading-tight">
             <span className="block whitespace-nowrap text-[11px] text-gris-500">{textoRango(desdeReal, elegido.actual.hasta)}</span>
             <span className="block whitespace-nowrap text-sm font-medium">{elegido.nombre}</span>
@@ -308,11 +309,11 @@ function RangoPropioDialog({
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
               <span className="mb-1.5 block font-medium">Desde</span>
-              <input type="date" value={desde} max={hoy} onChange={(e) => setDesde(e.target.value)} className="h-10 w-full rounded-md border border-gris-200 px-2 text-sm" />
+              <CampoFecha etiqueta="Desde" valor={desde} max={hoy} onCambio={setDesde} />
             </label>
             <label className="text-sm">
               <span className="mb-1.5 block font-medium">Hasta</span>
-              <input type="date" value={hasta} max={hoy} onChange={(e) => setHasta(e.target.value)} className="h-10 w-full rounded-md border border-gris-200 px-2 text-sm" />
+              <CampoFecha etiqueta="Hasta" valor={hasta} max={hoy} onCambio={setHasta} />
             </label>
           </div>
           <p className={cn('text-xs', error ? 'text-apple-rojo-texto' : 'text-gris-500')} role={error ? 'alert' : undefined}>
@@ -369,7 +370,7 @@ function Burbuja({
   if (!active || !payload?.length) return null
   const p = payload[0].payload as Punto
   return (
-    <div className="min-w-52 rounded-lg border border-gris-200 bg-white/80 px-3 py-2.5 text-xs shadow-lg">
+    <div className="min-w-52 rounded-xl border border-white/80 bg-white/85 px-3 py-2.5 text-xs shadow-lg backdrop-blur-xl">
       <p className="text-gris-500">{nombre}</p>
       <div className="mt-2 flex items-baseline justify-between gap-4">
         <span>{etiquetaLarga(p.periodo, grupo)}</span>
