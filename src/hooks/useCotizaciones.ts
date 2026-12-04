@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { uuid } from '@/lib/uuid'
 import { traerTodo } from '@/lib/traerTodo'
 import { hoyBogota } from '@/lib/utils'
 import {
@@ -192,7 +193,7 @@ export function useCrearCotizacion() {
       }
 
       const agrupada = porCategoria || input.opciones.length > 1
-      const grupoId = agrupada ? crypto.randomUUID() : null
+      const grupoId = agrupada ? uuid() : null
 
       let idsCategoria: string[] = []
       if (porCategoria) {
@@ -370,7 +371,7 @@ export function useAgregarOpcion() {
 
       let grupoId = o.grupo_id
       if (!grupoId) {
-        grupoId = crypto.randomUUID()
+        grupoId = uuid()
         const { error } = await supabase
           .from('cotizaciones')
           .update({ grupo_id: grupoId, opcion_etiqueta: etiquetaDeIndice(0) })
