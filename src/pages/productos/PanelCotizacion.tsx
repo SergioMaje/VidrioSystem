@@ -132,7 +132,7 @@ export function PanelCotizacion({
               <div className="flex gap-2">
                 <Select value={clienteId} onValueChange={onClienteChange} disabled={datosEnvioBloqueados}>
                   <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Selecciona un cliente..." />
+                    <SelectValue placeholder="Selecciona un cliente…" />
                   </SelectTrigger>
                   <SelectContent>
                     {clientes?.map((c) => (
@@ -406,7 +406,7 @@ export function PanelCotizacion({
             <textarea
               className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               rows={2}
-              placeholder={variasOpciones ? 'Notas para el cliente (aplican a todas las opciones)...' : 'Notas para el cliente...'}
+              placeholder={variasOpciones ? 'Notas para el cliente (aplican a todas las opciones)...' : 'Notas para el cliente…'}
               value={notas}
               onChange={(e) => onNotasChange(e.target.value)}
               disabled={datosEnvioBloqueados}

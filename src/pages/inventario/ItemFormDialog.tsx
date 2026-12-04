@@ -205,7 +205,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                 <Label>Categoría</Label>
                 <Select onValueChange={(v) => setValue('categoria_id', v)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona..." />
+                    <SelectValue placeholder="Selecciona…" />
                   </SelectTrigger>
                   <SelectContent>
                     {categorias?.map((cat) => (
@@ -219,7 +219,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                 <Label>Unidad de medida</Label>
                 <Select onValueChange={(v) => setValue('unidad_medida_id', v)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona..." />
+                    <SelectValue placeholder="Selecciona…" />
                   </SelectTrigger>
                   <SelectContent>
                     {unidades?.map((u) => (
@@ -238,7 +238,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                 onValueChange={(v) => setValue('clase_inventario', v as FormData['clase_inventario'])}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecciona..." />
+                  <SelectValue placeholder="Selecciona…" />
                 </SelectTrigger>
                 <SelectContent>
                   {CLASES.map(({ value, label }) => (

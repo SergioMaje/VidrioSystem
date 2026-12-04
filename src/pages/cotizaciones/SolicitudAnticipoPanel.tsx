@@ -70,7 +70,7 @@ export function SolicitudAnticipoPanel({ cotizacion }: { cotizacion: Cotizacion 
             autoFocus
             className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             rows={2}
-            placeholder="Motivo del rechazo (lo verá el vendedor)..."
+            placeholder="Motivo del rechazo (lo verá el vendedor)…"
             value={motivoRechazo}
             onChange={(e) => setMotivoRechazo(e.target.value)}
           />

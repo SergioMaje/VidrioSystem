@@ -153,7 +153,7 @@ function FinancieraFormDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1">
               <Label>Nombre</Label>
-              <Input placeholder="Addi, Sistecrédito..." {...register('nombre')} />
+              <Input placeholder="Addi, Sistecrédito…" {...register('nombre')} />
               {errors.nombre && <p className="text-xs text-destructive">{errors.nombre.message}</p>}
             </div>
             <div className="space-y-1">

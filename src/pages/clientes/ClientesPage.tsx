@@ -1,3 +1,4 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -42,7 +43,7 @@ export function ClientesPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar cliente..."
+            placeholder="Buscar cliente…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -62,7 +63,22 @@ export function ClientesPage() {
             <EmptyState title="No hay clientes" description="Agrega tu primer cliente" />
           ) : (
             <>
-            <div className="overflow-x-auto">
+            <ListaMovil>
+              {pagina.visibles.map((cliente) => (
+                <FilaMovil
+                  key={cliente.id}
+                  inicio={
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-300 to-gris-500 text-[13px] font-semibold text-white" aria-hidden>
+                      {cliente.tipo === 'juridico' ? <Building2 className="h-4 w-4" /> : iniciales(nombreCompleto(cliente))}
+                    </div>
+                  }
+                  titulo={nombreCompleto(cliente)}
+                  subtitulo={cliente.empresa || formatearTelefono(cliente.telefono) || cliente.ciudad || formatearDocumento(cliente.documento)}
+                  onClick={() => navigate(`/clientes/${cliente.id}`)}
+                />
+              ))}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">

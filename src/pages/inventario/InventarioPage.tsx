@@ -1,3 +1,4 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -78,33 +79,34 @@ function InventarioLista() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 gap-2">
-          <div className="relative flex-1 max-w-sm">
+      {/* En el celular: buscador arriba y los tres filtros en una fila pareja, sin cortes. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid flex-1 grid-cols-3 gap-2 lg:flex">
+          <div className="relative col-span-3 lg:max-w-sm lg:flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               data-busqueda
-              placeholder="Buscar por nombre o código..."
+              placeholder="Buscar por nombre o código…"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="pl-9"
             />
           </div>
           <Select value={categoriaFiltro} onValueChange={setCategoriaFiltro}>
-            <SelectTrigger className="w-40">
-              <Filter className="mr-2 h-4 w-4" />
-              <SelectValue placeholder="Categoría" />
+            <SelectTrigger className="w-full lg:w-44">
+              <Filter className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
+              <SelectValue placeholder="Categoría">{categoriaFiltro === 'todas' ? 'Categoría' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todas">Todas</SelectItem>
+              <SelectItem value="todas">Todas las categorías</SelectItem>
               {categorias?.map((cat) => (
                 <SelectItem key={cat.id} value={cat.id}>{cat.nombre}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={stockFiltro} onValueChange={setStockFiltro}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Existencias" />
+            <SelectTrigger className="w-full lg:w-44">
+              <SelectValue placeholder="Existencias">{stockFiltro === 'todos' ? 'Existencias' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todos">Cualquier cantidad</SelectItem>
@@ -113,18 +115,18 @@ function InventarioLista() {
             </SelectContent>
           </Select>
           <Select value={claseFiltro} onValueChange={setClaseFiltro}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Clase" />
+            <SelectTrigger className="w-full lg:w-44">
+              <SelectValue placeholder="Clase">{claseFiltro === 'todas' ? 'Clase' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todas las clases</SelectItem>
-              <SelectItem value="stock_normal">Existencias</SelectItem>
+              <SelectItem value="stock_normal">De bodega</SelectItem>
               <SelectItem value="desperdicio">Recortes</SelectItem>
               <SelectItem value="sobre_pedido">Sobre pedido</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 [&>*]:flex-1 lg:[&>*]:flex-none">
           {/* Recibe todos los items, no los filtrados: la plantilla de stock es del
               inventario completo y los códigos existentes también. */}
           <ExcelInventarioMenu items={items ?? []} />
@@ -154,7 +156,30 @@ function InventarioLista() {
             />
           ) : (
             <>
-            <div className="overflow-x-auto">
+            <ListaMovil>
+              {pagina.visibles.map((item) => {
+                const estado = estadoExistencias(item.stock_actual, item.stock_minimo, item.clase_inventario)
+                return (
+                  <FilaMovil
+                    key={item.id}
+                    titulo={item.nombre}
+                    subtitulo={[item.codigo, item.categoria?.nombre].filter(Boolean).join(' · ')}
+                    valor={
+                      <span className={estado === 'agotado' ? 'text-apple-rojo-texto' : estado === 'bajo' ? 'text-apple-naranja-texto' : undefined}>
+                        {formatCantidad(item.stock_actual)} <span className="text-gris-400">{item.unidad_medida?.simbolo ?? ''}</span>
+                      </span>
+                    }
+                    detalle={
+                      estado === 'agotado' ? <span className="text-apple-rojo-texto">Agotado</span>
+                      : estado === 'bajo' ? <span className="text-apple-naranja-texto">Por agotarse</span>
+                      : <span className="tabular-nums text-gris-500">{formatCOP(item.precio_venta)}</span>
+                    }
+                    onClick={() => setItemSeleccionado(item)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">

@@ -84,7 +84,7 @@ export function AsignarMaterialDialog({ material, open, onOpenChange }: AsignarM
           </p>
 
           {isLoading ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">Buscando opciones...</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">Buscando opciones…</p>
           ) : !sugerencias || sugerencias.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No hay opciones disponibles</p>
           ) : (
@@ -138,7 +138,7 @@ export function AsignarMaterialDialog({ material, open, onOpenChange }: AsignarM
                   <Label className="text-xs">Proveedor (opcional)</Label>
                   <Select value={proveedorId} onValueChange={setProveedorId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecciona..." />
+                      <SelectValue placeholder="Selecciona…" />
                     </SelectTrigger>
                     <SelectContent>
                       {proveedores?.map((p) => (

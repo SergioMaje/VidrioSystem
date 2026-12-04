@@ -1,3 +1,4 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -109,7 +110,7 @@ function CotizacionesLista() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               data-busqueda
-              placeholder="Buscar por número o cliente..."
+              placeholder="Buscar por número o cliente"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="pl-9"
@@ -157,7 +158,23 @@ function CotizacionesLista() {
             <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
           ) : (
             <>
-            <div className="overflow-x-auto">
+            <ListaMovil>
+              {pagina.visibles.map((cot) => {
+                const cliente = cot.cliente as { nombre: string; apellido: string } | undefined
+                const cfg = estadoConfig[cot.estado]
+                return (
+                  <FilaMovil
+                    key={cot.id}
+                    titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
+                    subtitulo={`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                    valor={formatCOP(cot.total)}
+                    detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    onClick={() => navigate(`/cotizaciones/${cot.id}`)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">

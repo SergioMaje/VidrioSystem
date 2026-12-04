@@ -1,3 +1,4 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Handshake, Search } from 'lucide-react'
@@ -138,7 +139,7 @@ export function CarteraPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar por cliente, número u orden de compra..."
+            placeholder="Buscar por cliente, número u orden de compra…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -169,7 +170,23 @@ export function CarteraPage() {
               description="Aprueba una cotización con pago en $0 para verla aquí"
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ListaMovil>
+              {visibles.map((f) => {
+                const cfg = ESTADO_CARTERA_CONFIG[f.estado]
+                return (
+                  <FilaMovil
+                    key={f.cotizacion_id}
+                    titulo={nombreCliente(f)}
+                    subtitulo={`${f.cotizacion_numero}${f.dias_mora > 0 ? ` · ${f.dias_mora} días de mora` : f.fecha_vencimiento ? ` · vence ${formatFecha(f.fecha_vencimiento)}` : ''}`}
+                    valor={<span className="font-medium">{formatCOP(f.saldo)}</span>}
+                    detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    onClick={() => navigate(`/cotizaciones/${f.cotizacion_id}`, { state: origen })}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -234,6 +251,7 @@ export function CarteraPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

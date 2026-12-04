@@ -100,7 +100,7 @@ export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string 
         {porFinanciera.length === 0 ? (
           <Card className="sm:col-span-2 lg:col-span-3">
             <CardContent className="p-5 text-sm text-muted-foreground">
-              {cargandoPendientes ? 'Cargando...' : 'Ninguna financiera tiene desembolsos pendientes.'}
+              {cargandoPendientes ? 'Cargando…' : 'Ninguna financiera tiene desembolsos pendientes.'}
             </CardContent>
           </Card>
         ) : (

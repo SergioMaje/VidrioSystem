@@ -1,3 +1,4 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
 import { traerTodo } from '@/lib/traerTodo'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
@@ -59,7 +60,7 @@ export function OrdenesPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar por número o cliente..."
+            placeholder="Buscar por número o cliente"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -86,7 +87,27 @@ export function OrdenesPage() {
             <EmptyState title="No hay órdenes" description="Las órdenes se crean al aprobar cotizaciones" />
           ) : (
             <>
-            <div className="overflow-x-auto">
+            <ListaMovil>
+              {pagina.visibles.map((orden) => {
+                const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
+                const cfg = estadoConfig[orden.estado]
+                const saldo = orden.cotizacion_id ? saldos?.get(orden.cotizacion_id) : undefined
+                return (
+                  <FilaMovil
+                    key={orden.id}
+                    titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
+                    subtitulo={`${orden.numero}${orden.fecha_entrega_estimada ? ` · entrega ${formatFecha(orden.fecha_entrega_estimada)}` : ''}`}
+                    valor={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    detalle={
+                      !saldo ? null : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
+                      : <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
+                    }
+                    onClick={() => navigate(`/ordenes/${orden.id}`)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">

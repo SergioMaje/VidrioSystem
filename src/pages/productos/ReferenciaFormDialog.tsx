@@ -226,7 +226,7 @@ export function ReferenciaFormDialog({ open, onOpenChange, referencia }: Referen
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1">
               <Label>Nombre de la referencia</Label>
-              <Input placeholder="Ej: Puerta 80-25, Ventana 100-40..." {...register('nombre')} />
+              <Input placeholder="Ej: Puerta 80-25, Ventana 100-40…" {...register('nombre')} />
               {errors.nombre && <p className="text-xs text-destructive">{errors.nombre.message}</p>}
             </div>
 
@@ -244,7 +244,7 @@ export function ReferenciaFormDialog({ open, onOpenChange, referencia }: Referen
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecciona..." />
+                      <SelectValue placeholder="Selecciona…" />
                     </SelectTrigger>
                     <SelectContent>
                       {tipos?.map((t) => (
@@ -265,7 +265,7 @@ export function ReferenciaFormDialog({ open, onOpenChange, referencia }: Referen
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange} disabled={!tipoSeleccionado}>
                     <SelectTrigger>
-                      <SelectValue placeholder={tipoSeleccionado ? 'Selecciona...' : 'Elige un tipo primero'} />
+                      <SelectValue placeholder={tipoSeleccionado ? 'Selecciona…' : 'Elige un tipo primero'} />
                     </SelectTrigger>
                     <SelectContent>
                       {plantillasFiltradas.map((p) => (
@@ -280,7 +280,7 @@ export function ReferenciaFormDialog({ open, onOpenChange, referencia }: Referen
 
             <div className="col-span-2 space-y-1">
               <Label>Descripción (opcional)</Label>
-              <Input placeholder="Descripción breve..." {...register('descripcion')} />
+              <Input placeholder="Descripción breve…" {...register('descripcion')} />
             </div>
 
             <div className="col-span-2 space-y-1">
@@ -331,7 +331,7 @@ export function ReferenciaFormDialog({ open, onOpenChange, referencia }: Referen
                       <div className="col-span-2 space-y-1">
                         <Label className="text-xs">Nombre de la pieza</Label>
                         <Input
-                          placeholder="Ej: Jamba, Cabezal, Perfil inferior..."
+                          placeholder="Ej: Jamba, Cabezal, Perfil inferior…"
                           className="h-8 text-sm"
                           {...register(`cortes.${index}.nombre_pieza`)}
                         />

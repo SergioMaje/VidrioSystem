@@ -154,7 +154,14 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <Pencil className="mr-2 h-4 w-4" />
                 Editar
               </Button>
-              <Button variant="destructive" size="sm" onClick={() => setConfirmEliminar(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-apple-rojo-texto hover:text-apple-rojo-texto"
+                aria-label="Eliminar material"
+                title="Eliminar material"
+                onClick={() => setConfirmEliminar(true)}
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -223,7 +230,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 )}
                 <div className="space-y-1">
                   <Label className="text-xs">Motivo (opcional)</Label>
-                  <Input placeholder="Ej: Compra proveedor..." className="h-9" {...register('motivo')} />
+                  <Input placeholder="Ej: Compra proveedor…" className="h-9" {...register('motivo')} />
                 </div>
                 <Button type="submit" size="sm" disabled={isSubmitting} className="w-full">
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

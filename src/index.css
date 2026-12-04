@@ -520,3 +520,17 @@
 .panel-apple :is([stop-color='#0071e3']) { stop-color: rgb(var(--apple-azul)); }
 .panel-apple [stroke='#aeaeb2'] { stroke: rgb(var(--gris-400) / 0.75); }
 .dark .panel-apple .recharts-active-dot circle, .dark.panel-apple .recharts-active-dot circle { stroke: rgb(var(--gris-50)); }
+
+/* Paneles laterales: flotan separados del borde, como el inspector de macOS. */
+@media (min-width: 640px) {
+  .panel-apple [role='dialog'].inset-y-0.right-0 {
+    top: 12px;
+    bottom: 12px;
+    right: 12px;
+    height: auto;
+    border-radius: 22px;
+  }
+}
+/* En las listas del celular los estados también van con punto y texto. */
+.panel-apple [data-lista-movil] [data-variante]:not([data-variante='outline']) { background: transparent; padding: 0; gap: 0.35rem; font-size: 13px; font-weight: 450; white-space: nowrap; }
+.panel-apple [data-lista-movil] [data-variante]:not([data-variante='outline'])::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: currentColor; }

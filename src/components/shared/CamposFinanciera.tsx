@@ -38,7 +38,7 @@ export function CamposFinanciera({
         <Label>Financiera</Label>
         <Select value={financieraId} onValueChange={onFinanciera}>
           <SelectTrigger>
-            <SelectValue placeholder="Selecciona Addi, Sistecrédito..." />
+            <SelectValue placeholder="Selecciona Addi, Sistecrédito…" />
           </SelectTrigger>
           <SelectContent>
             {financieras.map((f) => (

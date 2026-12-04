@@ -235,18 +235,18 @@ export function DashboardPage() {
       </div>
 
       {/* Cifras en una sola franja de vidrio con líneas finas, como en el panel. */}
-      <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] grid-cols-2 lg:grid-cols-3">
         {metricas.map(({ label, value, to, alerta }) => (
           <button
             key={label}
             type="button"
             onClick={() => navigate(to)}
             aria-label={`${label}: ${value}. Ver listado`}
-            className="group flex items-center gap-3 bg-superficie/90 px-6 py-5 text-left transition-colors hover:bg-superficie focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
+            className="group flex items-center gap-3 bg-superficie/90 px-4 py-4 text-left sm:px-6 sm:py-5 transition-colors hover:bg-superficie focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
           >
             <div className="min-w-0 flex-1">
-              <p className={alerta ? 'text-[13px] font-medium text-apple-naranja-texto' : 'text-[13px] text-gris-500'}>{label}</p>
-              <p className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-gris-900 tabular-nums">{value}</p>
+              <p className={alerta ? 'text-[12px] font-medium leading-snug text-apple-naranja-texto sm:text-[13px]' : 'text-[12px] leading-snug text-gris-500 sm:text-[13px]'}>{label}</p>
+              <p className="mt-1 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-gris-900 tabular-nums sm:text-[28px]">{value}</p>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-gris-400 opacity-0 transition-opacity group-hover:opacity-100" />
           </button>
@@ -289,11 +289,11 @@ export function DashboardPage() {
                         key={estado}
                         type="button"
                         onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                        className="group flex items-center gap-3 bg-superficie px-4 py-3 text-left transition-colors hover:bg-gris-50"
+                        className="group flex items-center gap-3 bg-superficie px-3 py-3 text-left sm:px-4 transition-colors hover:bg-gris-50"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 text-[13px] text-gris-500">
-                            <span className={`h-2 w-2 rounded-full ${COLOR[estado]}`} aria-hidden />
+                          <p className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-gris-500 sm:text-[13px]">
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${COLOR[estado]}`} aria-hidden />
                             {ESTADOS_ORDEN_CONFIG[estado].label}
                           </p>
                           <p className="mt-0.5 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-gris-900">

@@ -52,7 +52,7 @@ export function ProveedoresPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar por nombre, NIT o contacto..."
+            placeholder="Buscar por nombre, NIT o contacto…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
