@@ -150,7 +150,7 @@ export function CotizacionDetalle() {
   const liquidada = !anulada && estaLiquidada(saldo)
   const credito = esVentaCredito(cotizacion)
   // Ni una anulada, ni una descartada, ni una venta a crédito le piden anticipo al cliente.
-  const pctAnticipo = anulada || cotizacion.estado === 'descartada' || credito ? null : empresa?.anticipo_solicitado_pct
+  const pctAnticipo = anulada || cotizacion.estado === 'descartada' || credito ? null : cotizacion.anticipo_solicitado_pct
   const categorias = categoriasEnvio ?? []
   const categoriaActual = categorias.find((c) => c.id === cotizacion.categoria_id) ?? null
   // Opción de un envío por categorías: no se cobra sola, se cobra el pedido.

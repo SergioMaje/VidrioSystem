@@ -16,6 +16,7 @@ import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
 import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
 import { calcularTotales } from '@/lib/cotizaciones'
+import { ANTICIPO_SOLICITADO_MIN, leerAnticipoSolicitado, textoAnticipoSolicitado } from '@/lib/pagos'
 import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/produccion'
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
@@ -29,6 +30,9 @@ interface PanelCotizacionProps {
   onFechaVencimientoChange: (v: string) => void
   notas: string
   onNotasChange: (v: string) => void
+  /** % de anticipo que pide el envío, tal como se escribe; vacío = sin condiciones de pago. */
+  anticipoPct: string
+  onAnticipoPctChange: (v: string) => void
   items: ItemCotizacion[]
   onUpdateItem: (idx: number, field: 'cantidad' | 'precio_unitario', value: number) => void
   onRemoveItem: (idx: number) => void
@@ -62,7 +66,7 @@ interface PanelCotizacionProps {
   descuentoDelEnvio?: 'editable' | 'bloqueado' | null
   nombreOpcion?: string
   onNombreOpcionChange?: (v: string) => void
-  /** Al agregar una opción, cliente, vencimiento y notas son del envío y no se tocan. */
+  /** Al agregar una opción, cliente, vencimiento, notas y anticipo son del envío y no se tocan. */
   datosEnvioBloqueados?: boolean
 }
 
@@ -73,6 +77,8 @@ export function PanelCotizacion({
   onFechaVencimientoChange,
   notas,
   onNotasChange,
+  anticipoPct,
+  onAnticipoPctChange,
   items,
   onUpdateItem,
   onRemoveItem,
@@ -123,7 +129,8 @@ export function PanelCotizacion({
   // Puede haber ítems en $0 (algo incluido), pero no una cotización en $0: el
   // anticipo mínimo sería $0 y se podría producir sin cobrar.
   const enCero = items.length > 0 && total <= 0
-  const puedeGuardar = !!clienteId && items.length > 0 && !enCero && !!fechaVencimiento
+  const anticipo = leerAnticipoSolicitado(anticipoPct)
+  const puedeGuardar = !!clienteId && items.length > 0 && !enCero && !!fechaVencimiento && anticipo !== undefined
   const variasOpciones = cantidadOpciones > 1
   const etiquetaVisible = etiquetaOpcion
 
@@ -186,7 +193,7 @@ export function PanelCotizacion({
             />
             <p className="text-xs text-muted-foreground">
               {datosEnvioBloqueados
-                ? 'Cliente, vencimiento y notas son los del envío.'
+                ? 'Cliente, vencimiento, notas y anticipo son los del envío.'
                 : 'Hasta cuándo es válido el precio cotizado.'}
             </p>
           </div>
@@ -435,6 +442,32 @@ export function PanelCotizacion({
               La cotización no puede quedar en $0: ponle precio a algún ítem.
             </p>
           )}
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <Label htmlFor="anticipo-cotizacion" className="shrink-0 font-normal text-muted-foreground">
+                Anticipo para producción (%)
+              </Label>
+              <Input
+                id="anticipo-cotizacion"
+                type="text"
+                inputMode="numeric"
+                placeholder="Sin pedir"
+                value={anticipoPct}
+                onChange={(e) => onAnticipoPctChange(e.target.value)}
+                disabled={datosEnvioBloqueados}
+                aria-invalid={anticipo === undefined}
+                className="h-7 w-24 text-right font-mono text-sm"
+              />
+            </div>
+            <p className={cn('text-xs', anticipo === undefined ? 'text-destructive' : 'text-muted-foreground')}>
+              {anticipo === undefined
+                ? `Escribe un número entero entre ${ANTICIPO_SOLICITADO_MIN} y 100, o déjalo vacío.`
+                : anticipo === null
+                  ? 'Vacío: la cotización no dice cuánto anticipo pide.'
+                  : `${textoAnticipoSolicitado(anticipo, total)}.${datosEnvioBloqueados ? ' Es el del envío.' : variasOpciones ? ' Aplica a todo el envío.' : ''}`}
+            </p>
+          </div>
 
           <div className="space-y-1.5">
             <Label className="text-xs">Notas</Label>

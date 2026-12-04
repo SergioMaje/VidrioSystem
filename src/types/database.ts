@@ -84,8 +84,6 @@ export interface ConfiguracionEmpresa {
   email: string | null
   /** Ruta dentro del bucket `empresa`, no la URL publica. */
   logo_path: string | null
-  /** % de anticipo que se imprime en la cotización (50–100). Null: no se muestra. */
-  anticipo_solicitado_pct: number | null
   /**
    * Agradecimiento al final del recibo de pago; {empresa} se reemplaza por el
    * nombre. Null: el texto por defecto (MENSAJE_RECIBO_DEFECTO en src/lib/recibos.ts).
@@ -319,6 +317,12 @@ export interface Cotizacion {
   iva_pct: number
   total: number
   notas: string | null
+  /**
+   * % de anticipo que pide esta cotización (50–100); es del envío, igual en
+   * todas sus opciones. Null: sin condiciones de pago. Solo se muestra: el
+   * mínimo que se exige al cobrar es ANTICIPO_MIN_PCT.
+   */
+  anticipo_solicitado_pct: number | null
   created_at: string
   updated_at: string
   cliente?: Cliente

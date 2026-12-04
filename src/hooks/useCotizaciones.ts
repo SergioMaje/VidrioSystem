@@ -108,7 +108,7 @@ export type CategoriaInput = {
 }
 
 /**
- * Cliente, vencimiento y notas son del envío; ítems, descuento e IVA, de cada
+ * Cliente, vencimiento, notas y anticipo son del envío; ítems, descuento e IVA, de cada
  * opción. Con `categorias`, cada opción indica la suya y el cliente elige una
  * por categoría.
  */
@@ -118,6 +118,8 @@ type CotizacionInput = {
   estado?: 'borrador' | 'enviada'
   fecha_vencimiento?: string
   notas?: string
+  /** % de anticipo que dice la cotización (50–100); null = sin condiciones de pago. */
+  anticipo_solicitado_pct?: number | null
   categorias?: CategoriaInput[]
   opciones: OpcionInput[]
 }
@@ -227,6 +229,7 @@ export function useCrearCotizacion() {
           iva_pct: opcion.iva_pct,
           total,
           notas: input.notas ?? null,
+          anticipo_solicitado_pct: input.anticipo_solicitado_pct ?? null,
           grupo_id: grupoId,
           opcion_etiqueta: etiqueta,
           opcion_nombre: agrupada ? nombreOpcion(opcion.nombre) : null,
@@ -347,8 +350,8 @@ type AgregarOpcionInput = {
 }
 
 /**
- * Suma una opción a un envío ya creado. Cliente, vencimiento y notas se copian
- * del envío. Si el origen era una cotización suelta, se convierte en la opción
+ * Suma una opción a un envío ya creado. Cliente, vencimiento, notas y anticipo
+ * se copian del envío. Si el origen era una cotización suelta, se convierte en la opción
  * A sin cambiarle el número, que el cliente ya pudo haber visto.
  */
 export function useAgregarOpcion() {
@@ -357,13 +360,14 @@ export function useAgregarOpcion() {
     mutationFn: async (input: AgregarOpcionInput) => {
       const { data: origen, error: origenError } = await supabase
         .from('cotizaciones')
-        .select('id, numero, estado, cliente_id, fecha_vencimiento, notas, grupo_id, categoria_id, descuento_pct, iva_pct')
+        .select('id, numero, estado, cliente_id, fecha_vencimiento, notas, anticipo_solicitado_pct, grupo_id, categoria_id, descuento_pct, iva_pct')
         .eq('id', input.origenId)
         .single()
       if (origenError) throw origenError
       const o = origen as unknown as Pick<
         Cotizacion,
-        'id' | 'numero' | 'estado' | 'cliente_id' | 'fecha_vencimiento' | 'notas' | 'grupo_id' | 'categoria_id' | 'descuento_pct' | 'iva_pct'
+        | 'id' | 'numero' | 'estado' | 'cliente_id' | 'fecha_vencimiento' | 'notas' | 'anticipo_solicitado_pct'
+        | 'grupo_id' | 'categoria_id' | 'descuento_pct' | 'iva_pct'
       >
       if (o.estado !== 'borrador' && o.estado !== 'enviada') {
         throw new Error('Solo se agregan opciones a un envío en borrador o enviado')
@@ -408,6 +412,7 @@ export function useAgregarOpcion() {
           iva_pct: ivaPct,
           total,
           notas: o.notas,
+          anticipo_solicitado_pct: o.anticipo_solicitado_pct,
           grupo_id: grupoId,
           opcion_etiqueta: etiqueta,
           opcion_nombre: nombreOpcion(input.opcion.nombre),
@@ -437,6 +442,7 @@ export type EnvioUpdateInput = {
   cliente_id: string
   fecha_vencimiento: string
   notas: string | null
+  anticipo_solicitado_pct: number | null
   /** Vacío si el envío no está dividido. Sin `id`, la categoría es nueva. */
   categorias: { id: string | null; nombre: string; tipo: EnvioCategoria['tipo']; tipo_personalizado_id: string | null }[]
   /** Sin `id`, la opción es nueva. Las guardadas que no vengan quedan anuladas. */

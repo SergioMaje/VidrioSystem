@@ -60,11 +60,10 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
   const abonado = saldoInfo?.total_abonado ?? 0
   const saldo = saldoInfo?.saldo ?? total
   const minimo = anticipoMinimo(total)
-  // Lo que dice la cotización (Configuración). Es solo el monto sugerido: el
-  // cobro sigue aceptando desde el mínimo.
-  // isFetched y no isSuccess: si la consulta falla, se precarga el mínimo igual.
-  const { data: empresa, isFetched: empresaLista } = useConfiguracionEmpresa()
-  const pctSolicitado = empresa?.anticipo_solicitado_pct
+  // Lo que pide la cotización. Es solo el monto sugerido: el cobro sigue
+  // aceptando desde el mínimo.
+  const { data: empresa } = useConfiguracionEmpresa()
+  const pctSolicitado = cotizacion.anticipo_solicitado_pct
   const sugeridoAnticipo = pctSolicitado ? Math.max(minimo, anticipoSolicitado(pctSolicitado, total)) : minimo
   const esAdmin = usuario?.rol === 'admin'
   // Mientras el saldo no ha cargado se asume anticipo: es el lado que exige el
@@ -145,7 +144,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
       setRegistrado(null)
       return
     }
-    if (inicializado || !saldoListo || !empresaLista) return
+    if (inicializado || !saldoListo) return
     setMonto(String(esAnticipo ? sugeridoAnticipo : Math.round(saldo)))
     setMetodoPago('efectivo')
     setFechaEntrega('')
@@ -156,7 +155,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
     setReferencia('')
     setClaveIdempotencia(uuid())
     setInicializado(true)
-  }, [open, inicializado, esAnticipo, sugeridoAnticipo, saldo, saldoListo, empresaLista])
+  }, [open, inicializado, esAnticipo, sugeridoAnticipo, saldo, saldoListo])
 
   const cambiarMetodo = (metodo: MetodoPago) => {
     setMetodoPago(metodo)

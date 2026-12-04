@@ -58,10 +58,10 @@ declare v uuid;
 begin
   insert into public.cotizaciones
     (numero, cliente_id, estado, subtotal, descuento_pct, iva_pct, total, grupo_id,
-     categoria_id, opcion_etiqueta, opcion_nombre)
+     categoria_id, opcion_etiqueta, opcion_nombre, anticipo_solicitado_pct)
   values
     ('COT-TESTCAT-' || k, pg_temp.id('cliente'), 'enviada', p_valor, 10, 19,
-     p_valor * 0.9 * 1.19, pg_temp.id('grupo'), pg_temp.id(p_cat), p_etiqueta, 'Opción ' || k)
+     p_valor * 0.9 * 1.19, pg_temp.id('grupo'), pg_temp.id(p_cat), p_etiqueta, 'Opción ' || k, 60)
   returning id into v;
   insert into public.cotizacion_items
     (cotizacion_id, descripcion, cantidad, precio_unitario, precio_total, notas, notas_cotizacion)
@@ -181,6 +181,9 @@ select pg_temp.afirmar(
   (select subtotal = 1400000 and descuento_pct = 10 and iva_pct = 19 and total = 1400000 * 0.9 * 1.19
      from public.cotizaciones where id = pg_temp.id('pedido')),
   'el pedido suma las elegidas con el descuento y el IVA del envío');
+select pg_temp.afirmar(
+  (select anticipo_solicitado_pct = 60 from public.cotizaciones where id = pg_temp.id('pedido')),
+  'el pedido pide el mismo anticipo que el envío');
 select pg_temp.afirmar(
   (select array_agg(descripcion order by descripcion) from public.cotizacion_items
     where cotizacion_id = pg_temp.id('pedido')) = array['Ítem 1B', 'Ítem 2A'],

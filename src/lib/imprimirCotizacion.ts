@@ -286,7 +286,7 @@ export function htmlCotizacion(
   <div class="caja" style="margin-bottom:12px"><h2>Su elección</h2>${eleccion.map((e) => `<div>✓ ${escapar(e)}</div>`).join('')}</div>` : ''}
 
   ${tablaItemsHtml(cot.items ?? [], { conNotas: true })}
-  ${cierreHtml(cot, ctx.empresa?.anticipo_solicitado_pct, cobros.abonado, cobros.saldo)}
+  ${cierreHtml(cot, cot.anticipo_solicitado_pct, cobros.abonado, cobros.saldo)}
 
   ${pieHtml(cot.notas, ctx.cuentas)}`
   return documento(`Cotización ${cot.numero}`, cuerpo)
@@ -375,7 +375,8 @@ function htmlEnvioEnTarjetas(
 ) {
   const primera = opciones[0]
   const numeroEnvio = numeroBaseEnvio(primera.numero)
-  const pctAnticipo = ctx.empresa?.anticipo_solicitado_pct
+  // Es del envío: todas las opciones llevan el mismo.
+  const pctAnticipo = primera.anticipo_solicitado_pct
   const conPartes = partes.some((p) => p.cat)
   const rango = rangoTotales(partes.map((p) => p.opciones.map((o) => o.total)))
   const codigo = (cat: EnvioCategoria | null, o: Cotizacion) =>

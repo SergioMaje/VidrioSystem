@@ -20,6 +20,7 @@ import {
   calcularTotales, codigoOpcion, IVA_PCT_DEFECTO, ivaPorDefecto, MAX_OPCIONES, numeroBaseEnvio, siguienteEtiqueta,
 } from '@/lib/cotizaciones'
 import { hoyBogota, mensajeError, sumarDias } from '@/lib/utils'
+import { ANTICIPO_SOLICITADO_MIN, leerAnticipoSolicitado } from '@/lib/pagos'
 import {
   borrarBorrador, borrarTodo, claveBorrador, claveParte, guardarBorrador, haceCuanto, leerBorrador, leerParte, ultimoGuardado,
 } from '@/lib/borradorCotizacion'
@@ -99,6 +100,8 @@ type DatosFormulario = {
   clienteId: string
   fechaVencimiento: string
   notas: string
+  /** % de anticipo tal como se escribió; vacío = sin condiciones de pago. */
+  anticipoPct: string
   categorias: CategoriaForm[]
   opciones: OpcionForm[]
   activa: number
@@ -109,6 +112,7 @@ type EnvioCargado = {
   clienteId: string
   fechaVencimiento: string
   notas: string
+  anticipoPct: string
   categorias: CategoriaForm[]
   opciones: OpcionForm[]
   /** La opción desde la que se abrió la edición. */
@@ -162,6 +166,7 @@ function envioAFormulario(base: ConItems, grupo: ConItems[] | undefined, cats: E
     clienteId: base.cliente_id,
     fechaVencimiento: base.fecha_vencimiento || vencimientoPorDefecto(),
     notas: base.notas || '',
+    anticipoPct: base.anticipo_solicitado_pct?.toString() ?? '',
     categorias: catsVivas.map((cat) => ({
       id: cat.id,
       orden: cat.orden,
@@ -211,6 +216,7 @@ export function CotizacionFormPage() {
   const [fechaInicial] = useState(vencimientoPorDefecto)
   const [fechaVencimiento, setFechaVencimiento] = useState(fechaInicial)
   const [notas, setNotas] = useState('')
+  const [anticipoPct, setAnticipoPct] = useState('')
   const [categorias, setCategorias] = useState<CategoriaForm[]>([])
   const [opciones, setOpciones] = useState<OpcionForm[]>(() => [opcionVacia()])
   const [activa, setActiva] = useState(0)
@@ -244,18 +250,20 @@ export function CotizacionFormPage() {
     setClienteId(envio.clienteId)
     setFechaVencimiento(envio.fechaVencimiento)
     setNotas(envio.notas)
+    setAnticipoPct(envio.anticipoPct)
     setCategorias(envio.categorias)
     setOpciones(envio.opciones)
     setActiva(envio.activa)
   }, [modoEdicion, cargado, cotizacionExistente, grupoEdicion, opcionesGrupo, categoriasEnvio])
 
-  // Al agregar una opción, cliente, vencimiento y notas vienen del envío y no se
-  // editan. Con categorías, también el descuento y el IVA.
+  // Al agregar una opción, cliente, vencimiento, notas y anticipo vienen del
+  // envío y no se editan. Con categorías, también el descuento y el IVA.
   useEffect(() => {
     if (modoAgregar && envioOrigen) {
       setClienteId(envioOrigen.cliente_id)
       setFechaVencimiento(envioOrigen.fecha_vencimiento || vencimientoPorDefecto())
       setNotas(envioOrigen.notas || '')
+      setAnticipoPct(envioOrigen.anticipo_solicitado_pct?.toString() ?? '')
       if (envioOrigen.categoria_id) {
         setOpciones([opcionVacia(null, { descuentoPct: envioOrigen.descuento_pct, ivaPct: envioOrigen.iva_pct })])
       }
@@ -284,6 +292,7 @@ export function CotizacionFormPage() {
         clienteId: envioOrigen.cliente_id,
         fechaVencimiento: envioOrigen.fecha_vencimiento || fechaInicial,
         notas: envioOrigen.notas || '',
+        anticipoPct: envioOrigen.anticipo_solicitado_pct?.toString() ?? '',
         categorias: [],
         opciones: [envioOrigen.categoria_id
           ? opcionVacia(null, { descuentoPct: envioOrigen.descuento_pct, ivaPct: envioOrigen.iva_pct })
@@ -292,7 +301,7 @@ export function CotizacionFormPage() {
     }
     if (!modoEdicion) {
       return JSON.stringify({
-        clienteId: '', fechaVencimiento: fechaInicial, notas: '', categorias: [],
+        clienteId: '', fechaVencimiento: fechaInicial, notas: '', anticipoPct: '', categorias: [],
         opciones: [opcionVacia(null, { descuentoPct: 0, ivaPct: ivaDefecto })],
       })
     }
@@ -301,11 +310,12 @@ export function CotizacionFormPage() {
       clienteId: cargado.clienteId,
       fechaVencimiento: cargado.fechaVencimiento,
       notas: cargado.notas,
+      anticipoPct: cargado.anticipoPct,
       categorias: cargado.categorias,
       opciones: cargado.opciones,
     })
   }, [modoAgregar, envioOrigen, modoEdicion, cargado, fechaInicial, ivaDefecto])
-  const actual = JSON.stringify({ clienteId, fechaVencimiento, notas, categorias, opciones })
+  const actual = JSON.stringify({ clienteId, fechaVencimiento, notas, anticipoPct, categorias, opciones })
   useCambiosSinGuardar(inicial !== null && actual !== inicial)
 
   // ── Borrador local: lo que se lleva sobrevive a salir, recargar o cerrar ──
@@ -324,6 +334,8 @@ export function CotizacionFormPage() {
     setClienteId(d.clienteId)
     setFechaVencimiento(d.fechaVencimiento)
     setNotas(d.notas)
+    // Los borradores guardados antes de este campo no lo traen.
+    setAnticipoPct(d.anticipoPct ?? '')
     setCategorias(d.categorias)
     setOpciones(d.opciones)
     setActiva(Math.min(Math.max(0, nuevaActiva), d.opciones.length - 1))
@@ -577,6 +589,11 @@ export function CotizacionFormPage() {
       toast({ title: 'Indica la fecha de vencimiento de la cotización', variant: 'destructive' })
       return
     }
+    const anticipo = leerAnticipoSolicitado(anticipoPct)
+    if (anticipo === undefined) {
+      toast({ title: `El anticipo debe ser un número entero entre ${ANTICIPO_SOLICITADO_MIN}% y 100%, o quedar vacío`, variant: 'destructive' })
+      return
+    }
     try {
       if (modoEdicion && id && cargado) {
         // Se guarda el envío completo de una vez. Lo que vio el cliente ya no
@@ -586,6 +603,7 @@ export function CotizacionFormPage() {
           cliente_id: clienteId,
           fecha_vencimiento: fechaVencimiento,
           notas: notas.trim() || null,
+          anticipo_solicitado_pct: anticipo,
           categorias: categorias.map((c) => ({
             id: c.id ?? null,
             nombre: c.nombre.trim(),
@@ -639,6 +657,7 @@ export function CotizacionFormPage() {
           estado,
           fecha_vencimiento: fechaVencimiento,
           notas: notas || undefined,
+          anticipo_solicitado_pct: anticipo,
           categorias: porCategoria ? categorias : undefined,
           opciones: opciones.map((o) => ({
             nombre: o.nombre,
@@ -759,6 +778,8 @@ export function CotizacionFormPage() {
         onFechaVencimientoChange={setFechaVencimiento}
         notas={notas}
         onNotasChange={setNotas}
+        anticipoPct={anticipoPct}
+        onAnticipoPctChange={setAnticipoPct}
         items={items}
         onUpdateItem={handleUpdateItem}
         onRemoveItem={handleRemoveItem}

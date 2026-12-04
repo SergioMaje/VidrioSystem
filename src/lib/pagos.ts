@@ -13,8 +13,8 @@ export const cumpleAnticipoMinimo = (monto: number, total: number) =>
   monto + TOLERANCIA >= anticipoMinimo(total)
 
 /**
- * Lo que la vidriería le pide al cliente (Configuración), impreso en la
- * cotización. No es la regla de cobro: se sigue aceptando desde
+ * Lo que la cotización le pide al cliente (cada envío lleva el suyo), impreso
+ * en la cotización. No es la regla de cobro: se sigue aceptando desde
  * `ANTICIPO_MIN_PCT`. Con el 100% no se repite el monto, porque es el total.
  */
 export const anticipoSolicitado = (pct: number, total: number) => Math.round((total * pct) / 100)
@@ -22,6 +22,22 @@ export const anticipoSolicitado = (pct: number, total: number) => Math.round((to
 export function textoAnticipoSolicitado(pct: number, total: number) {
   const texto = `Condiciones de pago: ${pct}% anticipado para envío a producción`
   return pct >= 100 ? texto : `${texto} (${formatCOP(anticipoSolicitado(pct, total))})`
+}
+
+/** Desde cuánto se puede pedir de anticipo en una cotización: el mínimo que se cobra. */
+export const ANTICIPO_SOLICITADO_MIN = ANTICIPO_MIN_PCT * 100
+
+/**
+ * Lee el % de anticipo escrito en la cotización. Vacío = sin condiciones de
+ * pago (null). Fuera de 50–100 o con decimales no es válido (undefined); la
+ * base tiene el mismo check.
+ */
+export function leerAnticipoSolicitado(texto: string): number | null | undefined {
+  const limpio = texto.trim().replace(/%$/, '').trim()
+  if (limpio === '') return null
+  if (!/^\d{1,3}$/.test(limpio)) return undefined
+  const pct = Number(limpio)
+  return pct >= ANTICIPO_SOLICITADO_MIN && pct <= 100 ? pct : undefined
 }
 
 export const estaLiquidada = (saldo: number) => saldo <= TOLERANCIA
