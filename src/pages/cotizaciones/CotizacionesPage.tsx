@@ -43,7 +43,8 @@ export function CotizacionesPage() {
     <Tabs value={pestana} onValueChange={cambiarPestana}>
       <TabsList data-pestanas-flechas>
         <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
-        <TabsTrigger value="ordenes">Órdenes de trabajo</TabsTrigger>
+        {/* «de trabajo» sobra en el celular: con tres pestañas la fila no cabía en 375 px. */}
+        <TabsTrigger value="ordenes">Órdenes<span className="hidden sm:inline">&nbsp;de trabajo</span></TabsTrigger>
         <TabsTrigger value="predeterminadas">Predeterminadas</TabsTrigger>
       </TabsList>
       <TabsContent value="cotizaciones" className="mt-4">

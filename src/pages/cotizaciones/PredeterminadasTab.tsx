@@ -63,7 +63,7 @@ export function PredeterminadasTab() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Productos que se cotizan seguido. Al crear una cotización, en la pestaña "Predeterminada" se
+        Productos que se cotizan seguido. Al crear una cotización, en la pestaña «Predeterminada» se
         elige uno, se escriben las medidas y el precio sale del valor del m².
         {!esAdmin && ' Solo un administrador puede crearlas o cambiarlas.'}
       </p>
@@ -78,7 +78,7 @@ export function PredeterminadasTab() {
               title={q ? 'Ninguna coincide' : 'Sin predeterminadas'}
               description={
                 q ? 'Prueba con otro nombre'
-                  : esAdmin ? 'Crea la primera con "Nueva predeterminada"'
+                  : esAdmin ? 'Crea la primera con «Nueva predeterminada»'
                   : 'Un administrador puede crearlas'
               }
             />
