@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 // Botones al estilo Apple: cápsulas; el principal en azul de sistema, el de contorno de vidrio.
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,box-shadow,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-apple-azul/25 disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,box-shadow,color,opacity,transform] duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] active:scale-[0.96] active:duration-75 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-apple-azul/25 disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

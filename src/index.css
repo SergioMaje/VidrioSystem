@@ -339,3 +339,65 @@
    «3 dic» arriba y «2026» abajo duplicaba el alto de cada fila). */
 .panel-apple th { white-space: nowrap; }
 .panel-apple td.text-right { white-space: nowrap; }
+
+/* ── Estilo Apple en toda la app (reglas de tema; evitan tocar cada pantalla) ── */
+/* Encabezados de tabla sin franja gris: texto gris y una línea fina, como en Finder/Numbers. */
+.panel-apple thead tr,
+.panel-apple thead { background: transparent !important; }
+.panel-apple thead tr { border-bottom: 1px solid rgb(0 0 0 / 0.06); }
+.panel-apple tbody tr { border-color: rgb(0 0 0 / 0.05); }
+.panel-apple tbody tr:last-child { border-bottom-width: 0; }
+/* Cajas con borde dentro de tarjetas: línea apenas visible, no el gris duro de shadcn. */
+.panel-apple :is(div, section, label, li).border:not(input):not([role='dialog']) { border-color: rgb(0 0 0 / 0.07); }
+.panel-apple .border-dashed { border-color: rgb(0 0 0 / 0.12); }
+/* Títulos de página: grandes y apretados como en las apps de Apple. */
+.panel-apple :is(h1, h2).text-2xl { font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+.panel-apple :is(h1, h2).text-xl { font-size: 22px; line-height: 1.2; letter-spacing: -0.015em; }
+/* Íconos de los títulos de tarjeta: tamaño y gris de sistema. */
+.panel-apple h3 > svg.h-5.w-5:not([class*='text-']) { width: 18px; height: 18px; color: #8e8e93; }
+/* Grises «stone/slate» de pantallas viejas → grises de Apple. */
+.panel-apple :is(.text-stone-400, .text-slate-400) { color: #aeaeb2; }
+.panel-apple :is(.text-stone-500, .text-stone-600, .text-slate-500, .text-slate-600) { color: #6e6e73; }
+.panel-apple :is(.text-stone-700, .text-stone-900, .text-slate-700, .text-slate-900) { color: #1d1d1f; }
+.panel-apple :is(.bg-stone-200, .bg-slate-50) { background-color: rgb(0 0 0 / 0.04); }
+
+/* ── Movimiento al estilo Apple ── */
+/* Diálogos: aparecen creciendo desde 96 % con la curva de Apple, no con el zoom lineal de shadcn. */
+.panel-apple [role='dialog'].fixed.left-\[50\%\][data-state='open'] {
+  animation: apple-hoja-entra 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes apple-hoja-entra {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+}
+/* Menús y listas: caen desde arriba muy poco y se desvanecen. */
+.panel-apple :is([role='menu'], [role='listbox'])[data-state='open'] {
+  animation: apple-menu-entra 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, top));
+}
+@keyframes apple-menu-entra {
+  from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+}
+/* Filas y tarjetas que se pueden tocar: se hunden un poco al presionar, como en iOS. */
+.panel-apple tbody tr[tabindex],
+.panel-apple tbody tr.cursor-pointer,
+.panel-apple button.group {
+  transition: background-color 200ms cubic-bezier(0.32, 0.72, 0, 1), transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.panel-apple button.group:active { transform: scale(0.985); transition-duration: 75ms; }
+.panel-apple tbody tr.cursor-pointer:active { background-color: rgb(0 0 0 / 0.045); }
+/* Interruptores y casillas con transición suave. */
+.panel-apple :is([role='switch'], [role='checkbox']) { transition: background-color 250ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 250ms; }
+/* Toasts: bajan desde arriba con rebote corto. */
+.panel-apple ol.z-\[100\] > li[data-state='open'] {
+  animation: apple-aviso-entra 450ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes apple-aviso-entra {
+  from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-apple [role='dialog'].fixed.left-\[50\%\][data-state='open'],
+  .panel-apple :is([role='menu'], [role='listbox'])[data-state='open'],
+  .panel-apple ol.z-\[100\] > li[data-state='open'],
+  .panel-apple-pagina { animation: none; }
+  .panel-apple button.group:active { transform: none; }
+}

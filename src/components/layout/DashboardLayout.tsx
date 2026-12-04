@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useAtajosGlobales } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { CambiosSinGuardarProvider } from '@/providers/CambiosSinGuardarProvider'
@@ -10,6 +10,7 @@ import { AyudaAtajosDialog } from './AyudaAtajosDialog'
 import { VistaPlataformaBanner } from './VistaPlataformaBanner'
 
 export function DashboardLayout() {
+  const location = useLocation()
   return (
     <CambiosSinGuardarProvider>
       <div className="relative flex h-screen overflow-hidden bg-gris-100 text-gris-900">
@@ -25,7 +26,10 @@ export function DashboardLayout() {
           <CajaPendienteBanner />
           <SolicitudesAnticipoBanner />
           <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-            <Outlet />
+            {/* La clave por ruta reinicia la animación de entrada en cada página. */}
+            <div key={location.pathname} className="panel-apple-pagina">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

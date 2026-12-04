@@ -2,10 +2,11 @@ import { useMemo } from 'react'
 import { traerTodo } from '@/lib/traerTodo'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight } from 'lucide-react'
+import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight, Check } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { expirarCotizacionesVencidas } from '@/hooks/useCotizaciones'
 import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
@@ -20,7 +21,7 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 
 const MESES_ESP = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
-type StockBajoItem = { id: string; nombre: string; stock_actual: number; stock_minimo: number }
+type StockBajoItem = { id: string; nombre: string; stock_actual: number; stock_minimo: number; unidad_medida: { simbolo: string } | null }
 type PipelineConteo = Record<OrdenTrabajo['estado'], number> & { entregadasMes: number }
 
 export function DashboardPage() {
@@ -40,18 +41,18 @@ export function DashboardPage() {
     queryFn: async () => {
       // PostgREST no soporta comparar dos columnas entre sí en el query string,
       // así que se filtra en el cliente sobre los items activos.
-      const data = await traerTodo<StockBajoItem>((d, h) => supabase
+      const data = (await traerTodo((d, h) => supabase
         .from('items_inventario')
-        .select('id, nombre, stock_actual, stock_minimo')
+        .select('id, nombre, stock_actual, stock_minimo, unidad_medida:unidades_medida(simbolo)')
         .eq('activo', true)
         .order('id')
-        .range(d, h))
+        .range(d, h))) as unknown as StockBajoItem[]
       const bajos = (data ?? [] as StockBajoItem[])
         .filter((item) => item.stock_actual <= item.stock_minimo)
         .sort((a, b) => a.stock_actual - b.stock_actual)
       // `total` alimenta la métrica y `top` la lista de alertas: recortar antes
       // dejaba la tarjeta clavada en 5 aunque faltaran muchos más items.
-      return { total: bajos.length, top: bajos.slice(0, 5) }
+      return { total: bajos.length, agotados: bajos.filter((i) => i.stock_actual <= 0).length, top: bajos.slice(0, 5) }
     },
   })
 
@@ -256,64 +257,99 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Factory className="h-5 w-5" />
+            <Factory className="h-[18px] w-[18px] text-gris-500" />
             Producción en el taller
           </CardTitle>
-          <CardDescription>Órdenes en taller por etapa — haz clic para ver el listado</CardDescription>
+          <CardDescription>
+            {pipeline
+              ? `${ESTADOS_ACTIVOS.reduce((t, e) => t + pipeline[e], 0)} órdenes en el taller · ${pipeline.entregadasMes} entregada${pipeline.entregadasMes === 1 ? '' : 's'} este mes`
+              : 'Órdenes en el taller por etapa'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {!pipeline ? (
             <LoadingSpinner className="py-8" />
           ) : (
-            <>
-              <div className="grid grid-cols-3 gap-3">
-                {ESTADOS_ACTIVOS.map((estado) => {
-                  const cfg = ESTADOS_ORDEN_CONFIG[estado]
-                  return (
-                    <button
-                      key={estado}
-                      type="button"
-                      onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                      className="flex flex-col items-center gap-2 rounded-xl bg-gris-900/[0.035] p-4 text-center transition-colors hover:bg-gris-900/[0.06]"
-                    >
-                      <span className="text-2xl font-bold">{pipeline[estado]}</span>
-                      <Badge variant={cfg.variant} className="text-xs">{cfg.label}</Badge>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="mt-3 text-center text-xs text-muted-foreground">
-                Entregadas este mes: <span className="font-semibold text-foreground">{pipeline.entregadasMes}</span>
-              </p>
-            </>
+            (() => {
+              const total = ESTADOS_ACTIVOS.reduce((t, e) => t + pipeline[e], 0)
+              const COLOR: Record<string, string> = { pendiente: 'bg-gris-400', en_produccion: 'bg-apple-azul', lista: 'bg-apple-verde' }
+              return (
+                <>
+                  {/* Barra única con la proporción de cada etapa, como el almacenamiento del iPhone. */}
+                  <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-gris-900/[0.06]">
+                    {total > 0 &&
+                      ESTADOS_ACTIVOS.map((estado) =>
+                        pipeline[estado] > 0 ? (
+                          <div key={estado} className={COLOR[estado]} style={{ width: `${(pipeline[estado] / total) * 100}%` }} />
+                        ) : null
+                      )}
+                  </div>
+                  <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-gris-900/[0.06]">
+                    {ESTADOS_ACTIVOS.map((estado) => (
+                      <button
+                        key={estado}
+                        type="button"
+                        onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
+                        className="group flex items-center gap-3 bg-white px-4 py-3 text-left transition-colors hover:bg-gris-50"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-1.5 text-[13px] text-gris-500">
+                            <span className={`h-2 w-2 rounded-full ${COLOR[estado]}`} aria-hidden />
+                            {ESTADOS_ORDEN_CONFIG[estado].label}
+                          </p>
+                          <p className="mt-0.5 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-gris-900">
+                            {pipeline[estado]}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 opacity-0 transition-opacity group-hover:opacity-100" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )
+            })()
           )}
         </CardContent>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUp className="h-[18px] w-[18px] text-gris-500" />
               Actividad mensual
             </CardTitle>
-            <CardDescription>Cotizaciones y órdenes de los últimos 6 meses</CardDescription>
+            {/* La leyenda es el resumen: qué color es qué y cuánto va este mes. */}
+            <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[13px] text-gris-500">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-apple-azul" aria-hidden />
+                Cotizaciones
+                {datosGrafico && <span className="font-medium tabular-nums text-gris-900">{datosGrafico[datosGrafico.length - 1]?.cotizaciones ?? 0}</span>}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-apple-azul/35" aria-hidden />
+                Órdenes
+                {datosGrafico && <span className="font-medium tabular-nums text-gris-900">{datosGrafico[datosGrafico.length - 1]?.ordenes ?? 0}</span>}
+              </span>
+              <span className="text-gris-400">este mes</span>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1">
             {!datosGrafico ? (
               <LoadingSpinner className="py-8" />
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={datosGrafico}>
+              <ResponsiveContainer width="100%" height="100%" minHeight={240}>
+                <BarChart data={datosGrafico} barGap={3}>
                   <CartesianGrid stroke="#f0f0f2" vertical={false} />
                   <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+                  <YAxis tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} allowDecimals={false} width={36} tickFormatter={(v: number) => v.toLocaleString('es-CO')} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(0,0,0,0.035)' }}
+                    cursor={{ fill: 'rgba(0,0,0,0.035)', radius: 8 }}
                     contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.08), 0 10px 30px -10px rgba(0,0,0,0.25)', fontSize: 12 }}
+                    formatter={(v: number) => v.toLocaleString('es-CO')}
                   />
-                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="#0071e3" radius={[6, 6, 6, 6]} maxBarSize={18} />
-                  <Bar dataKey="ordenes" name="Órdenes" fill="#0071e3" fillOpacity={0.35} radius={[6, 6, 6, 6]} maxBarSize={18} />
+                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="#0071e3" radius={[5, 5, 0, 0]} maxBarSize={22} />
+                  <Bar dataKey="ordenes" name="Órdenes" fill="#0071e3" fillOpacity={0.35} radius={[5, 5, 0, 0]} maxBarSize={22} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -322,47 +358,65 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-apple-naranja-texto">
-              <AlertTriangle className="h-5 w-5" />
-              Por agotarse
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-[18px] w-[18px] text-apple-naranja" />
+              Por reponer
             </CardTitle>
-            <CardDescription>Materiales que hay que reponer</CardDescription>
+            <CardDescription>
+              {!stockBajo || stockBajo.total === 0
+                ? 'Materiales en el mínimo o por debajo'
+                : `${stockBajo.total} material${stockBajo.total === 1 ? '' : 'es'}${stockBajo.agotados ? ` · ${stockBajo.agotados} agotado${stockBajo.agotados === 1 ? '' : 's'}` : ''}`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {!stockBajo ? (
               <LoadingSpinner />
             ) : stockBajo.total === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">Todo el inventario está en orden</p>
+              <p className="flex items-center justify-center gap-1.5 py-4 text-sm text-apple-verde-texto">
+                <Check className="h-4 w-4" />
+                Todo el inventario está en orden
+              </p>
             ) : (
-              <div className="space-y-3">
-                {stockBajo.top.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(`/inventario?stock=bajo&q=${encodeURIComponent(item.nombre)}`)}
-                    className="flex w-full items-center justify-between rounded-md bg-apple-naranja/10 px-3 py-2 text-left transition-colors hover:bg-apple-naranja/[0.16]"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{item.nombre}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Stock: {formatCantidad(item.stock_actual)} / Mín: {formatCantidad(item.stock_minimo)}
-                      </p>
-                    </div>
-                    <Badge variant={item.stock_actual === 0 ? 'destructive' : 'warning'}>
-                      {item.stock_actual === 0 ? 'Agotado' : 'Por agotarse'}
-                    </Badge>
-                  </button>
-                ))}
+              <>
+                {/* Lista agrupada al estilo de Ajustes: líneas finas, color solo en el estado. */}
+                <div className="divide-y divide-gris-900/[0.06] overflow-hidden rounded-xl bg-gris-900/[0.025]">
+                  {stockBajo.top.map((item) => {
+                    const agotado = item.stock_actual <= 0
+                    const unidad = item.unidad_medida?.simbolo ? ` ${item.unidad_medida.simbolo}` : ''
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigate(`/inventario?stock=bajo&q=${encodeURIComponent(item.nombre)}`)}
+                        className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-gris-900/[0.035]"
+                      >
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${agotado ? 'bg-apple-rojo' : 'bg-apple-naranja'}`} aria-hidden />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-gris-900">{item.nombre}</p>
+                          <p className="text-xs text-gris-500 tabular-nums">
+                            {agotado
+                              ? item.stock_actual < 0
+                                ? `Faltan ${formatCantidad(-item.stock_actual)}${unidad}`
+                                : 'No queda nada'
+                              : `Quedan ${formatCantidad(item.stock_actual)}${unidad}`}
+                            {item.stock_minimo > 0 && ` · mínimo ${formatCantidad(item.stock_minimo)}${unidad}`}
+                          </p>
+                        </div>
+                        <span className={`shrink-0 text-xs font-medium ${agotado ? 'text-apple-rojo-texto' : 'text-apple-naranja-texto'}`}>
+                          {agotado ? 'Agotado' : 'Por agotarse'}
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
+                      </button>
+                    )
+                  })}
+                </div>
                 {stockBajo.total > stockBajo.top.length && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/inventario?stock=bajo')}
-                    className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                  >
-                    +{stockBajo.total - stockBajo.top.length} más
-                  </button>
+                  <Button variant="link" size="sm" className="mt-2 h-auto px-0" onClick={() => navigate('/inventario?stock=bajo')}>
+                    Ver los {stockBajo.total}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
                 )}
-              </div>
+              </>
             )}
           </CardContent>
         </Card>
@@ -370,11 +424,11 @@ export function DashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-600">
-            <Wallet className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="h-[18px] w-[18px] text-apple-rojo" />
             Cuentas por cobrar
           </CardTitle>
-          <CardDescription>Cotizaciones vendidas con saldo pendiente — haz clic para cobrar</CardDescription>
+          <CardDescription>Vendidas con saldo pendiente</CardDescription>
         </CardHeader>
         <CardContent>
           {!morosas ? (
@@ -428,7 +482,7 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+            <Users className="h-[18px] w-[18px] text-gris-500" />
             Top clientes
           </CardTitle>
           <CardDescription>Clientes con mayor valor en cotizaciones vendidas</CardDescription>
@@ -462,7 +516,7 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
+            <Truck className="h-[18px] w-[18px] text-gris-500" />
             Entregas próximas y atrasadas
           </CardTitle>
           <CardDescription>Órdenes activas ordenadas por fecha de entrega</CardDescription>
