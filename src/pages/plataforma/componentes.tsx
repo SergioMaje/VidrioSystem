@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Inbox, PauseCircle, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, Clock, Inbox, PauseCircle, type LucideIcon } from 'lucide-react'
 import { cn, formatCOP } from '@/lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { vidrio } from './estilos'
@@ -211,6 +211,8 @@ export function PiezaVidrio({ pos }: { pos: Posicion }) {
 export interface Segmento<T extends string> {
   valor: T
   etiqueta: ReactNode
+  /** Sin resultados (p. ej. «Suspendidas 0»): se ve más claro, pero se puede elegir. */
+  atenuado?: boolean
 }
 
 /** Control segmentado de Apple: pista gris y una pieza blanca que se desliza a la opción elegida. */
@@ -246,7 +248,7 @@ export function Segmentos<T extends string>({
           onClick={() => onCambio(o.valor)}
           className={cn(
             'relative z-10 flex items-center whitespace-nowrap rounded-[8px] px-3.5 text-[13px] font-medium transition-colors duration-300',
-            o.valor === valor ? 'text-gris-900' : 'text-gris-500 hover:text-gris-800'
+            o.valor === valor ? 'text-gris-900' : o.atenuado ? 'text-gris-400/80 hover:text-gris-600' : 'text-gris-500 hover:text-gris-800'
           )}
         >
           {o.etiqueta}
@@ -491,5 +493,57 @@ export function Aviso({
       </div>
       {accion && <div className="shrink-0">{accion}</div>}
     </div>
+  )
+}
+
+export interface Orden<C extends string> {
+  campo: C
+  dir: 'asc' | 'desc'
+}
+
+/**
+ * Título de columna que ordena la tabla al hacer clic, como en Finder: la primera vez en el
+ * sentido natural de la columna (`primero`), la segunda lo invierte. Muestra la flecha.
+ */
+export function ThOrden<C extends string>({
+  campo,
+  orden,
+  onOrden,
+  children,
+  derecha,
+  primero = 'asc',
+  className,
+}: {
+  campo: C
+  orden: Orden<C>
+  onOrden: (o: Orden<C>) => void
+  children: ReactNode
+  derecha?: boolean
+  primero?: 'asc' | 'desc'
+  className?: string
+}) {
+  const activo = orden.campo === campo
+  const Flecha = activo && orden.dir === 'asc' ? ChevronUp : ChevronDown
+  return (
+    <th
+      aria-sort={activo ? (orden.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn('px-4 py-2.5 text-xs font-medium', derecha ? 'text-right' : 'text-left', className)}
+    >
+      <button
+        type="button"
+        onClick={() => onOrden({ campo, dir: activo ? (orden.dir === 'asc' ? 'desc' : 'asc') : primero })}
+        className={cn(
+          'group/orden inline-flex items-center gap-1 rounded transition-colors',
+          derecha && 'flex-row-reverse',
+          activo ? 'text-gris-900' : 'text-gris-500 hover:text-gris-800'
+        )}
+      >
+        {children}
+        <Flecha
+          className={cn('h-3.5 w-3.5 transition-opacity', activo ? 'opacity-100' : 'opacity-0 group-hover/orden:opacity-50')}
+          strokeWidth={2.4}
+        />
+      </button>
+    </th>
   )
 }

@@ -5,11 +5,12 @@ import { useUsuariosTodos } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
 import { cn, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
-import { Cifras, Encabezado, Etiqueta, Vacio, Segmentos, Cargando } from './componentes'
+import { Cifras, Encabezado, Etiqueta, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { diasDesde, haceCuanto, fechaHoraCorta } from './fechas'
 
+type Campo = 'nombre' | 'vidrieria' | 'rol' | 'ingreso'
 type Filtro = 'todos' | 'activos' | 'sin_ingreso' | 'inactivos_30' | 'desactivados'
 
 const FILTROS: { valor: Filtro; nombre: string; aplica: (u: UsuarioGlobal) => boolean }[] = [
@@ -29,6 +30,7 @@ export function UsuariosPlataformaPage() {
   const { data: usuarios, isLoading } = useUsuariosTodos()
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [texto, setTexto] = useState('')
+  const [orden, setOrden] = useState<Orden<Campo>>({ campo: 'nombre', dir: 'asc' })
 
   const conteos = useMemo(
     () => Object.fromEntries(FILTROS.map((f) => [f.valor, (usuarios ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
@@ -39,10 +41,17 @@ export function UsuariosPlataformaPage() {
   const visibles = useMemo(() => {
     const q = texto.trim().toLowerCase()
     const aplica = FILTROS.find((f) => f.valor === filtro)!.aplica
-    return (usuarios ?? []).filter(
-      (u) => aplica(u) && (!q || `${nombreCompleto(u)} ${u.email} ${u.empresa_nombre}`.toLowerCase().includes(q))
-    )
-  }, [usuarios, filtro, texto])
+    const por: Record<Campo, (a: UsuarioGlobal, b: UsuarioGlobal) => number> = {
+      nombre: (a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'),
+      vidrieria: (a, b) => a.empresa_nombre.localeCompare(b.empresa_nombre, 'es'),
+      rol: (a, b) => nombreRol(a.rol).localeCompare(nombreRol(b.rol), 'es'),
+      ingreso: (a, b) => (a.ultimo_ingreso ?? '').localeCompare(b.ultimo_ingreso ?? ''),
+    }
+    const signo = orden.dir === 'asc' ? 1 : -1
+    return (usuarios ?? [])
+      .filter((u) => aplica(u) && (!q || `${nombreCompleto(u)} ${u.email} ${u.empresa_nombre}`.toLowerCase().includes(q)))
+      .sort((a, b) => signo * por[orden.campo](a, b) || nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'))
+  }, [usuarios, filtro, texto, orden])
 
   const exportar = () =>
     exportarExcel(
@@ -80,10 +89,10 @@ export function UsuariosPlataformaPage() {
           {
             etiqueta: 'Usuarios',
             valor: usuarios?.length ?? 0,
-            nota: `En ${new Set((usuarios ?? []).map((u) => u.empresa_id)).size} vidrierías`,
+            nota: ((n) => (n === 1 ? 'En 1 vidriería' : `En ${n} vidrierías`))(new Set((usuarios ?? []).map((u) => u.empresa_id)).size),
           },
-          { etiqueta: 'Activos', valor: conteos.activos, nota: conteos.desactivados ? `${conteos.desactivados} desactivados` : 'Ninguno desactivado' },
-          { etiqueta: 'Entraron esta semana', valor: semana, nota: `De ${conteos.activos} activos` },
+          { etiqueta: 'Activos', valor: conteos.activos, nota: !conteos.desactivados ? 'Ninguno desactivado' : conteos.desactivados === 1 ? '1 desactivado' : `${conteos.desactivados} desactivados` },
+          { etiqueta: 'Entraron esta semana', valor: semana, nota: conteos.activos === 1 ? 'De 1 activo' : `De ${conteos.activos} activos` },
           { etiqueta: 'Nunca han entrado', valor: conteos.sin_ingreso, nota: 'Puede valer la pena escribirles' },
         ]}
       />
@@ -96,6 +105,7 @@ export function UsuariosPlataformaPage() {
             onCambio={setFiltro}
             opciones={FILTROS.map((f) => ({
               valor: f.valor,
+              atenuado: (conteos[f.valor] ?? 0) === 0,
               etiqueta: (
                 <>
                   {f.nombre}
@@ -105,10 +115,10 @@ export function UsuariosPlataformaPage() {
             }))}
           />
         </div>
-        <div className="relative lg:w-72">
+        <div className="relative lg:w-52">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
           <input
-            placeholder="Nombre, correo o vidriería"
+            placeholder="Buscar" aria-label="Buscar por nombre, correo o vidriería"
             maxLength={80}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -127,11 +137,19 @@ export function UsuariosPlataformaPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-gris-200">
                 <tr>
-                  <th className={th}>Usuario</th>
-                  <th className={th}>Vidriería</th>
-                  <th className={th}>Rol</th>
+                  <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
+                    Usuario
+                  </ThOrden>
+                  <ThOrden campo="vidrieria" orden={orden} onOrden={setOrden}>
+                    Vidriería
+                  </ThOrden>
+                  <ThOrden campo="rol" orden={orden} onOrden={setOrden}>
+                    Rol
+                  </ThOrden>
                   <th className={th}>Estado</th>
-                  <th className={th}>Último ingreso</th>
+                  <ThOrden campo="ingreso" orden={orden} onOrden={setOrden} primero="desc">
+                    Último ingreso
+                  </ThOrden>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">

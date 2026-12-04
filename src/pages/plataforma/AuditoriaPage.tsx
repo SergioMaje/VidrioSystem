@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuditoria } from '@/hooks/usePlataforma'
 import { cn } from '@/lib/utils'
 import { fechaHoraCorta, fechaCorta, horaCorta } from './fechas'
-import { Encabezado, Vacio, AccionRegistrada, Cargando, Desplegable, Iniciales } from './componentes'
+import { Encabezado, Vacio, AccionRegistrada, Cargando, Desplegable, Iniciales, ThOrden, type Orden } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { ACCIONES_AUDITORIA, accionAuditoria } from './negocio'
@@ -18,18 +18,20 @@ export function AuditoriaPage() {
   const [quien, setQuien] = useState('todos')
   const [accion, setAccion] = useState('todas')
   const [texto, setTexto] = useState('')
+  const [orden, setOrden] = useState<Orden<'fecha'>>({ campo: 'fecha', dir: 'desc' })
 
   const personas = useMemo(() => [...new Set((filas ?? []).map((f) => f.actor_email).filter(Boolean))] as string[], [filas])
 
   const visibles = useMemo(() => {
     const q = texto.trim().toLowerCase()
-    return (filas ?? []).filter(
+    const lista = (filas ?? []).filter(
       (f) =>
         (quien === 'todos' || f.actor_email === quien) &&
         (accion === 'todas' || f.accion === accion) &&
         (!q || `${f.empresa_nombre ?? ''} ${f.detalle ?? ''}`.toLowerCase().includes(q))
     )
-  }, [filas, quien, accion, texto])
+    return orden.dir === 'desc' ? lista : [...lista].reverse()
+  }, [filas, quien, accion, texto, orden])
 
   const exportar = () =>
     exportarExcel(
@@ -81,7 +83,7 @@ export function AuditoriaPage() {
           ]}
         />
         <input
-          placeholder="Vidriería o detalle"
+          placeholder="Buscar" aria-label="Buscar por vidriería o detalle"
           maxLength={80}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -106,7 +108,9 @@ export function AuditoriaPage() {
               </colgroup>
               <thead className="border-b border-gris-200">
                 <tr>
-                  <th className={th}>Fecha</th>
+                  <ThOrden campo="fecha" orden={orden} onOrden={setOrden} primero="desc">
+                    Fecha
+                  </ThOrden>
                   <th className={th}>Qué pasó</th>
                   <th className={th}>Quién</th>
                   <th className={th}>IP</th>

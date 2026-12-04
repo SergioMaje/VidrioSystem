@@ -4,7 +4,7 @@ import { ChevronRight, Search } from 'lucide-react'
 import { useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, Desplegable } from './componentes'
+import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
@@ -16,7 +16,7 @@ const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen) => b
   { valor: 'suspendidas', nombre: 'Suspendidas', aplica: (e) => !e.activa },
 ]
 
-type Orden = 'nombre' | 'actividad' | 'vendido' | 'cobro'
+type Campo = 'nombre' | 'cobro' | 'usuarios' | 'cotizaciones' | 'vendido' | 'actividad'
 
 /** Todas las vidrierías. Clic en una para ver su ficha. */
 export function VidrieriasPage() {
@@ -24,7 +24,7 @@ export function VidrieriasPage() {
   const navigate = useNavigate()
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todas')
-  const [orden, setOrden] = useState<Orden>('nombre')
+  const [orden, setOrden] = useState<Orden<Campo>>({ campo: 'nombre', dir: 'asc' })
 
   const conteos = useMemo(
     () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
@@ -35,13 +35,17 @@ export function VidrieriasPage() {
     const texto = busqueda.trim().toLowerCase()
     const aplica = FILTROS.find((f) => f.valor === filtro)!.aplica
     const lista = (empresas ?? []).filter((e) => aplica(e) && (!texto || e.nombre.toLowerCase().includes(texto)))
-    const por: Record<Orden, (a: EmpresaResumen, b: EmpresaResumen) => number> = {
-      nombre: (a, b) => a.nombre.localeCompare(b.nombre),
-      actividad: (a, b) => (b.ultima_actividad ?? '').localeCompare(a.ultima_actividad ?? ''),
-      vendido: (a, b) => b.valor_vendido_30d - a.valor_vendido_30d,
+    // Comparación ascendente de cada columna; «desc» la invierte. Sin fecha va al final.
+    const por: Record<Campo, (a: EmpresaResumen, b: EmpresaResumen) => number> = {
+      nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
       cobro: (a, b) => (a.proximo_cobro ?? '9999').localeCompare(b.proximo_cobro ?? '9999'),
+      usuarios: (a, b) => a.usuarios_activos - b.usuarios_activos,
+      cotizaciones: (a, b) => a.cotizaciones_30d - b.cotizaciones_30d,
+      vendido: (a, b) => a.valor_vendido_30d - b.valor_vendido_30d,
+      actividad: (a, b) => (a.ultima_actividad ?? '').localeCompare(b.ultima_actividad ?? ''),
     }
-    return [...lista].sort(por[orden])
+    const signo = orden.dir === 'asc' ? 1 : -1
+    return [...lista].sort((a, b) => signo * por[orden.campo](a, b) || a.nombre.localeCompare(b.nombre, 'es'))
   }, [empresas, busqueda, filtro, orden])
 
   return (
@@ -65,6 +69,7 @@ export function VidrieriasPage() {
             onCambio={setFiltro}
             opciones={FILTROS.map((f) => ({
               valor: f.valor,
+              atenuado: (conteos[f.valor] ?? 0) === 0,
               etiqueta: (
                 <>
                   {f.nombre}
@@ -82,21 +87,11 @@ export function VidrieriasPage() {
           />
         </div>
         <div className="flex gap-2">
-          <Desplegable
-            etiqueta="Ordenar"
-            valor={orden}
-            onCambio={setOrden}
-            opciones={[
-              { valor: 'nombre', etiqueta: 'Por nombre' },
-              { valor: 'actividad', etiqueta: 'Más recientes primero' },
-              { valor: 'vendido', etiqueta: 'Más ventas primero' },
-              { valor: 'cobro', etiqueta: 'Cobro más cercano' },
-            ]}
-          />
-          <div className="relative w-full lg:w-64">
+
+          <div className="relative w-full lg:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
             <input
-              placeholder="Filtrar por nombre"
+              placeholder="Buscar" aria-label="Buscar vidriería"
               maxLength={80}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -116,14 +111,26 @@ export function VidrieriasPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-gris-200">
                 <tr>
-                  <th className={th}>Vidriería</th>
+                  <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
+                    Vidriería
+                  </ThOrden>
                   <th className={th}>Estado</th>
                   <th className={th}>Plan</th>
-                  <th className={th}>Próximo cobro</th>
-                  <th className={cn(th, 'text-right')}>Usuarios</th>
-                  <th className={cn(th, 'text-right')}>Cotiz. 30 d</th>
-                  <th className={cn(th, 'text-right')}>Vendido 30 d</th>
-                  <th className={th}>Actividad</th>
+                  <ThOrden campo="cobro" orden={orden} onOrden={setOrden}>
+                    Próximo cobro
+                  </ThOrden>
+                  <ThOrden campo="usuarios" orden={orden} onOrden={setOrden} derecha primero="desc">
+                    Usuarios
+                  </ThOrden>
+                  <ThOrden campo="cotizaciones" orden={orden} onOrden={setOrden} derecha primero="desc">
+                    Cotiz. 30 d
+                  </ThOrden>
+                  <ThOrden campo="vendido" orden={orden} onOrden={setOrden} derecha primero="desc">
+                    Vendido 30 d
+                  </ThOrden>
+                  <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc">
+                    Actividad
+                  </ThOrden>
                   <th className="w-8" aria-label="Abrir" />
                 </tr>
               </thead>
