@@ -185,9 +185,9 @@ export function CotizacionDetalle() {
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{cotizacion.numero}</h2>
+            <h2 className="whitespace-nowrap text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[26px]">{cotizacion.numero}</h2>
             <Badge variant={cfg.variant} className={anulada ? 'px-3 py-1 text-sm' : undefined}>{cfg.label}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -202,9 +202,10 @@ export function CotizacionDetalle() {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={descargando}>
-              {descargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
-              {descargando ? 'Generando imagen…' : 'Imprimir / Descargar'}
+            {/* En el celular solo el ícono: el texto le quitaba el ancho al número y a la fecha. */}
+            <Button variant="outline" size="sm" disabled={descargando} className="shrink-0" aria-label="Imprimir o descargar">
+              {descargando ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <Printer className="h-4 w-4 sm:mr-2" />}
+              <span className="hidden sm:inline">{descargando ? 'Generando imagen…' : 'Imprimir / Descargar'}</span>
               <ChevronDown className="ml-1 h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
