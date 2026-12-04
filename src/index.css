@@ -238,6 +238,10 @@
     height: 44px;
     font-size: 15px;
   }
+  /* Sin arrastre elástico en el login del celular. */
+  .auth-apple {
+    overscroll-behavior: none;
+  }
   .auth-apple a {
     color: rgb(var(--apple-azul));
   }
@@ -544,3 +548,13 @@
 .indicador-actividad rect { animation: indicador-rayita 1s linear infinite; opacity: 0.25; }
 @keyframes indicador-rayita { 0% { opacity: 1; } 100% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .indicador-actividad rect { animation: none; } }
+
+/* En pantallas táctiles, iOS hace zoom (y corre toda la página) al tocar un campo con letra
+   menor a 16 px. Con 16 px no hay zoom; aplica a toda la app, no solo al login. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

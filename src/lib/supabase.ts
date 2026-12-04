@@ -11,7 +11,27 @@ function leerConfig(clave: 'SUPABASE_URL' | 'SUPABASE_ANON_KEY', fallback: strin
   return enTiempoDeArranque && enTiempoDeArranque.length > 0 ? enTiempoDeArranque : fallback
 }
 
-const supabaseUrl = leerConfig('SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL as string)
+const ES_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/
+const urlConfigurada = leerConfig('SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL as string)
+
+/**
+ * En desarrollo, abriendo la app desde el celular (http://192.168.x.x:5180), la base local
+ * en 127.0.0.1 apunta al propio celular. En ese caso se va por el proxy de Vite.
+ */
+function urlParaEsteAparato(url: string): string {
+  if (!import.meta.env.DEV || !url) return url
+  try {
+    const base = new URL(url)
+    if (ES_LOCAL.test(base.hostname) && !ES_LOCAL.test(window.location.hostname)) {
+      return `${window.location.origin}/supabase-local`
+    }
+  } catch {
+    /* URL inválida: se deja igual y el cliente avisará */
+  }
+  return url
+}
+
+const supabaseUrl = urlParaEsteAparato(urlConfigurada)
 const supabaseAnonKey = leerConfig('SUPABASE_ANON_KEY', import.meta.env.VITE_SUPABASE_ANON_KEY as string)
 
 if (!supabaseUrl || !supabaseAnonKey) {
