@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,6 +21,7 @@ type LoginForm = z.infer<typeof loginSchema>
 export function LoginPage() {
   const { signIn, user } = useAuth()
   const navigate = useNavigate()
+  const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // El panel superadmin cierra la sesión tras 30 minutos sin uso y lo avisa aquí.
   const [porInactividad] = useState(() => {
@@ -80,19 +81,31 @@ export function LoginPage() {
               ¿La olvidaste?
             </Link>
           </div>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••"
-            {...register('password')}
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              type={verPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="pr-11"
+              {...register('password')}
+            />
+            <button
+              type="button"
+              onClick={() => setVerPassword((v) => !v)}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gris-400 transition-colors hover:text-gris-700"
+              aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              title={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {verPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
         </div>
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {isSubmitting ? 'Ingresando...' : 'Iniciar sesión'}
+          {isSubmitting ? 'Entrando…' : 'Iniciar sesión'}
         </Button>
       </form>
 

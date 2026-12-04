@@ -158,8 +158,8 @@ function CotizacionesLista() {
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Número</th>
                     <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Fecha emisión</th>
-                    <th className="px-4 py-3">Vencimiento</th>
+                    <th className="px-4 py-3">Emitida</th>
+                    <th className="px-4 py-3">Vence</th>
                     <th className="px-4 py-3 text-right">Total</th>
                     <th className="px-4 py-3 text-right">Saldo</th>
                     <th className="px-4 py-3">Estado</th>
@@ -186,8 +186,8 @@ function CotizacionesLista() {
                           )}
                         </td>
                         <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : '—'}</td>
                         <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(cot.total)}</td>
                         <td className="px-4 py-3 text-right">
                           {cot.estado !== 'vendida' || !saldo ? (

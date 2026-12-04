@@ -335,3 +335,7 @@
 /* Botones: el componente ya separa ícono y texto (gap); el mr-2 que traen las pantallas
    duplicaba el espacio. */
 .panel-apple .gap-2 > svg:is(.mr-1, .mr-2, .ml-1, .ml-2) { margin-left: 0; margin-right: 0; }
+/* Títulos de columna y cifras/fechas de las tablas en una sola línea (con miles de filas,
+   «3 dic» arriba y «2026» abajo duplicaba el alto de cada fila). */
+.panel-apple th { white-space: nowrap; }
+.panel-apple td.text-right { white-space: nowrap; }

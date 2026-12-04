@@ -336,15 +336,15 @@ function CampoClave({
         aria-invalid={invalido}
         aria-describedby={describe}
         className={cn(
-          'flex h-10 w-full rounded-md border bg-background py-2 pl-3 pr-10 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-          invalido ? 'border-destructive' : 'border-input'
+          'flex h-10 w-full rounded-[10px] border bg-gris-900/[0.045] py-2 pl-3 pr-10 text-[15px] transition-[background-color,box-shadow] hover:bg-gris-900/[0.07] focus-visible:bg-white focus-visible:outline-none focus-visible:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)]',
+          invalido ? 'border-apple-rojo/50' : 'border-transparent'
         )}
         {...registro}
       />
       <button
         type="button"
         onClick={() => setVer((v) => !v)}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-stone-400 hover:text-stone-700"
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-gris-400 transition-colors hover:text-gris-700"
         aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
       >
         {ver ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

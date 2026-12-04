@@ -108,7 +108,7 @@ export function VidrieriasPage() {
           <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:whitespace-nowrap">
               <thead className="border-b border-gris-200">
                 <tr>
                   <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
@@ -143,7 +143,7 @@ export function VidrieriasPage() {
                     onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
                     onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
                   >
-                    <td className={td}>
+                    <td className={cn(td, 'max-w-[22rem]')}>
                       <div className="flex items-center gap-3">
                         <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
                         <div className="min-w-0">

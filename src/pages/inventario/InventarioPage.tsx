@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { StockBadge } from '@/components/shared/StockBadge'
+import { estadoExistencias } from '@/lib/materiales'
 import { ClaseBadge } from '@/components/shared/ClaseBadge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -103,7 +103,7 @@ function InventarioLista() {
               <SelectValue placeholder="Existencias" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todos">Todas las existencias</SelectItem>
+              <SelectItem value="todos">Cualquier cantidad</SelectItem>
               <SelectItem value="bajo">Por agotarse</SelectItem>
               <SelectItem value="sin_stock">Agotado</SelectItem>
             </SelectContent>
@@ -158,11 +158,8 @@ function InventarioLista() {
                     <th className="px-4 py-3">Categoría</th>
                     <th className="px-4 py-3">Clase</th>
                     <th className="px-4 py-3 text-right">Existencias</th>
-                    <th className="px-4 py-3 text-right">Mínimo</th>
-                    <th className="px-4 py-3">Unidad</th>
-                    <th className="px-4 py-3 text-right">Precio costo</th>
-                    <th className="px-4 py-3 text-right">Precio venta</th>
-                    <th className="px-4 py-3">Estado</th>
+                    <th className="px-4 py-3 text-right">Costo</th>
+                    <th className="px-4 py-3 text-right">Venta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -173,29 +170,35 @@ function InventarioLista() {
                       className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                       onClick={() => setItemSeleccionado(item)}
                     >
-                      <td className="px-4 py-3 font-mono text-xs">{item.codigo}</td>
-                      <td className="px-4 py-3 font-medium">
+                      <td className="max-w-[9rem] truncate px-4 py-3 text-xs text-gris-500" title={item.codigo}>{item.codigo}</td>
+                      <td className="min-w-[14rem] px-4 py-3 font-medium">
                         {item.nombre}
                         {medidasFisicas(item) && (
                           <div className="text-xs font-normal text-muted-foreground">{medidasFisicas(item)}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{item.categoria?.nombre ?? '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{item.categoria?.nombre ?? '—'}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
                         <ClaseBadge clase={item.clase_inventario} />
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCantidad(item.stock_actual)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-muted-foreground">{formatCantidad(item.stock_minimo)}</td>
-                      <td className="px-4 py-3">{item.unidad_medida?.simbolo ?? '—'}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {(() => {
+                          const estado = estadoExistencias(item.stock_actual, item.stock_minimo, item.clase_inventario)
+                          return (
+                            <>
+                              <span className={estado === 'agotado' ? 'font-medium text-apple-rojo-texto' : estado === 'bajo' ? 'font-medium text-apple-naranja-texto' : 'text-gris-900'}>
+                                {formatCantidad(item.stock_actual)}
+                              </span>
+                              <span className="ml-1 text-gris-400">{item.unidad_medida?.simbolo ?? ''}</span>
+                              <span className={`block text-[11px] ${estado === 'agotado' ? 'text-apple-rojo-texto' : estado === 'bajo' ? 'text-apple-naranja-texto' : 'text-gris-400'}`}>
+                                {estado === 'agotado' ? 'Agotado' : estado === 'bajo' ? `Por agotarse · mín. ${formatCantidad(item.stock_minimo)}` : `mín. ${formatCantidad(item.stock_minimo)}`}
+                              </span>
+                            </>
+                          )
+                        })()}
+                      </td>
                       <td className="px-4 py-3 text-right">{formatCOP(item.precio_costo)}</td>
                       <td className="px-4 py-3 text-right">{formatCOP(item.precio_venta)}</td>
-                      <td className="px-4 py-3">
-                        <StockBadge
-                          stockActual={item.stock_actual}
-                          stockMinimo={item.stock_minimo}
-                          clase={item.clase_inventario}
-                        />
-                      </td>
                     </tr>
                   ))}
                 </tbody>
