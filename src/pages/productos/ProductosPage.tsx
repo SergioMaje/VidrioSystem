@@ -64,7 +64,7 @@ export function ProductosPage() {
         <p className="text-sm text-muted-foreground">
           Catálogo de plantillas y referencias que alimenta el configurador de cotizaciones.
         </p>
-        <Button onClick={() => navigate('/cotizaciones/nueva')}>
+        <Button variant="outline" onClick={() => navigate('/cotizaciones/nueva')}>
           <FileText className="mr-2 h-4 w-4" />
           Nueva cotización
         </Button>
@@ -72,7 +72,7 @@ export function ProductosPage() {
 
       <Tabs defaultValue="plantillas">
         <TabsList data-pestanas-flechas>
-          <TabsTrigger value="plantillas">Plantillas BOM</TabsTrigger>
+          <TabsTrigger value="plantillas">Plantillas</TabsTrigger>
           {esAdmin && (
             <TabsTrigger value="referencias">Referencias</TabsTrigger>
           )}
