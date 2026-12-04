@@ -262,9 +262,11 @@ export function useComprobantePago(pagoId: string | null) {
   })
 }
 
-export function useUsuariosTodos() {
+export function useUsuariosTodos(activo = true) {
   return useQuery({
     queryKey: [...KEY, 'usuarios-todos'],
+    // El buscador (Ctrl+K) solo los pide al abrirse: son miles y pesan en cada pantalla.
+    enabled: activo,
     queryFn: async () => {
       const data = await traerTodo((desde, hasta) =>
         supabase

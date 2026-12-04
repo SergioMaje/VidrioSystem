@@ -19,7 +19,7 @@ const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 /** Ctrl+K: salta a cualquier vidriería o al usuario de cualquier vidriería. */
 export function Buscador({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const { data: empresas } = useResumenEmpresas()
-  const { data: usuarios } = useUsuariosTodos()
+  const { data: usuarios } = useUsuariosTodos(abierto)
   const navigate = useNavigate()
   const [texto, setTexto] = useState('')
   const [elegido, setElegido] = useState(0)

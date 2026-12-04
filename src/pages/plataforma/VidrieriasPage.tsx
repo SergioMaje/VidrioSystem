@@ -115,18 +115,14 @@ export function VidrieriasPage() {
                     Vidriería
                   </ThOrden>
                   <th className={th}>Estado</th>
-                  <th className={th}>Plan</th>
                   <ThOrden campo="cobro" orden={orden} onOrden={setOrden}>
-                    Próximo cobro
+                    Plan y cobro
                   </ThOrden>
                   <ThOrden campo="usuarios" orden={orden} onOrden={setOrden} derecha primero="desc">
                     Usuarios
                   </ThOrden>
-                  <ThOrden campo="cotizaciones" orden={orden} onOrden={setOrden} derecha primero="desc">
-                    Cotiz. 30 d
-                  </ThOrden>
                   <ThOrden campo="vendido" orden={orden} onOrden={setOrden} derecha primero="desc">
-                    Vendido 30 d
+                    Últimos 30 días
                   </ThOrden>
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc">
                     Actividad
@@ -143,7 +139,7 @@ export function VidrieriasPage() {
                     onClick={() => navigate(`/plataforma/vidrierias/${e.id}`)}
                     onKeyDown={(ev) => ev.key === 'Enter' && navigate(`/plataforma/vidrierias/${e.id}`)}
                   >
-                    <td className={cn(td, 'max-w-[22rem]')}>
+                    <td className={cn(td, 'max-w-[17rem]')}>
                       <div className="flex items-center gap-3">
                         <Iniciales nombre={e.nombre} className="h-8 w-8 text-[11px]" />
                         <div className="min-w-0">
@@ -157,16 +153,20 @@ export function VidrieriasPage() {
                     </td>
                     <td className={td}>
                       <PlanEmpresaTexto empresa={e} />
-                    </td>
-                    <td className={td}>
-                      <CobroEmpresa empresa={e} />
+                      <div className="mt-0.5 text-xs">
+                        <CobroEmpresa empresa={e} />
+                      </div>
                     </td>
                     <td className={cn(td, 'text-right tabular-nums')}>
                       {e.usuarios_activos}
                       {e.usuarios_total > e.usuarios_activos && <span className="text-gris-400"> / {e.usuarios_total}</span>}
                     </td>
-                    <td className={cn(td, 'text-right tabular-nums')}>{e.cotizaciones_30d}</td>
-                    <td className={cn(td, 'text-right tabular-nums')}>{formatCOP(e.valor_vendido_30d)}</td>
+                    <td className={cn(td, 'text-right tabular-nums')}>
+                      <span className="text-gris-900">{formatCOP(e.valor_vendido_30d)}</span>
+                      <span className="block text-xs text-gris-400">
+                        {e.cotizaciones_30d} cotizaci{e.cotizaciones_30d === 1 ? 'ón' : 'ones'}
+                      </span>
+                    </td>
                     <td className={cn(td, 'text-gris-500')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
