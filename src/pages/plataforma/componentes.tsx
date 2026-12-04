@@ -314,26 +314,21 @@ const TONOS = {
 
 export type Tono = keyof typeof TONOS
 
+/** Estado en una tabla, como en Mail o Finder: punto de color y texto, sin cápsula. */
 export function Etiqueta({ tono = 'stone', children }: { tono?: Tono; children: ReactNode }) {
   const t = TONOS[tono]
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-white/90 to-white/60 px-2.5 py-0.5 text-xs font-medium backdrop-blur-md',
-        'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.06)]',
-        t.texto
-      )}
-    >
-      <span className={cn('h-1.5 w-1.5 rounded-full', t.punto, t.brillo)} />
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap text-[13px]', t.texto)}>
+      <span className={cn('h-2 w-2 shrink-0 rounded-full', t.punto)} />
       {children}
     </span>
   )
 }
 
-/** Acción de la auditoría con su color. */
+/** Acción de la auditoría: texto normal; solo lo grave (suspender) va en rojo. */
 export function AccionRegistrada({ accion }: { accion: string }) {
   const a = accionAuditoria(accion)
-  return <Etiqueta tono={a.tono}>{a.nombre}</Etiqueta>
+  return <span className={cn('text-[13px]', a.tono === 'red' ? 'font-medium text-apple-rojo-texto' : 'text-gris-900')}>{a.nombre}</span>
 }
 
 export function EstadoEmpresa({ empresa }: { empresa: EmpresaResumen }) {

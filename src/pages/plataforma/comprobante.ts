@@ -41,15 +41,10 @@ const css = `
   .doc small{display:block;font-size:10px;font-weight:600;letter-spacing:.12em;color:#6e6e73;text-transform:uppercase}
   .doc b{display:block;font-size:22px;letter-spacing:-.01em;margin-top:2px}
   .doc span{font-size:11px;color:#6e6e73}
-  .monto{display:flex;justify-content:space-between;align-items:center;margin:26px 0;padding:20px 24px;border-radius:12px;background:#f5f5f7}
+  .monto{margin:26px 0;padding:18px 0;border-bottom:1px solid #d2d2d7}
   .monto small{display:block;font-size:11px;color:#6e6e73}
   .monto b{display:block;font-size:30px;letter-spacing:-.02em;margin-top:2px}
   .monto em{display:block;font-style:normal;font-size:11px;color:#424245;margin-top:2px}
-  /* Sello de caucho: doble borde, tinta un poco transparente y ladeado, como en papel. */
-  .sello{transform:rotate(-7deg);border:3px double #1e6f3a;border-radius:6px;padding:6px 18px 5px;color:#1e6f3a;
-    text-align:center;opacity:.82;margin-right:8px}
-  .sello b{display:block;font-size:21px;font-weight:800;letter-spacing:.22em;line-height:1.1;padding-left:.22em}
-  .sello span{display:block;font-size:9.5px;font-weight:600;letter-spacing:.16em;border-top:1px solid #1e6f3a;margin-top:3px;padding-top:2px}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:26px}
   h2{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#6e6e73;margin-bottom:8px}
   .nombre{font-size:14px;font-weight:600;margin-bottom:3px}
@@ -85,7 +80,6 @@ export function htmlComprobante(c: ComprobantePago): string {
 
   <div class="monto">
     <div><small>Valor recibido</small><b>${formatCOP(c.valor)}</b><em>Son ${e(numeroALetras(c.valor))} m/cte.</em></div>
-    <div class="sello"><b>PAGADO</b><span>${fechaCorta(c.fecha).toUpperCase()}</span></div>
   </div>
 
   <div class="cols">
