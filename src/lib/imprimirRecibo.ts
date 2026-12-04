@@ -140,7 +140,7 @@ function detalleHtml({ cotizacion }: DatosRecibo) {
   <div class="detalle">
     <h2>Detalle del trabajo</h2>
     ${eleccionHtml}
-    ${tablaItemsHtml(datos.items ?? [])}
+    ${tablaItemsHtml(datos.items ?? [], { conCantidad: datos.mostrar_cantidad })}
     <div class="totales">${totalesFilasHtml(datos)}</div>
   </div>`
 }

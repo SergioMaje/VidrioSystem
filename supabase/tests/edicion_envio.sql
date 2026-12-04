@@ -59,9 +59,14 @@ create function pg_temp.op(p_id uuid, p_valor numeric, p_cat int default null,
                                'descuento_pct', p_desc, 'iva_pct', p_iva, 'recomendada', p_recomendada,
                                'items', jsonb_build_array(pg_temp.item(p_valor))) $$;
 
-create function pg_temp.datos(p_opciones jsonb, p_categorias jsonb default '[]') returns jsonb language sql as
+create function pg_temp.datos(p_opciones jsonb, p_categorias jsonb default '[]',
+                              p_anticipo int default 70, p_mostrar_cant boolean default true) returns jsonb language sql as
+  -- p_mostrar_cant null = el campo no viaja.
   $$ select jsonb_build_object('cliente_id', pg_temp.id('cliente'), 'fecha_vencimiento', '2026-12-31',
-                               'notas', 'Notas nuevas', 'categorias', p_categorias, 'opciones', p_opciones) $$;
+                               'notas', 'Notas nuevas', 'anticipo_solicitado_pct', p_anticipo,
+                               'categorias', p_categorias, 'opciones', p_opciones)
+            || case when p_mostrar_cant is null then '{}'::jsonb
+                    else jsonb_build_object('mostrar_cantidad', p_mostrar_cant) end $$;
 
 -- Una opción enviada, con número asignado por la base.
 create function pg_temp.opcion(k text, p_grupo text, p_etiqueta text, p_valor numeric,
@@ -113,6 +118,7 @@ select pg_temp.guardar('g1', gen_random_uuid());
 select pg_temp.opcion('A', 'g1', 'A', 1000);
 select pg_temp.opcion('B', 'g1', 'B', 1500);
 select pg_temp.opcion('C', 'g1', 'C', 1800);
+select pg_temp.afirmar(not (pg_temp.cot('A')).mostrar_cantidad, 'una cotización nueva arranca sin mostrar la cantidad');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- 1. Editar varias opciones a la vez, agregar una y quitar otra
@@ -128,6 +134,14 @@ reset role;
 select pg_temp.afirmar(pg_temp.id('ret') = pg_temp.id('B'), 'devuelve la opción desde la que se editó');
 select pg_temp.afirmar((pg_temp.cot('A')).total = 2000 and (pg_temp.cot('A')).estado = 'borrador', 'A actualizada y en borrador');
 select pg_temp.afirmar((pg_temp.cot('B')).total = round(3000 * 0.9 * 1.19, 2), 'B con descuento e IVA');
+select pg_temp.afirmar(
+  (select bool_and(anticipo_solicitado_pct = 70) from public.cotizaciones
+    where grupo_id = pg_temp.id('g1') and estado <> 'anulada'),
+  'el anticipo es del envío: las editadas y la nueva quedan con 70%');
+select pg_temp.afirmar(
+  (select bool_and(mostrar_cantidad) from public.cotizaciones
+    where grupo_id = pg_temp.id('g1') and estado <> 'anulada'),
+  'mostrar la cantidad es del envío: las editadas y la nueva la muestran');
 select pg_temp.afirmar((pg_temp.cot('B')).estado = 'borrador' and (pg_temp.cot('B')).recomendada, 'B en borrador y recomendada');
 select pg_temp.afirmar((pg_temp.cot('A')).notas = 'Notas nuevas'
   and (pg_temp.cot('A')).fecha_vencimiento = '2026-12-31', 'datos comunes en todas las opciones');
@@ -267,6 +281,25 @@ select pg_temp.afirmar(
 select pg_temp.afirmar(
   (select count(*) from public.cotizaciones where grupo_id = pg_temp.id('g3') and estado = 'borrador') = 4,
   'todo el envío en borrador');
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- Anticipo por cotización: vacío lo quita y fuera de 50–100 no entra
+-- ════════════════════════════════════════════════════════════════════════════
+set local role authenticated;
+select pg_temp.editar('A', pg_temp.datos(jsonb_build_array(
+  pg_temp.op(pg_temp.id('A'), 2000)), '[]', null, null));
+reset role;
+select pg_temp.afirmar((pg_temp.cot('A')).anticipo_solicitado_pct is null, 'sin anticipo = sin condiciones de pago');
+select pg_temp.afirmar(not (pg_temp.cot('A')).mostrar_cantidad, 'sin el campo, la cantidad no se muestra');
+
+set local role authenticated;
+select pg_temp.debe_fallar(format($q$ select public.actualizar_envio(%L, %L::jsonb) $q$,
+  pg_temp.id('A'), pg_temp.datos(jsonb_build_array(pg_temp.op(pg_temp.id('A'), 2000)), '[]', 49)),
+  'anticipo_solicitado_pct_check');
+select pg_temp.debe_fallar(format($q$ select public.actualizar_envio(%L, %L::jsonb) $q$,
+  pg_temp.id('A'), pg_temp.datos(jsonb_build_array(pg_temp.op(pg_temp.id('A'), 2000)), '[]', 101)),
+  'anticipo_solicitado_pct_check');
+reset role;
 
 \echo 'OK: todas las pruebas de edición de envío pasaron'
 rollback;

@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { IconoTipoCategoria } from '@/components/shared/IconoTipoCategoria'
 import { useConsolidarEleccion } from '@/hooks/useCotizaciones'
-import { useConfiguracionEmpresa } from '@/hooks/useConfiguracionEmpresa'
 import { useToast } from '@/hooks/useToast'
 import { textoAnticipoSolicitado } from '@/lib/pagos'
 import { codigoOpcion, ESTADOS_COTIZACION_CONFIG, estiloCategoria } from '@/lib/cotizaciones'
@@ -35,7 +34,6 @@ export function ElegirOpcionesDialog({
 }: Props) {
   const { toast } = useToast()
   const consolidar = useConsolidarEleccion()
-  const { data: empresa } = useConfiguracionEmpresa()
   const [eleccion, setEleccion] = useState<Eleccion>({})
 
   // Cada apertura empieza de cero, con la opción de origen ya marcada.
@@ -48,7 +46,8 @@ export function ElegirOpcionesDialog({
   const elegidas = Object.values(eleccion).filter((v): v is string => !!v)
   const faltan = categorias.filter((c) => !(c.id in eleccion))
   const total = opciones.filter((o) => elegidas.includes(o.id)).reduce((s, o) => s + o.total, 0)
-  const pct = empresa?.anticipo_solicitado_pct
+  // Es del envío: todas las opciones llevan el mismo.
+  const pct = opciones[0]?.anticipo_solicitado_pct
 
   const confirmar = async () => {
     try {
