@@ -289,6 +289,9 @@ select pg_temp.afirmar(
 select pg_temp.afirmar(
   (select count(*) >= 1 from public.plataforma_auditoria_buscar(null, null, null, 'Llamar el viernes', null, null, 50)),
   'la auditoría busca en el detalle en el servidor');
+select pg_temp.afirmar(
+  not exists (select 1 from pg_policies where tablename = 'usuarios' and cmd = 'INSERT'),
+  'nadie crea filas de usuarios por la API (sin autoalta en otra empresa)');
 select pg_temp.falla($q$ select * from public.plataforma_auditoria $q$,
   'permission denied', 'la auditoría no se lee directo por la API');
 select pg_temp.falla($q$ delete from public.plataforma_auditoria $q$,
