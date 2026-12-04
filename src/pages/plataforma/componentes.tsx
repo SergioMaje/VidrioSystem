@@ -80,13 +80,16 @@ export function Cifras({ items, cargando }: { items: Cifra[]; cargando?: boolean
     <div
       className={cn(
         vidrio,
-        'grid divide-y divide-gris-900/[0.06] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x',
-        '[&>*:nth-child(n+3)]:sm:border-t [&>*:nth-child(n+3)]:sm:border-gris-900/[0.06] [&>*:nth-child(n+3)]:lg:border-t-0 [&>*:nth-child(even)]:sm:border-l [&>*:nth-child(even)]:sm:border-gris-900/[0.06] lg:[&>*]:border-l-0'
+        // Dos por fila desde el celular (una debajo de otra ocupaban media pantalla); cuatro en escritorio.
+        'grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-gris-900/[0.06]',
+        '[&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gris-900/[0.06] [&>*:nth-child(n+3)]:lg:border-t-0 [&>*:nth-child(even)]:border-l [&>*:nth-child(even)]:border-gris-900/[0.06] lg:[&>*]:border-l-0',
+        // Si quedan impares, la última ocupa la fila entera.
+        '[&>*:last-child:nth-child(odd)]:col-span-2 [&>*:last-child:nth-child(odd)]:lg:col-span-1'
       )}
     >
       {items.map((c) => (
-        <div key={c.etiqueta} className="flex min-w-0 flex-col px-6 py-5">
-          <p className="text-[13px] font-medium text-gris-500">{c.etiqueta}</p>
+        <div key={c.etiqueta} className="flex min-w-0 flex-col px-4 py-3.5 sm:px-6 sm:py-5">
+          <p className="truncate text-[12px] font-medium text-gris-500 sm:text-[13px]">{c.etiqueta}</p>
           {cargando ? (
             <>
               <Esqueleto className="mt-3 h-8 w-28" />
@@ -96,13 +99,13 @@ export function Cifras({ items, cargando }: { items: Cifra[]; cargando?: boolean
             <>
               <p
                 className={cn(
-                  'mt-1.5 truncate text-[34px] font-semibold leading-tight tabular-nums tracking-[-0.03em]',
+                  'mt-1 truncate text-[22px] font-semibold leading-tight tabular-nums tracking-[-0.02em] sm:mt-1.5 sm:text-[34px] sm:tracking-[-0.03em]',
                   c.alerta ? 'text-apple-rojo-texto' : 'text-gris-900'
                 )}
               >
                 {c.valor}
               </p>
-              {c.cambio ? <Cambio {...c.cambio} /> : c.progreso ? <Progreso {...c.progreso} /> : c.nota && <p className="mt-auto pt-2 text-xs leading-snug text-gris-500">{c.nota}</p>}
+              {c.cambio ? <Cambio {...c.cambio} /> : c.progreso ? <Progreso {...c.progreso} /> : c.nota && <p className="mt-auto pt-1.5 text-[11px] leading-snug text-gris-500 sm:pt-2 sm:text-xs">{c.nota}</p>}
             </>
           )}
         </div>
@@ -116,12 +119,12 @@ function Cambio({ texto, tono, icono }: CambioCifra) {
   return (
     <p
       className={cn(
-        'mt-auto flex items-center gap-1 pt-3 text-[13px] font-medium',
+        'mt-auto flex items-start gap-1 pt-1.5 text-[11px] font-medium leading-snug sm:items-center sm:pt-3 sm:text-[13px]',
         tono === 'bien' ? 'text-apple-verde-texto' : tono === 'mal' ? 'text-apple-rojo-texto' : tono === 'aviso' ? 'text-apple-naranja-texto' : 'text-gris-500'
       )}
     >
-      {Icono && <Icono className="h-4 w-4 shrink-0" strokeWidth={2.4} />}
-      <span className="truncate">{texto}</span>
+      {Icono && <Icono className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" strokeWidth={2.4} />}
+      <span className="line-clamp-2 sm:truncate">{texto}</span>
     </p>
   )
 }
@@ -129,8 +132,8 @@ function Cambio({ texto, tono, icono }: CambioCifra) {
 function Progreso({ valor, total, texto, color = 'azul' }: ProgresoCifra) {
   const pct = total > 0 ? Math.round((valor / total) * 100) : 0
   return (
-    <div className="mt-auto pt-4">
-      <div className="flex items-baseline justify-between gap-3 text-xs">
+    <div className="mt-auto pt-2.5 sm:pt-4">
+      <div className="flex items-baseline justify-between gap-2 text-[11px] sm:gap-3 sm:text-xs">
         <span className="truncate text-gris-500">{texto}</span>
         <span className="shrink-0 font-medium tabular-nums text-gris-700">{pct} %</span>
       </div>
@@ -215,7 +218,8 @@ export function Segmentos<T extends string>({
       ref={ref}
       role="radiogroup"
       aria-label={etiqueta}
-      className={cn('relative inline-flex h-9 items-stretch rounded-[11px] bg-gris-900/[0.06] p-[3px]', className)}
+      // En el celular, si no caben, se deslizan de lado (sin barra visible).
+      className={cn('relative inline-flex h-9 max-w-full items-stretch overflow-x-auto rounded-[11px] bg-gris-900/[0.06] p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}
     >
       <PiezaVidrio pos={pos} />
       {opciones.map((o) => (
@@ -226,7 +230,7 @@ export function Segmentos<T extends string>({
           aria-checked={o.valor === valor}
           onClick={() => onCambio(o.valor)}
           className={cn(
-            'relative z-10 flex items-center whitespace-nowrap rounded-[8px] px-3.5 text-[13px] font-medium transition-colors duration-300',
+            'relative z-10 flex shrink-0 items-center whitespace-nowrap rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-300 sm:px-3.5',
             o.valor === valor ? 'text-gris-900' : o.atenuado ? 'text-gris-400/80 hover:text-gris-600' : 'text-gris-500 hover:text-gris-800'
           )}
         >

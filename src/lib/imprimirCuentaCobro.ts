@@ -1,4 +1,4 @@
-import { escapar, membreteCss, membreteHtml } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { estaLiquidada, textoVenceTrasEntrega } from '@/lib/pagos'
 import { etiquetaDocumento, tablaItemsCss, tablaItemsHtml, totalesFilasHtml, type ContextoImpresion } from '@/lib/imprimirCotizacion'
 import { numeroALetras } from '@/lib/numeroALetras'
@@ -58,36 +58,38 @@ export async function obtenerDatosCuentaCobro(cuentaId: string): Promise<DatosCu
 
 const css = `
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#000;padding:1.2cm;
+    body{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.35;color:#1d1d1f;padding:1.2cm;
       -webkit-print-color-adjust:exact;print-color-adjust:exact}
 ${membreteCss}
-    .deudor{margin:4px 0 12px;text-align:center}
+    .deudor{margin:4px 0 16px;text-align:center}
     .deudor .razon{font-size:15px;font-weight:700}
-    .deudor .doc{color:#555}
-    .debe{margin:8px 0 2px;font-size:10px;font-weight:700;letter-spacing:.2em;color:#555}
-    .campos{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-bottom:12px}
-    .campos dt{color:#555;white-space:nowrap}
+    .deudor .nit{color:#6e6e73}
+    .debe{margin:10px 0 3px;font-size:10px;font-weight:700;letter-spacing:.2em;color:#6e6e73}
+    .campos{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;align-items:baseline;margin-bottom:16px}
+    .campos dt{color:#6e6e73;white-space:nowrap}
     .campos dd{font-weight:600;word-break:break-word}
-    .monto{font-size:16px;font-weight:700}
-    .letras{display:block;font-weight:400;font-style:italic;color:#333;font-size:10px}
-    .vence{color:#b45309}
+    .monto{font-size:16px;font-weight:700;line-height:1.2}
+    .letras{display:block;margin-top:2px;font-weight:400;font-style:italic;color:#424245;font-size:10px}
+    .vence{font-weight:700}
 ${tablaItemsCss}
-    .detalle h2,.caja h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
-    .pie{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;align-items:start}
-    .caja{border:1px solid #999;padding:6px 9px;page-break-inside:avoid}
-    .caja .row{display:flex;justify-content:space-between;padding:1.5px 0}
-    .caja .final{border-top:1px solid #999;margin-top:3px;padding-top:4px;font-weight:700;font-size:12px}
-    .caja .pagado{margin-top:4px;text-align:center;font-weight:700;color:#047857}
+    .detalle h2,.caja h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
+    .pie{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start}
+    .caja{border:1px solid #d2d2d7;padding:10px 12px;page-break-inside:avoid}
+    .caja .row{display:flex;justify-content:space-between;padding:2.5px 0}
+    .caja .final{border-top:1px solid #d2d2d7;margin-top:5px;padding-top:6px;font-weight:700;font-size:12px}
+    .caja .pagado{margin-top:4px;text-align:center;font-weight:700;color:#1d1d1f}
     .cuenta{padding:2px 0}
-    .cuenta+.cuenta{border-top:1px solid #ddd;margin-top:2px}
+    .cuenta+.cuenta{border-top:1px solid #e8e8ed;margin-top:2px}
     .cuenta-banco{font-weight:600}
-    .cuenta-num{font-family:"Courier New",monospace}
-    .cuenta-tit{font-size:10px;color:#555}
-    .atte{margin-top:22px}
+    .cuenta-num{font-family:Consolas,'SF Mono',Menlo,monospace}
+    .cuenta-tit{font-size:10px;color:#6e6e73}
+    .firma-cobro{margin-top:46px;max-width:260px;page-break-inside:avoid}
+    .pie .firma-cobro{align-self:end;margin:0 0 0 auto;width:100%}
+    .firma-cobro .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px;color:#6e6e73}
     .anulado{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:5px;margin-bottom:10px;font-size:13px;letter-spacing:.1em}
     .anulado span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
-    @media print{body{padding:0}@page{size:letter;margin:1.2cm}}`
+`
 
 /** A una empresa se le nombra por su razón social; a una persona, por su nombre. */
 const nombreCliente = (cli: Cliente | null) =>
@@ -100,7 +102,7 @@ export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion)
   const vence = cuenta.fecha_vencimiento
     ? `${formatFecha(cuenta.fecha_vencimiento)}${
         cuenta.dias_plazo > 0
-          ? ` <span style="font-weight:400;color:#555">(${cuenta.dias_plazo} días desde la entrega)</span>`
+          ? ` <span style="font-weight:400;color:#6e6e73">(${cuenta.dias_plazo} días desde la entrega)</span>`
           : ''
       }`
     : escapar(textoVenceTrasEntrega(cuenta.dias_plazo))
@@ -136,6 +138,11 @@ export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion)
     </div>`
 
   const empresa = ctx.empresa
+  // Sin cuentas bancarias, la firma va al lado del estado de cuenta: no gasta otra franja de alto.
+  const firmaHtml = `
+    <div class="firma-cobro">
+      <div class="firma">Firma autorizada${empresa?.nit ? ` · NIT ${escapar(empresa.nit)}` : ''}</div>
+    </div>`
   const acreedor = [empresa?.nombre, empresa?.nit ? `NIT ${empresa.nit}` : null].filter(Boolean).join(' · ')
 
   const cuerpo = `
@@ -147,7 +154,7 @@ export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion)
   ${anulado}
   <div class="deudor">
     <div class="razon">${escapar(nombreCliente(cli))}</div>
-    ${cli?.documento ? `<div class="doc">${etiquetaDocumento(cli.tipo)} ${escapar(cli.documento)}</div>` : ''}
+    ${cli?.documento ? `<div class="nit">${etiquetaDocumento(cli.tipo)} ${escapar(cli.documento)}</div>` : ''}
     <div class="debe">DEBE A</div>
     <div class="razon">${escapar(acreedor)}</div>
   </div>
@@ -166,19 +173,19 @@ export function htmlCuentaCobro(datos: DatosCuentaCobro, ctx: ContextoImpresion)
     <div class="totales">${totalesFilasHtml(cotizacion)}</div>
   </div>
 
-  <div class="pie">${estadoHtml}${cuentasHtml}</div>
-
-  <p class="atte">Atentamente,<br/><strong>${escapar(empresa?.nombre ?? '')}</strong></p>`
+  <div class="pie">${estadoHtml}${cuentasHtml || firmaHtml}</div>
+  ${cuentasHtml ? firmaHtml : ''}`
 
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
   <title>Cuenta de cobro ${escapar(cuenta.numero)}</title>
-  <style>${css}</style>
+  <style>${css}${papelCss}${paginaCss({ pie: `Cuenta de cobro ${cuenta.numero}` })}</style>
 </head>
 <body>
 ${cuerpo}
+${avisoLegalHtml('comercial')}
 </body>
 </html>`
 }
@@ -191,7 +198,7 @@ ${cuerpo}
 export async function imprimirCuentaCobro(cuentaId: string, ctx: ContextoImpresion) {
   const win = window.open('', '_blank')
   if (!win) return
-  win.document.write('<p style="font-family:Arial;padding:2rem;color:#555">Generando cuenta de cobro…</p>')
+  win.document.write('<p style="font-family:Arial;padding:2rem;color:#6e6e73">Generando cuenta de cobro…</p>')
   try {
     const datos = await obtenerDatosCuentaCobro(cuentaId)
     win.document.open()

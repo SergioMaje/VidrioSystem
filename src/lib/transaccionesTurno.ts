@@ -63,7 +63,8 @@ function filaVenta(v: VentaConCotizacion): FilaTurno {
     hora: formatHora(v.created_at),
     documento: origen.numero,
     cotizacionId: v.cotizacion_id,
-    detalle: `${origen.cliente} · ${TIPO_PAGO_LABEL[v.tipo]}`,
+    // Una venta de mostrador sin cliente no dice «— · Contado».
+    detalle: `${origen.cliente === '—' && v.venta_mostrador ? 'Cliente de mostrador' : origen.cliente} · ${TIPO_PAGO_LABEL[v.tipo]}`,
     metodo: v.metodo_pago,
     cajero: nombrePersona(v.usuario),
     monto: v.monto,

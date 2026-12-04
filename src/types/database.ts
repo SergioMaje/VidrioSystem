@@ -91,6 +91,11 @@ export interface ConfiguracionEmpresa {
    * nombre. Null: el texto por defecto (MENSAJE_RECIBO_DEFECTO en src/lib/recibos.ts).
    */
   mensaje_recibo: string | null
+  /**
+   * Condiciones al pie de la cotización, una por línea. Null: las por defecto
+   * (CONDICIONES_DEFECTO en src/lib/condiciones.ts).
+   */
+  condiciones_cotizacion: string | null
   /** La vidriería cobra IVA. False: las cotizaciones nuevas salen con 0% y sin el campo. */
   usa_iva: boolean
   /** % con el que arranca una cotización nueva cuando usa_iva es true. */
@@ -201,6 +206,8 @@ export interface Cliente {
   dias_credito: number
   /** Tope de lo que puede deber a crédito. Null = sin tope. */
   cupo_credito: number | null
+  /** Color de su esfera (ver `COLORES_CLIENTE`). Null = gris por defecto. */
+  color: string | null
   created_at: string
   updated_at: string
 }

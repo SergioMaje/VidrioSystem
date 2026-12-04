@@ -13,7 +13,7 @@ import { useCotizacion } from '@/hooks/useCotizaciones'
 import { useSaldoCotizacion } from '@/hooks/useVentasCaja'
 import { useOrdenMateriales, useCerrarProduccion } from '@/hooks/useOrdenMateriales'
 import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
-import { escapar } from '@/lib/documentos'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { RegistrarPagoDialog } from '@/pages/cotizaciones/RegistrarPagoDialog'
 import { MaterialesOrdenPanel } from './MaterialesOrdenPanel'
 import { anticipoMinimo, esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
@@ -178,7 +178,8 @@ export function OrdenDetalle() {
   const imprimirFichaProduccion = () => {
     if (!orden || !itemsCotizacion?.length) return
     const cli = orden.cliente as { nombre: string; apellido: string; telefono?: string } | undefined
-    const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    // Una sola nota arriba para los ítems sin plantilla, en vez de repetirla en cada uno.
+    let hayManuales = false
 
     const itemsHtml = itemsCotizacion.map((item, idx) => {
       const { cortes, materiales } = detalleProduccion(item)
@@ -217,9 +218,7 @@ export function OrdenDetalle() {
           </tbody>
         </table>`
 
-      const sinInfo = cortes.length === 0 && materiales.length === 0
-        ? '<p class="warn">Ítem manual: sin despiece ni lista de materiales. Tomar las medidas de corte y descontar los materiales a mano.</p>'
-        : ''
+      if (cortes.length === 0 && materiales.length === 0) hayManuales = true
 
       // Se reaprovecha el SVG ya montado en la tarjeta del ítem en vez de renderizar
       // uno oculto aparte: así el papel y la pantalla no pueden divergir.
@@ -233,12 +232,12 @@ export function OrdenDetalle() {
           <div class="item-head">
             <span class="num">${idx + 1}</span>
             <div>
-              <p class="desc">${item.descripcion}</p>
+              <p class="desc">${escapar(item.descripcion)}</p>
               <p class="meta">
                 ${item.ancho_cm && item.alto_cm ? `${item.ancho_cm} × ${item.alto_cm} cm` : 'Sin medidas'}
                 · Cantidad: ${item.cantidad}
                 ${color ? ` · Perfil: ${color}` : ''}
-                ${item.referencia ? ` · Ref: ${item.referencia.nombre}` : ' · <strong>MANUAL (sin plantilla)</strong>'}
+                ${item.referencia ? ` · Ref: ${escapar(item.referencia.nombre)}` : ' · <strong>Manual</strong>'}
                 ${item.referencia?.es_corrediza && !ladoTexto ? ' · <strong>Corrediza (lado sin registrar)</strong>' : ''}
               </p>
               ${detalleMedidasPorLado(medidasDeItem(item)) ? `<p><span class="lado">Fuera de escuadra — ${detalleMedidasPorLado(medidasDeItem(item))}</span></p>` : ''}
@@ -249,7 +248,6 @@ export function OrdenDetalle() {
           ${despieceHtml}
           ${cortesHtml}
           ${materialesHtml}
-          ${sinInfo}
         </div>`
     }).join('')
 
@@ -257,48 +255,50 @@ export function OrdenDetalle() {
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
-  <title>Ficha de Producción — ${orden.numero}</title>
+  <title>Ficha de producción ${orden.numero}</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     /* Sin esto el navegador descarta fondos al imprimir y el despiece saldría sin el
        color del perfil, sin los degradados del vidrio y sin el azul de la corredera. */
-    body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111;padding:1.5cm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    h1{font-size:20px;font-weight:700;margin-bottom:2px}
-    /* Alto fijo: la ficha no cambia de composicion segun las proporciones del logo. */
-    .logo-ficha{display:block;max-height:44px;max-width:170px;object-fit:contain;margin-bottom:8px}
-    .sub{color:#666;font-size:12px;margin-bottom:20px}
-    .head-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:20px}
-    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f3f4f6}
+    body{font-size:11.5px;line-height:1.4;padding:1.3cm}
+${membreteCss}
+    .head-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-bottom:12px}
+    .kv{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #e8e8ed}
+    .kv span{color:#6e6e73}
     .kv strong{font-weight:600}
-    .item{border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:16px;page-break-inside:avoid}
-    .item-head{display:flex;gap:12px;margin-bottom:8px}
-    .num{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
-    .desc{font-weight:700;font-size:14px}
-    .meta{color:#555;font-size:12px;margin-top:2px}
-    .lado{display:inline-block;margin-top:5px;padding:3px 9px;border:1.5px solid #1d4ed8;border-radius:4px;color:#1d4ed8;font-size:12px;font-weight:700}
-    .notas{color:#374151;font-size:12px;margin-top:4px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:4px;padding:6px 8px}
+    .item{border:1px solid #e8e8ed;border-radius:6px;padding:8px 12px;margin-bottom:8px;page-break-inside:avoid}
+    .item-head{display:flex;gap:10px;align-items:flex-start}
+    .num{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1d1d1f;color:#fff;font-weight:700;font-size:11px;flex-shrink:0}
+    .desc{font-weight:700;font-size:12.5px}
+    .meta{color:#6e6e73;font-size:11px;margin-top:1px}
+    .lado{display:inline-block;margin-top:5px;padding:3px 9px;border:1px solid #86868b;border-radius:4px;color:#1d1d1f;font-size:12px;font-weight:700}
+    .notas{color:#424245;font-size:10.5px;margin-top:4px;background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:4px 8px}
     .preview{text-align:center;margin:12px 0}
-    .preview svg{max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:6px}
-    h3{font-size:10px;text-transform:uppercase;color:#888;letter-spacing:.05em;margin:10px 0 6px}
+    .preview svg{max-width:100%;height:auto;border:1px solid #e8e8ed;border-radius:6px}
+    h3{font-size:10px;text-transform:uppercase;color:#86868b;letter-spacing:.05em;margin:10px 0 6px}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:4px;font-size:10px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb}
-    td{padding:4px;border-bottom:1px solid #f3f4f6}
+    th{text-align:left;padding:4px;font-size:10px;text-transform:uppercase;color:#6e6e73;border-bottom:2px solid #e8e8ed}
+    td{padding:4px;border-bottom:1px solid #f5f5f7}
     .right{text-align:right}
-    .warn{color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:4px;padding:6px 8px;font-size:12px;margin-top:8px}
-    @media print{body{padding:1cm}}
+    .warn{color:#424245;background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:6px 10px;font-size:10.5px;margin-bottom:10px}
+${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
   </style>
 </head>
 <body>
-  ${logoEmpresa ? `<img class="logo-ficha" src="${logoEmpresa}" alt=""/>` : ''}
-  <h1>Ficha de Producción — ${orden.numero}</h1>
-  <div class="sub">Generada el ${fecha}${empresa ? ` · ${escapar(empresa.nombre)}` : ''}</div>
+  ${membreteHtml(empresa, logoEmpresa, {
+    titulo: 'Ficha de producción',
+    numero: orden.numero,
+    fecha: `Generada el ${formatFecha(hoyBogota())}`,
+  })}
   <div class="head-grid">
-    <div class="kv"><span>Cliente</span><strong>${cli ? nombreCompleto(cli) : '—'}</strong></div>
-    <div class="kv"><span>Teléfono</span><strong>${cli?.telefono ?? '—'}</strong></div>
+    <div class="kv"><span>Cliente</span><strong>${cli ? escapar(nombreCompleto(cli)) : '—'}</strong></div>
+    <div class="kv"><span>Teléfono</span><strong>${cli?.telefono ? escapar(cli.telefono) : '—'}</strong></div>
     <div class="kv"><span>Estado</span><strong>${estadoConfig[orden.estado].label}</strong></div>
     <div class="kv"><span>Entrega estimada</span><strong>${orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</strong></div>
   </div>
+  ${hayManuales ? '<p class="warn">Los ítems marcados <strong>Manual</strong> no tienen despiece ni lista de materiales: tomar las medidas de corte y descontar los materiales a mano.</p>' : ''}
   ${itemsHtml}
+  ${avisoLegalHtml('interno')}
 </body>
 </html>`
 

@@ -6,13 +6,31 @@ import { PiezaVidrio } from '@/components/ui/pieza-vidrio'
 import { Marca } from '@/components/shared/FondoApple'
 import { useIndicador } from '@/hooks/useIndicador'
 import { Kbd } from '@/components/shared/Kbd'
-import { ATAJO_ALT } from '@/hooks/useAtajoConfirmar'
+import { teclasDeCombo, useAtajos } from '@/lib/atajos'
+import { abrirAyudaAtajos } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { NAV_ITEMS, enSeccion } from './navegacion'
 
+/**
+ * «⌥ ↑↓ secciones» si los dos atajos de sección solo difieren en la flecha (lo normal);
+ * si el usuario los cambió a otra cosa, se muestra el de «siguiente».
+ */
+function PistaSecciones() {
+  const { seccionAnterior: a, seccionSiguiente: b } = useAtajos()
+  const compacto = a.key === 'ArrowUp' && b.key === 'ArrowDown' && !!a.mod === !!b.mod && !!a.alt === !!b.alt && !!a.shift === !!b.shift
+  const teclas = compacto ? [...teclasDeCombo(a).slice(0, -1), '↑↓'] : teclasDeCombo(b)
+  return (
+    <>
+      {teclas.map((t, i) => <Kbd key={i}>{t}</Kbd>)}
+      <span className="mr-2">{compacto ? 'secciones' : 'sección'}</span>
+    </>
+  )
+}
+
 function SidebarContent({ onClose }: { onClose?: () => void }) {
   const { usuario, signOut, esAdminPlataforma } = useAuth()
+  const atajos = useAtajos()
   const location = useLocation()
   const navRef = useRef<HTMLElement>(null)
   const pos = useIndicador(navRef, '[data-activo="true"]')
@@ -70,10 +88,16 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       {/* Pista de los atajos; solo en escritorio, donde hay teclado. */}
       <p className="hidden items-center gap-1 px-5 pb-3 text-xs text-gris-500 lg:flex [@media(max-height:760px)]:!hidden">
-        <Kbd>{ATAJO_ALT}</Kbd><Kbd>↑↓</Kbd>
-        <span className="mr-2">secciones</span>
-        <Kbd>?</Kbd>
-        <span>atajos</span>
+        <PistaSecciones />
+        <button
+          type="button"
+          onClick={abrirAyudaAtajos}
+          className="inline-flex items-center gap-1 rounded transition-colors hover:text-gris-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          title="Ver todos los atajos"
+        >
+          {teclasDeCombo(atajos.ayuda).map((t, i) => <Kbd key={i}>{t}</Kbd>)}
+          <span>atajos</span>
+        </button>
       </p>
 
       <div className="flex items-center justify-between gap-2 border-t border-gris-900/[0.06] px-4 py-3">

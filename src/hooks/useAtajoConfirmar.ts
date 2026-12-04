@@ -59,7 +59,8 @@ export function useAtajoConfirmar(
   )
 }
 
-const ES_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
+/** Teclado de Apple (Mac, y iPad o iPhone con teclado): ⌘ y ⌥ en vez de Ctrl y Alt. */
+export const ES_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
 
 /** Texto de la pista del atajo, según la plataforma. */
 export const ATAJO_CTRL = ES_MAC ? '⌘' : 'Ctrl'

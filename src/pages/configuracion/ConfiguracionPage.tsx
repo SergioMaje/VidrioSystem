@@ -11,6 +11,7 @@ import { DatosEmpresaCard } from './DatosEmpresaCard'
 import { FinancierasCard } from './FinancierasCard'
 import { TiposCategoriaCard } from './TiposCategoriaCard'
 import { UsuariosCard } from './UsuariosCard'
+import { AtajosCard } from './AtajosCard'
 import { useCuentasPagoEmpresa, useEliminarCuentaPagoEmpresa } from '@/hooks/useCuentasPagoEmpresa'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -132,6 +133,8 @@ export function ConfiguracionPage() {
       <FinancierasCard esAdmin={esAdmin} />
 
       <TiposCategoriaCard esAdmin={esAdmin} />
+
+      <AtajosCard />
 
       <CuentaEmpresaFormDialog open={formOpen} onOpenChange={setFormOpen} cuenta={editCuenta} />
 

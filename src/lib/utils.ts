@@ -91,18 +91,87 @@ export function formatHora(dateStr: string): string {
 export function getSaludo(nombre: string, ahora: Date = new Date()): string {
   const hora = ahora.getHours()
   const dia = ahora.getDay() // 0 domingo … 6 sábado
-  let opciones: string[]
-  if (hora < 5) opciones = [`Hola, ${nombre}`, `Trasnochando, ${nombre}`, `Buenas noches, ${nombre}`, `Ya es de madrugada, ${nombre}`]
-  else if (hora < 12) {
-    opciones = [`Buenos días, ${nombre}`, `Buen día, ${nombre}`, `Hola, ${nombre}`]
-    if (dia === 1) opciones.push(`Feliz lunes, ${nombre}`)
-    if (hora < 7) opciones.push(`Madrugaste, ${nombre}`)
-  } else if (hora < 14) opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`, `Buen provecho, ${nombre}`]
-  else if (hora < 19) {
-    opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`]
-    if (dia === 5) opciones.push(`Por fin viernes, ${nombre}`)
-  } else opciones = [`Buenas noches, ${nombre}`, `Hola, ${nombre}`, `Cerrando el día, ${nombre}`]
-  if (dia === 0 || dia === 6) opciones.push(`Buen fin de semana, ${nombre}`)
+  const n = nombre
+  // Siempre caben estos, a cualquier hora.
+  const opciones = [`Hola, ${n}`, `Qué gusto verte, ${n}`]
+  if (hora < 5) {
+    opciones.push(`Buenas noches, ${n}`, `Trasnochando, ${n}`, `Ya es de madrugada, ${n}`, `Tarde en la noche, ${n}`)
+  } else if (hora < 12) {
+    opciones.push(`Buenos días, ${n}`, `Buen día, ${n}`, `A darle, ${n}`, `Arranquemos, ${n}`, `Que tengas un buen día, ${n}`)
+    if (hora < 7) opciones.push(`Madrugaste, ${n}`)
+    if (dia === 1) opciones.push(`Feliz lunes, ${n}`, `Arranca la semana, ${n}`)
+  } else if (hora < 19) {
+    opciones.push(`Buenas tardes, ${n}`, `¿Cómo va el día, ${n}?`, `Sigamos, ${n}`, `Que rinda la tarde, ${n}`)
+    if (dia === 5) opciones.push(`Por fin viernes, ${n}`)
+  } else {
+    opciones.push(`Buenas noches, ${n}`, `Cerrando el día, ${n}`, `Última revisada del día, ${n}`)
+  }
+  if (dia === 0 || dia === 6) opciones.push(`Buen fin de semana, ${n}`)
+  opciones.push(...saludosEspeciales(n, ahora))
+  return opciones[Math.floor(Math.random() * opciones.length)]
+}
+
+/** Último día (28–31) del mes de `fecha`. */
+const ultimoDiaDelMes = (fecha: Date) => new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0).getDate()
+
+/** Tercer sábado de septiembre: Amor y Amistad en Colombia. */
+function esAmorYAmistad(fecha: Date) {
+  if (fecha.getMonth() !== 8 || fecha.getDay() !== 6) return false
+  return fecha.getDate() >= 15 && fecha.getDate() <= 21
+}
+
+/**
+ * Frases extra según el día de la semana, el momento del mes y fechas de Colombia. Se suman
+ * a las de la hora, así que salen de vez en cuando y no siempre.
+ */
+function saludosEspeciales(n: string, ahora: Date): string[] {
+  const hora = ahora.getHours()
+  const dia = ahora.getDay()
+  const fecha = ahora.getDate()
+  const mes = ahora.getMonth() // 0 enero … 11 diciembre
+  const fin = ultimoDiaDelMes(ahora)
+  const extras: string[] = []
+
+  // Días de la semana.
+  if (dia === 1) extras.push(`Nueva semana, ${n}`)
+  if (dia === 2) extras.push(`Buen martes, ${n}`)
+  if (dia === 3) extras.push(`Mitad de semana, ${n}`, `Ya vamos por la mitad, ${n}`)
+  if (dia === 4) extras.push(`Ya casi es viernes, ${n}`)
+  if (dia === 5 && hora >= 19) extras.push(`Buen viernes, ${n}`)
+  if (dia === 6) extras.push(`Buen sábado, ${n}`)
+  if (dia === 0) extras.push(`Feliz domingo, ${n}`, `Trabajando en domingo, ${n}`)
+  if (hora >= 17 && hora < 19 && dia >= 1 && dia <= 5) extras.push(`Ya casi se acaba la jornada, ${n}`)
+
+  // Momentos del mes.
+  if (fecha === 1) extras.push(`Arranca el mes, ${n}`, `Mes nuevo, ${n}`)
+  if (fecha === 15 || fecha === fin) extras.push(`Feliz quincena, ${n}`)
+  if (fecha === fin) extras.push(`Cierre de mes, ${n}`)
+
+  // Fechas de Colombia.
+  if (mes === 0 && fecha === 1) extras.push(`Feliz año nuevo, ${n}`)
+  if (mes === 0 && fecha > 1 && fecha <= 10) extras.push(`Feliz año, ${n}`)
+  if (mes === 4 && fecha === 1) extras.push(`Feliz día del trabajo, ${n}`)
+  if (mes === 6 && fecha === 20) extras.push(`Feliz día de la independencia, ${n}`)
+  if (esAmorYAmistad(ahora)) extras.push(`Feliz amor y amistad, ${n}`)
+  if (mes === 9 && fecha === 31) extras.push(`Feliz Halloween, ${n}`)
+  if (mes === 11) {
+    extras.push(`Feliz diciembre, ${n}`)
+    if (fecha === 7 && hora >= 17) extras.push(`Feliz noche de velitas, ${n}`)
+    if (fecha >= 16 && fecha <= 24) extras.push(`Feliz novena, ${n}`)
+    if (fecha === 24 || fecha === 25) extras.push(`Feliz Navidad, ${n}`)
+    if (fecha === 31) extras.push(`Feliz fin de año, ${n}`)
+  }
+  return extras
+}
+
+/** Frase bajo el saludo del inicio; varía para que no sea siempre la misma. */
+export function getSubtituloSaludo(): string {
+  const opciones = [
+    'Aquí tienes el resumen de hoy',
+    'Así va la vidriería hoy',
+    'Lo importante de hoy, de un vistazo',
+    'Esto es lo que tienes pendiente hoy',
+  ]
   return opciones[Math.floor(Math.random() * opciones.length)]
 }
 

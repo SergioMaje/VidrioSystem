@@ -177,8 +177,8 @@ export function CobrosPage() {
               <thead className="border-b border-gris-100">
                 <tr>
                   <th className={th}>Vidriería</th>
-                  <th className={th}>Plan</th>
-                  <th className={th}>Próximo cobro</th>
+                  <th className={cn(th, 'hidden sm:table-cell')}>Plan</th>
+                  <th className={cn(th, 'hidden sm:table-cell')}>Próximo cobro</th>
                   <th className={th}>Estado</th>
                 </tr>
               </thead>
@@ -191,11 +191,15 @@ export function CobrosPage() {
                         <Link to={`/plataforma/vidrierias/${e.id}`} className="font-medium hover:underline">
                           {e.nombre}
                         </Link>
+                        {/* En el celular, plan y próximo cobro debajo del nombre. */}
+                        <div className="mt-0.5 text-xs text-gris-500 sm:hidden">
+                          <PlanEmpresaTexto empresa={e} /> · <CobroEmpresa empresa={e} />
+                        </div>
                       </td>
-                      <td className={td}>
+                      <td className={cn(td, 'hidden sm:table-cell')}>
                         <PlanEmpresaTexto empresa={e} />
                       </td>
-                      <td className={td}>
+                      <td className={cn(td, 'hidden sm:table-cell')}>
                         <CobroEmpresa empresa={e} />
                       </td>
                       <td className={td}>
@@ -250,12 +254,12 @@ export function CobrosPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-gris-100">
                 <tr>
-                  <th className={th}>Fecha</th>
+                  <th className={cn(th, 'hidden sm:table-cell')}>Fecha</th>
                   <th className={th}>Vidriería</th>
                   <th className={cn(th, 'text-right')}>Valor</th>
-                  <th className={th}>Medio</th>
-                  <th className={th}>Cubre hasta</th>
-                  <th className={th}>Registró</th>
+                  <th className={cn(th, 'hidden md:table-cell')}>Medio</th>
+                  <th className={cn(th, 'hidden md:table-cell')}>Cubre hasta</th>
+                  <th className={cn(th, 'hidden lg:table-cell')}>Registró</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -268,19 +272,22 @@ export function CobrosPage() {
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPagoAbierto(p.id))}
                     className="cursor-pointer transition-colors hover:bg-gris-900/[0.03] focus-visible:bg-apple-azul/[0.06] focus-visible:outline-none"
                   >
-                    <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.fecha)}</td>
+                    <td className={cn(td, 'hidden tabular-nums sm:table-cell')}>{fechaCorta(p.fecha)}</td>
                     <td className={td}>
                       <Link to={`/plataforma/vidrierias/${p.empresa_id}`} className="hover:underline">
                         {p.empresa_nombre}
                       </Link>
+                      {/* En el celular: fecha, medio y hasta cuándo cubre, debajo. */}
+                      <span className="block text-xs text-gris-500 sm:hidden">{fechaCorta(p.fecha)} · {p.metodo}</span>
+                      <span className="block text-xs text-gris-500 sm:hidden">Cubre hasta {fechaCorta(p.cubre_hasta)}</span>
                     </td>
                     <td className={cn(td, 'text-right font-medium tabular-nums')}>{formatCOP(p.valor)}</td>
-                    <td className={td}>
+                    <td className={cn(td, 'hidden md:table-cell')}>
                       {p.metodo}
                       {p.referencia && <span className="block text-xs text-gris-500">{p.referencia}</span>}
                     </td>
-                    <td className={cn(td, 'tabular-nums')}>{fechaCorta(p.cubre_hasta)}</td>
-                    <td className={cn(td, 'text-xs text-gris-500')}>{p.registrado_por_email ?? '—'}</td>
+                    <td className={cn(td, 'hidden tabular-nums md:table-cell')}>{fechaCorta(p.cubre_hasta)}</td>
+                    <td className={cn(td, 'hidden text-xs text-gris-500 lg:table-cell')}>{p.registrado_por_email ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

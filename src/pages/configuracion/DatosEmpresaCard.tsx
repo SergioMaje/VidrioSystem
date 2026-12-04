@@ -1,3 +1,4 @@
+import type { ConfiguracionEmpresa } from '@/types/database'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -19,6 +20,7 @@ import { useToast } from '@/hooks/useToast'
 import { mensajeError } from '@/lib/utils'
 import { ANTICIPO_MIN_PCT } from '@/lib/pagos'
 import { MENSAJE_RECIBO_DEFECTO, MENSAJE_RECIBO_MAX, textoAgradecimiento } from '@/lib/recibos'
+import { CONDICIONES_DEFECTO, CONDICIONES_MAX } from '@/lib/condiciones'
 
 const MIN_PCT = ANTICIPO_MIN_PCT * 100
 
@@ -41,6 +43,8 @@ const schema = z.object({
     ),
   // Vacío = el agradecimiento por defecto. Mismo largo que el check de la base.
   mensaje_recibo: z.string().trim().max(MENSAJE_RECIBO_MAX, `Máximo ${MENSAJE_RECIBO_MAX} caracteres`),
+  // Vacío = las condiciones por defecto.
+  condiciones_cotizacion: z.string().trim().max(CONDICIONES_MAX, `Máximo ${CONDICIONES_MAX} caracteres`),
   usa_iva: z.boolean(),
   // Solo se valida si cobra IVA; apagado, se guarda el que ya había.
   iva_pct: z.string().trim(),
@@ -58,6 +62,20 @@ const TIPOS_LOGO = ['image/png', 'image/jpeg', 'image/webp']
 interface DatosEmpresaCardProps {
   esAdmin: boolean
 }
+
+/** Datos del membrete que la vidriería todavía no llenó. */
+function faltantes(e: ConfiguracionEmpresa) {
+  return [
+    !e.logo_path && 'logo',
+    !e.nit && 'NIT',
+    !e.direccion && 'dirección',
+    !e.telefono && 'teléfono',
+  ].filter((x): x is string => !!x)
+}
+
+/** «logo, NIT y teléfono». */
+const listaNatural = (xs: string[]) =>
+  xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`
 
 export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
   const { data: empresa, isLoading } = useConfiguracionEmpresa()
@@ -87,6 +105,7 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
       email: empresa.email ?? '',
       anticipo_solicitado_pct: empresa.anticipo_solicitado_pct?.toString() ?? '',
       mensaje_recibo: empresa.mensaje_recibo ?? '',
+      condiciones_cotizacion: empresa.condiciones_cotizacion ?? '',
       usa_iva: empresa.usa_iva,
       iva_pct: Number(empresa.iva_pct).toString(),
     })
@@ -107,6 +126,7 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
           email: data.email || null,
           anticipo_solicitado_pct: data.anticipo_solicitado_pct ? Number(data.anticipo_solicitado_pct) : null,
           mensaje_recibo: data.mensaje_recibo || null,
+          condiciones_cotizacion: data.condiciones_cotizacion || null,
           usa_iva: data.usa_iva,
           iva_pct: data.usa_iva ? Number(data.iva_pct.replace(',', '.')) : empresa.iva_pct,
         },
@@ -173,8 +193,13 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
           Datos de la empresa
         </CardTitle>
         <p className="mt-1 text-sm text-muted-foreground">
-          El logo y estos datos forman el membrete de las cotizaciones y las fichas de producción.
+          El logo y estos datos forman el membrete de las cotizaciones, recibos, cuentas de cobro y fichas de producción.
         </p>
+        {empresa && faltantes(empresa).length > 0 && (
+          <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+            Tus documentos salen sin {listaNatural(faltantes(empresa))}. Complétalos para que se vean más profesionales.
+          </p>
+        )}
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -348,6 +373,26 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
                 <p className="rounded-md border border-dashed px-3 py-2 text-center text-sm font-semibold text-primary">
                   {textoAgradecimiento({ nombre: watch('nombre') ?? empresa?.nombre ?? '', mensaje_recibo: null }, watch('mensaje_recibo'))}
                 </p>
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="condiciones-cotizacion">Condiciones de la cotización (opcional)</Label>
+                <textarea
+                  id="condiciones-cotizacion"
+                  className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                  rows={5}
+                  placeholder={CONDICIONES_DEFECTO}
+                  maxLength={CONDICIONES_MAX}
+                  disabled={!esAdmin}
+                  {...register('condiciones_cotizacion')}
+                />
+                {errors.condiciones_cotizacion ? (
+                  <p className="text-xs text-destructive">{errors.condiciones_cotizacion.message}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Salen al pie de cada cotización, una por línea: garantía, tiempo de entrega, instalación…
+                    Vacío: las que ves en gris.
+                  </p>
+                )}
               </div>
             </div>
 
