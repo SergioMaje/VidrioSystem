@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Package, AlertTriangle, FileText, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight, HandCoins, Handshake } from 'lucide-react'
+import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -203,50 +203,45 @@ export function DashboardPage() {
 
   // `to` deja cada métrica en su listado con el filtro ya aplicado, para que el
   // número de la tarjeta y el de la página coincidan.
-  const metricas = [
-    { label: 'Total items inventario', value: totalItems ?? 0, icon: Package, color: 'text-blue-600', bg: 'bg-blue-50', to: '/inventario' },
-    { label: 'Items con stock bajo', value: stockBajo?.total ?? 0, icon: AlertTriangle, color: 'text-yellow-600', bg: 'bg-yellow-50', to: '/inventario?stock=bajo' },
-    { label: 'Cotizaciones pendientes', value: cotizacionesPendientes ?? 0, icon: FileText, color: 'text-purple-600', bg: 'bg-purple-50', to: '/cotizaciones?estado=pendientes' },
-    { label: 'Cotizaciones por cobrar', value: morosas?.length ?? 0, icon: Wallet, color: 'text-red-600', bg: 'bg-red-50', to: '/cotizaciones?estado=por_cobrar' },
-    { label: 'Por desembolsar (financieras)', value: formatCOP(totalPorDesembolsar), icon: HandCoins, color: 'text-violet-600', bg: 'bg-violet-50', to: '/reportes?tab=financieras' },
+  const metricas: { label: string; value: string | number; to: string; alerta?: boolean }[] = [
+    { label: 'Materiales en inventario', value: totalItems ?? 0, to: '/inventario' },
+    { label: 'Materiales por agotarse', value: stockBajo?.total ?? 0, to: '/inventario?stock=bajo', alerta: (stockBajo?.total ?? 0) > 0 },
+    { label: 'Cotizaciones pendientes', value: cotizacionesPendientes ?? 0, to: '/cotizaciones?estado=pendientes' },
+    { label: 'Cotizaciones por cobrar', value: morosas?.length ?? 0, to: '/cotizaciones?estado=por_cobrar' },
+    { label: 'Por desembolsar (financieras)', value: formatCOP(totalPorDesembolsar), to: '/reportes?tab=financieras' },
     {
       label: creditoVencidas > 0
         ? `Cartera a crédito · ${creditoVencidas} vencida${creditoVencidas === 1 ? '' : 's'}`
         : 'Cartera a crédito',
       value: formatCOP(creditoPorCobrar),
-      icon: Handshake,
-      color: creditoVencidas > 0 ? 'text-red-600' : 'text-teal-600',
-      bg: creditoVencidas > 0 ? 'bg-red-50' : 'bg-teal-50',
       to: '/caja?tab=cartera',
+      alerta: creditoVencidas > 0,
     },
   ]
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">{saludo}</h2>
-        <p className="text-muted-foreground">Aquí tienes el resumen de hoy</p>
+        <h2 className="text-[32px] font-bold leading-tight tracking-[-0.02em]">{saludo}</h2>
+        <p className="mt-1 text-[15px] text-gris-500">Aquí tienes el resumen de hoy</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {metricas.map(({ label, value, icon: Icon, color, bg, to }) => (
-          <Card key={label} className="transition-shadow hover:shadow-md">
-            <button
-              type="button"
-              onClick={() => navigate(to)}
-              aria-label={`${label}: ${value}. Ver listado`}
-              className="group flex w-full items-center gap-4 rounded-lg p-6 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <div className={`rounded-full p-3 ${bg}`}>
-                <Icon className={`h-5 w-5 ${color}`} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-2xl font-bold">{value}</p>
-                <p className="text-xs text-muted-foreground">{label}</p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-            </button>
-          </Card>
+      {/* Cifras en una sola franja de vidrio con líneas finas, como en el panel. */}
+      <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] sm:grid-cols-2 lg:grid-cols-3">
+        {metricas.map(({ label, value, to, alerta }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => navigate(to)}
+            aria-label={`${label}: ${value}. Ver listado`}
+            className="group flex items-center gap-3 bg-white/90 px-6 py-5 text-left transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
+          >
+            <div className="min-w-0 flex-1">
+              <p className={alerta ? 'text-[13px] font-medium text-apple-naranja-texto' : 'text-[13px] text-gris-500'}>{label}</p>
+              <p className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-gris-900 tabular-nums">{value}</p>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-gris-400 opacity-0 transition-opacity group-hover:opacity-100" />
+          </button>
         ))}
       </div>
 
@@ -254,7 +249,7 @@ export function DashboardPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Factory className="h-5 w-5" />
-            Pipeline de producción
+            Producción en el taller
           </CardTitle>
           <CardDescription>Órdenes en taller por etapa — haz clic para ver el listado</CardDescription>
         </CardHeader>
@@ -271,7 +266,7 @@ export function DashboardPage() {
                       key={estado}
                       type="button"
                       onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                      className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center transition-colors hover:bg-accent"
+                      className="flex flex-col items-center gap-2 rounded-xl bg-gris-900/[0.035] p-4 text-center transition-colors hover:bg-gris-900/[0.06]"
                     >
                       <span className="text-2xl font-bold">{pipeline[estado]}</span>
                       <Badge variant={cfg.variant} className="text-xs">{cfg.label}</Badge>
@@ -302,12 +297,15 @@ export function DashboardPage() {
             ) : (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={datosGrafico}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="mes" className="text-xs" />
-                  <YAxis className="text-xs" allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="ordenes" name="Órdenes" fill="hsl(var(--primary) / 0.4)" radius={[4, 4, 0, 0]} />
+                  <CartesianGrid stroke="#f0f0f2" vertical={false} />
+                  <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(0,0,0,0.035)' }}
+                    contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.08), 0 10px 30px -10px rgba(0,0,0,0.25)', fontSize: 12 }}
+                  />
+                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="#0071e3" radius={[6, 6, 6, 6]} maxBarSize={18} />
+                  <Bar dataKey="ordenes" name="Órdenes" fill="#0071e3" fillOpacity={0.35} radius={[6, 6, 6, 6]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -316,11 +314,11 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-yellow-600">
+            <CardTitle className="flex items-center gap-2 text-apple-naranja-texto">
               <AlertTriangle className="h-5 w-5" />
-              Alertas de stock
+              Por agotarse
             </CardTitle>
-            <CardDescription>Items que requieren reabastecimiento</CardDescription>
+            <CardDescription>Materiales que hay que reponer</CardDescription>
           </CardHeader>
           <CardContent>
             {!stockBajo ? (
@@ -334,7 +332,7 @@ export function DashboardPage() {
                     key={item.id}
                     type="button"
                     onClick={() => navigate(`/inventario?stock=bajo&q=${encodeURIComponent(item.nombre)}`)}
-                    className="flex w-full items-center justify-between rounded-md bg-yellow-50 px-3 py-2 text-left transition-colors hover:bg-yellow-100"
+                    className="flex w-full items-center justify-between rounded-md bg-apple-naranja/10 px-3 py-2 text-left transition-colors hover:bg-apple-naranja/[0.16]"
                   >
                     <div>
                       <p className="text-sm font-medium">{item.nombre}</p>
@@ -343,7 +341,7 @@ export function DashboardPage() {
                       </p>
                     </div>
                     <Badge variant={item.stock_actual === 0 ? 'destructive' : 'warning'}>
-                      {item.stock_actual === 0 ? 'Sin stock' : 'Bajo'}
+                      {item.stock_actual === 0 ? 'Agotado' : 'Por agotarse'}
                     </Badge>
                   </button>
                 ))}

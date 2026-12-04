@@ -30,7 +30,7 @@ const ROLES: { value: string; label: string }[] = [
 // 'desperdicio' no se ofrece aquí: un recorte solo nace de "Registrar recorte"
 // sobre un item existente, nunca se crea a mano desde este formulario.
 const CLASES: { value: string; label: string }[] = [
-  { value: 'stock_normal', label: 'Stock normal — se mantiene en bodega' },
+  { value: 'stock_normal', label: 'De bodega — se mantiene en existencia' },
   { value: 'sobre_pedido', label: 'Sobre pedido — se compra para cada orden' },
 ]
 
@@ -152,10 +152,10 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
       }
       if (item) {
         await editarItem.mutateAsync({ id: item.id, data: payload })
-        toast({ title: 'Item actualizado', variant: 'success' })
+        toast({ title: 'Material actualizado', variant: 'success' })
       } else {
         await crearItem.mutateAsync(payload)
-        toast({ title: 'Item creado exitosamente', variant: 'success' })
+        toast({ title: 'Material creado', variant: 'success' })
       }
       onOpenChange(false)
     } catch (err) {
@@ -176,7 +176,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
           que antes dejaba el botón de guardar fuera de alcance. */}
       <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 p-0">
         <DialogHeader className="border-b px-6 py-4">
-          <DialogTitle>{item ? 'Editar item' : 'Nuevo item de inventario'}</DialogTitle>
+          <DialogTitle>{item ? 'Editar material' : 'Nuevo material de inventario'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
@@ -294,7 +294,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Stock inicial</Label>
+                <Label>Cantidad inicial</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -308,7 +308,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Stock mínimo</Label>
+                <Label>Cantidad mínima</Label>
                 <Input type="number" step="0.01" {...register('stock_minimo')} />
               </div>
             </div>
@@ -352,7 +352,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
             <div className="space-y-2 rounded-md border bg-muted/30 p-3">
               <Label>Opción del configurador</Label>
               <p className="text-xs text-muted-foreground">
-                Si se deja sin definir, el rol se deduce de la categoría y del nombre del item.
+                Si se deja sin definir, el rol se deduce de la categoría y del nombre del material.
               </p>
               <Select
                 value={rolSeleccionado}
@@ -406,7 +406,7 @@ export function ItemFormDialog({ open, onOpenChange, item }: ItemFormDialogProps
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {item ? 'Guardar cambios' : 'Crear item'}
+              {item ? 'Guardar cambios' : 'Crear material'}
             </Button>
           </DialogFooter>
         </form>

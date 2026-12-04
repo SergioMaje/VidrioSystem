@@ -13,10 +13,10 @@ export function StockBadge({ stockActual, stockMinimo, clase }: StockBadgeProps)
     if (clase === 'sobre_pedido') {
       return <Badge variant="outline">Sobre pedido</Badge>
     }
-    return <Badge variant="destructive">Sin stock</Badge>
+    return <Badge variant="destructive">Agotado</Badge>
   }
   if (stockActual <= stockMinimo) {
-    return <Badge variant="warning">Stock bajo</Badge>
+    return <Badge variant="warning">Por agotarse</Badge>
   }
   return <Badge variant="success">OK</Badge>
 }

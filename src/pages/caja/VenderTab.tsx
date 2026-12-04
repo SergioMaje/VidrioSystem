@@ -144,7 +144,7 @@ export function VenderTab() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Agregar productos</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Productos que salen del inventario tal cual. Se cobra completo y el stock se descuenta al instante.
+              Productos que salen del inventario tal cual. Se cobra completo y las existencias se descuentan al instante.
             </p>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -179,7 +179,7 @@ export function VenderTab() {
                   <div className="shrink-0 text-right">
                     <p className="font-mono">{formatCOP(item.precio_venta)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {item.stock_actual <= 0 ? 'Sin stock' : `Stock: ${formatCantidad(item.stock_actual)}`}
+                      {item.stock_actual <= 0 ? 'Agotado' : `Existencias: ${formatCantidad(item.stock_actual)}`}
                     </p>
                   </div>
                   <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -221,7 +221,7 @@ export function VenderTab() {
                           <td className="px-4 py-3">
                             <p className="font-medium">{linea.item.nombre}</p>
                             <p className="font-mono text-xs text-muted-foreground">
-                              {linea.item.codigo} · Stock: {formatCantidad(linea.item.stock_actual)}
+                              {linea.item.codigo} · Existencias: {formatCantidad(linea.item.stock_actual)}
                             </p>
                             {excede && (
                               <p className="mt-1 flex items-center gap-1 text-xs text-destructive">
@@ -346,7 +346,7 @@ export function VenderTab() {
           </Button>
 
           <p className="text-xs text-muted-foreground">
-            El pago entra completo en el turno de caja abierto y el stock se descuenta al confirmar.
+            El pago entra completo en el turno de caja abierto y las existencias se descuentan al confirmar.
           </p>
         </CardContent>
       </Card>

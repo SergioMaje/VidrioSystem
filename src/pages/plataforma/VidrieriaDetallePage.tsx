@@ -19,9 +19,8 @@ import { nombreRol } from '@/lib/roles'
 import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
-import { Cifras, CobroEmpresa, PiezaVidrio, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
+import { Cifras, CobroEmpresa, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
 import { boton, td, th } from './estilos'
-import { useIndicador } from './indicador'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
 import { ComprobantePagoDialog } from './ComprobantePagoDialog'
@@ -61,7 +60,6 @@ type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'pago' | null
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
   const pestanas = useRef<HTMLDivElement>(null)
-  const posPestana = useIndicador(pestanas, '[data-state="active"][role="tab"]')
   const { conSudo } = useSudo()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -172,7 +170,6 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
 
       <Tabs defaultValue="actividad">
         <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <PiezaVidrio pos={posPestana} />
           {[
             ['actividad', 'Actividad'],
             ['usuarios', `Usuarios (${usuarios?.length ?? '…'})`],

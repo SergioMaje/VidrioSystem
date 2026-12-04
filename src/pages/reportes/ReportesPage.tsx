@@ -233,7 +233,7 @@ export function ReportesPage() {
 
   const exportarInventario = () => {
     if (!inventario) return
-    const encabezado = ['Código', 'Nombre', 'Categoría', 'Unidad', 'Stock', 'Costo unitario', 'Valor total']
+    const encabezado = ['Código', 'Nombre', 'Categoría', 'Unidad', 'Existencias', 'Costo unitario', 'Valor total']
     const filas = inventario.map((item) => [
       item.codigo,
       item.nombre,
@@ -248,7 +248,7 @@ export function ReportesPage() {
 
   const exportarVentas = () => {
     if (!ventas) return
-    const encabezado = ['N° Cotización', 'Fecha', 'Cliente', 'Estado', 'Items', 'Total COP']
+    const encabezado = ['N° Cotización', 'Fecha', 'Cliente', 'Estado', 'Ítems', 'Total COP']
     const filas = ventas.map((c) => [
       c.numero,
       formatFecha(c.created_at),
@@ -358,13 +358,13 @@ export function ReportesPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">
-                Valor total en stock:{' '}
+                Valor total en inventario:{' '}
                 <span className="font-semibold text-foreground">{formatCOP(totalInventario)}</span>
               </p>
             </div>
             <Button variant="outline" onClick={exportarInventario} disabled={!inventario}>
               <Download className="mr-2 h-4 w-4" />
-              Exportar CSV
+              Descargar
             </Button>
           </div>
 
@@ -373,7 +373,7 @@ export function ReportesPage() {
               {loadingInv ? (
                 <LoadingSpinner className="py-12" />
               ) : !inventario || inventario.length === 0 ? (
-                <p className="py-12 text-center text-sm text-muted-foreground">No hay items en inventario</p>
+                <p className="py-12 text-center text-sm text-muted-foreground">No hay materiales en el inventario</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -382,7 +382,7 @@ export function ReportesPage() {
                         <th className="px-4 py-3 text-left">Código</th>
                         <th className="px-4 py-3 text-left">Nombre</th>
                         <th className="px-4 py-3 text-left">Categoría</th>
-                        <th className="px-4 py-3 text-right">Stock</th>
+                        <th className="px-4 py-3 text-right">Existencias</th>
                         <th className="px-4 py-3 text-right">Costo unit.</th>
                         <th className="px-4 py-3 text-right">Valor total</th>
                       </tr>
@@ -474,7 +474,7 @@ export function ReportesPage() {
             </p>
             <Button variant="outline" onClick={exportarVentas} disabled={!ventas || ventas.length === 0}>
               <Download className="mr-2 h-4 w-4" />
-              Exportar CSV
+              Descargar
             </Button>
           </div>
 
@@ -495,7 +495,7 @@ export function ReportesPage() {
                         <th className="px-4 py-3 text-left">Fecha</th>
                         <th className="px-4 py-3 text-left">Cliente</th>
                         <th className="px-4 py-3 text-center">Estado</th>
-                        <th className="px-4 py-3 text-right">Items</th>
+                        <th className="px-4 py-3 text-right">Ítems</th>
                         <th className="px-4 py-3 text-right">Total</th>
                       </tr>
                     </thead>
@@ -625,7 +625,7 @@ export function ReportesPage() {
             <h3 className="text-sm font-semibold">Resumen por día</h3>
             <Button variant="outline" onClick={exportarResumenIngresos} disabled={resumenPorDia.length === 0}>
               <Download className="mr-2 h-4 w-4" />
-              Exportar CSV
+              Descargar
             </Button>
           </div>
 
@@ -697,7 +697,7 @@ export function ReportesPage() {
               </Button>
               <Button variant="outline" onClick={exportarDetalleIngresos} disabled={!ingresos || ingresos.length === 0}>
                 <Download className="mr-2 h-4 w-4" />
-                Exportar CSV
+                Descargar
               </Button>
             </div>
           </div>

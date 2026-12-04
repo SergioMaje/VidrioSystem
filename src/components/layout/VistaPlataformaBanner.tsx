@@ -13,13 +13,13 @@ export function VistaPlataformaBanner() {
   if (!vista) return null
 
   return (
-    <div className="flex items-center justify-between gap-3 bg-slate-900 px-4 py-2 text-sm text-white lg:px-6">
+    <div className="flex items-center justify-between gap-3 bg-gris-900/90 px-4 py-2 text-[13px] text-white backdrop-blur-xl lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <Eye className="h-4 w-4 shrink-0 text-amber-400" />
+        <Eye className="h-4 w-4 shrink-0 text-apple-naranja" />
         <span className="truncate">
           Viendo <strong>{vista.nombre}</strong> como superadmin
-          <span className="ml-2 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-semibold text-slate-900">Solo lectura</span>
-          {!vista.activa && <span className="ml-2 text-slate-300">(vidriería suspendida)</span>}
+          <span className="ml-2 rounded-full bg-apple-naranja px-2 py-0.5 text-[11px] font-semibold text-gris-900">Solo lectura</span>
+          {!vista.activa && <span className="ml-2 text-white/60">(vidriería suspendida)</span>}
         </span>
       </div>
       <Button size="sm" variant="secondary" onClick={() => navigate('/plataforma/vidrierias')}>

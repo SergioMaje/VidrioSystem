@@ -309,7 +309,7 @@ export function useRegistrarMovimiento() {
         .select('stock_actual')
         .eq('id', input.item_id)
         .single()
-      if (itemError || !item) throw new Error('Item no encontrado')
+      if (itemError || !item) throw new Error('Material no encontrado')
 
       const anterior = item.stock_actual
       let posterior = anterior

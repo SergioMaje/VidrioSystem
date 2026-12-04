@@ -62,11 +62,6 @@ export function PlataformaLayout() {
   const { pathname } = useLocation()
   const contenido = useRef<HTMLElement>(null)
 
-  // Tema Apple también para diálogos y menús, que se pintan fuera del panel (portales).
-  useEffect(() => {
-    document.body.classList.add('panel-apple')
-    return () => document.body.classList.remove('panel-apple')
-  }, [])
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {

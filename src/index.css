@@ -3,27 +3,29 @@
 @tailwind utilities;
 
 @layer base {
+  /* Colores de Apple (apple.com y los del sistema): gris #f5f5f7 de fondo, tinta #1d1d1f,
+     azul #0071e3 y rojo #ff3b30. Los usa toda la app a través de shadcn. */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 240 11% 96%;
+    --foreground: 240 3% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 3% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --popover-foreground: 240 3% 12%;
+    --primary: 210 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 93%;
+    --secondary-foreground: 240 3% 12%;
+    --muted: 240 6% 94%;
+    --muted-foreground: 240 2% 44%;
+    --accent: 240 6% 93%;
+    --accent-foreground: 240 3% 12%;
+    --destructive: 3 100% 59%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 210 100% 45%;
+    --radius: 0.75rem;
   }
 
   .dark {
@@ -295,3 +297,38 @@
     scrollbar-color: rgb(0 0 0 / 0.25) transparent;
   }
 }
+
+/* Tablas al estilo Apple: encabezados en gris, sin mayúsculas; números con cifras de ancho
+   fijo de la fuente del sistema en vez de letra de máquina (font-mono). */
+.panel-apple thead th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6e6e73;
+}
+.panel-apple .font-mono:not(kbd, code, pre) {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Recuadros de aviso de la app (Tailwind amber/green/red/blue) con los tintes de Apple: el
+   color de sistema muy claro de fondo, un borde apenas visible y el texto en su versión
+   legible. Se define aquí una vez en vez de cambiar cada pantalla. */
+.panel-apple :is(.bg-amber-50, .bg-yellow-50) { background-color: rgb(255 149 0 / 0.08); }
+.panel-apple :is(.border-amber-200, .border-amber-300, .border-amber-400, .border-yellow-200) { border-color: rgb(255 149 0 / 0.22); }
+.panel-apple :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-yellow-800) { color: #b25000; }
+.panel-apple :is(.text-amber-500, .text-amber-600, .text-yellow-600, .text-orange-600) { color: #c96a00; }
+.panel-apple :is(.bg-emerald-50, .bg-green-50) { background-color: rgb(52 199 89 / 0.1); }
+.panel-apple :is(.border-emerald-200, .border-green-200) { border-color: rgb(52 199 89 / 0.25); }
+.panel-apple :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600, .text-green-700, .text-green-900) { color: #1e7d3a; }
+.panel-apple .bg-red-50 { background-color: rgb(255 59 48 / 0.08); }
+.panel-apple .border-red-200 { border-color: rgb(255 59 48 / 0.2); }
+.panel-apple :is(.text-red-600, .text-red-700, .text-red-800) { color: #c9001b; }
+.panel-apple .bg-blue-50 { background-color: rgb(0 113 227 / 0.07); }
+.panel-apple .border-blue-200 { border-color: rgb(0 113 227 / 0.18); }
+.panel-apple :is(.text-blue-600) { color: #0071e3; }
+.panel-apple :is(.text-blue-900) { color: #1d1d1f; }
+/* Esquinas: las cajas pequeñas (rounded-md) pasan de 6 a 10 px, como en macOS. */
+.panel-apple .rounded-md { border-radius: 10px; }

@@ -17,7 +17,7 @@ export type ItemNavegacion = {
  * Secciones del menú lateral. Alt+↑/↓ las recorre en este mismo orden.
  */
 export const NAV_ITEMS: ItemNavegacion[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Inicio', icon: LayoutDashboard },
   { to: '/inventario', label: 'Inventario', icon: Boxes, prefijos: ['/proveedores'] },
   { to: '/productos', label: 'Productos', icon: Package },
   { to: '/cotizaciones', label: 'Cotizaciones', icon: FileText, prefijos: ['/ordenes'] },

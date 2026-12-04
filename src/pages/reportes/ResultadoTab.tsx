@@ -135,7 +135,7 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
             <CardTitle className="text-base">Ingresos − gastos</CardTitle>
             <Button variant="outline" size="sm" onClick={exportar}>
               <Download className="mr-2 h-4 w-4" />
-              CSV
+              Descargar
             </Button>
           </CardHeader>
           <CardContent>

@@ -169,7 +169,7 @@ export function OrdenDetalle() {
   const onCerrarProduccion = async () => {
     try {
       await cerrarProduccion.mutateAsync(id!)
-      toast({ title: 'Producción cerrada — stock descontado', variant: 'success' })
+      toast({ title: 'Producción cerrada: se descontó del inventario', variant: 'success' })
     } catch (err) {
       toast({ title: mensajeError(err, 'Error al cerrar la producción'), variant: 'destructive' })
     }
@@ -366,7 +366,7 @@ export function OrdenDetalle() {
 
       {itemsCotizacion && itemsCotizacion.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-base font-semibold">Items a producir</h3>
+          <h3 className="text-base font-semibold">Ítems a producir</h3>
           {itemsCotizacion.map((item, idx) => {
             const { cortes, materiales } = detalleProduccion(item)
             const color = nombreColorPerfil(item.color_perfil)

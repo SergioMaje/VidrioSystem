@@ -74,13 +74,13 @@ export async function descargarPlantillaStock(items: ItemInventario[], nombreArc
   })
 
   const hojaAyuda = wb.addWorksheet('Instrucciones')
-  hojaAyuda.columns = [{ header: 'Cómo cargar stock', width: 90 }]
+  hojaAyuda.columns = [{ header: 'Cómo cargar existencias', width: 90 }]
   estilarEncabezado(hojaAyuda, AZUL_ENCABEZADO)
   ;[
-    'Llena sólo la columna "Cantidad a ingresar" del item que recibiste.',
-    'La cantidad es lo que ENTRA, no el stock final: si hay 10 y llegaron 5, escribe 5.',
-    'Deja en blanco los items que no recibiste; esas filas se ignoran.',
-    'No cambies el código: es lo que amarra la fila con el item del inventario.',
+    'Llena sólo la columna "Cantidad a ingresar" del material que recibiste.',
+    'La cantidad es lo que ENTRA, no el total final: si hay 10 y llegaron 5, escribe 5.',
+    'Deja en blanco los materiales que no recibiste; esas filas se ignoran.',
+    'No cambies el código: es lo que amarra la fila con el material del inventario.',
     'El motivo es opcional (ej: factura del proveedor) y queda en el historial del item.',
     'Cada cantidad se registra como un movimiento de entrada, con su rastro de auditoría.',
   ].forEach((linea, i) => agregarFilaCebra(hojaAyuda, [linea], i, AZUL_CLARO))

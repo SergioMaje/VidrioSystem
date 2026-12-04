@@ -30,7 +30,7 @@ export function InventarioPage() {
   return (
     <Tabs value={pestana} onValueChange={cambiarPestana}>
       <TabsList data-pestanas-flechas>
-        <TabsTrigger value="items">Ítems</TabsTrigger>
+        <TabsTrigger value="items">Materiales</TabsTrigger>
         <TabsTrigger value="proveedores">Proveedores</TabsTrigger>
       </TabsList>
       <TabsContent value="items" className="mt-4">
@@ -100,12 +100,12 @@ function InventarioLista() {
           </Select>
           <Select value={stockFiltro} onValueChange={setStockFiltro}>
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="Stock" />
+              <SelectValue placeholder="Existencias" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todos">Todo el stock</SelectItem>
-              <SelectItem value="bajo">Stock bajo</SelectItem>
-              <SelectItem value="sin_stock">Sin stock</SelectItem>
+              <SelectItem value="todos">Todas las existencias</SelectItem>
+              <SelectItem value="bajo">Por agotarse</SelectItem>
+              <SelectItem value="sin_stock">Agotado</SelectItem>
             </SelectContent>
           </Select>
           <Select value={claseFiltro} onValueChange={setClaseFiltro}>
@@ -114,7 +114,7 @@ function InventarioLista() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todas las clases</SelectItem>
-              <SelectItem value="stock_normal">Stock</SelectItem>
+              <SelectItem value="stock_normal">Existencias</SelectItem>
               <SelectItem value="desperdicio">Recortes</SelectItem>
               <SelectItem value="sobre_pedido">Sobre pedido</SelectItem>
             </SelectContent>
@@ -126,7 +126,7 @@ function InventarioLista() {
           <ExcelInventarioMenu items={items ?? []} />
           <Button onClick={() => { setEditItem(null); setFormOpen(true) }}>
             <Plus className="mr-2 h-4 w-4" />
-            Nuevo item
+            Nuevo material
           </Button>
         </div>
       </div>
@@ -145,8 +145,8 @@ function InventarioLista() {
             <LoadingSpinner className="py-12" />
           ) : filtrados.length === 0 ? (
             <EmptyState
-              title="No hay items"
-              description={busqueda ? 'Ningún item coincide con la búsqueda' : 'Agrega tu primer item al inventario'}
+              title="No hay materiales"
+              description={busqueda ? 'Ningún material coincide con la búsqueda' : 'Agrega tu primer material al inventario'}
             />
           ) : (
             <div className="overflow-x-auto">
@@ -157,7 +157,7 @@ function InventarioLista() {
                     <th className="px-4 py-3">Nombre</th>
                     <th className="px-4 py-3">Categoría</th>
                     <th className="px-4 py-3">Clase</th>
-                    <th className="px-4 py-3 text-right">Stock</th>
+                    <th className="px-4 py-3 text-right">Existencias</th>
                     <th className="px-4 py-3 text-right">Mínimo</th>
                     <th className="px-4 py-3">Unidad</th>
                     <th className="px-4 py-3 text-right">Precio costo</th>

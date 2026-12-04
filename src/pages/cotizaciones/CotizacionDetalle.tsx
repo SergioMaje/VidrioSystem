@@ -466,7 +466,7 @@ export function CotizacionDetalle() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Items</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Ãtems</CardTitle></CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>

@@ -156,7 +156,7 @@ export function ProveedoresPage() {
         open={!!confirmarEliminar}
         onOpenChange={(open) => { if (!open) setConfirmarEliminar(null) }}
         title="Eliminar proveedor"
-        description={`¿Estás seguro de eliminar "${confirmarEliminar?.nombre}"? Los items asociados perderán el vínculo con este proveedor.`}
+        description={`¿Estás seguro de eliminar "${confirmarEliminar?.nombre}"? Los materiales asociados perderán el vínculo con este proveedor.`}
         onConfirm={handleEliminar}
         loading={eliminarProveedor.isPending}
       />

@@ -446,7 +446,7 @@ export function ConfiguradorProducto({
               <th>Material</th>
               <th>Cantidad</th>
               <th>Unidad</th>
-              <th>Stock</th>
+              <th>Existencias</th>
             </tr>
           </thead>
           <tbody>
@@ -455,7 +455,7 @@ export function ConfiguradorProducto({
                 <td>${m.nombre}${m.opcion ? ' <span class="badge opcion">Opción</span>' : ''}</td>
                 <td>${formatCantidad(m.cantidad)}</td>
                 <td>${m.simbolo}</td>
-                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Sin stock'}</span></td>
+                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Agotado'}</span></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1053,7 +1053,7 @@ export function ConfiguradorProducto({
                       </p>
                     </div>
                     <Badge variant={stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {stock_ok ? 'OK' : 'Sin stock'}
+                      {stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}
@@ -1067,7 +1067,7 @@ export function ConfiguradorProducto({
                       </p>
                     </div>
                     <Badge variant={mat.stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {mat.stock_ok ? 'OK' : 'Sin stock'}
+                      {mat.stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}

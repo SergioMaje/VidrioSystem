@@ -4,7 +4,7 @@ import { calcularMateriales, medidasDeItem } from '@/lib/produccion'
 import { calcularOpciones, esComponenteDeVidrio } from '@/lib/opciones'
 
 export const CLASE_INVENTARIO_LABELS: Record<ClaseInventario, string> = {
-  stock_normal: 'Stock',
+  stock_normal: 'Existencias',
   desperdicio: 'Recorte',
   sobre_pedido: 'Sobre pedido',
 }
@@ -17,7 +17,7 @@ export const CLASE_INVENTARIO_VARIANTS: Record<ClaseInventario, NonNullable<Badg
 
 export const ORIGEN_MATERIAL_LABELS: Record<OrigenMaterial, string> = {
   desperdicio: 'Recorte',
-  stock_normal: 'Stock',
+  stock_normal: 'Existencias',
   sobre_pedido: 'Sobre pedido',
 }
 

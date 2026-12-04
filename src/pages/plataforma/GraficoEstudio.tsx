@@ -14,7 +14,7 @@ import { cn, formatCOP } from '@/lib/utils'
 import type { ActividadPeriodo, GrupoActividad } from '@/types/database'
 import { boton } from './estilos'
 import { Esqueleto } from './componentes'
-import { CampoFecha } from './CampoFecha'
+import { CampoFecha } from '@/components/shared/CampoFecha'
 import { COLOR_TINTA } from './negocio'
 import {
   MENU_PERIODOS,

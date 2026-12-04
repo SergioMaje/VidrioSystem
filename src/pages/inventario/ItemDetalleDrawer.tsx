@@ -74,7 +74,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
   const handleEliminar = async () => {
     try {
       await eliminarItem.mutateAsync(item.id)
-      toast({ title: 'Item eliminado' })
+      toast({ title: 'Material eliminado' })
       onOpenChange(false)
     } catch {
       toast({ title: 'Error al eliminar', variant: 'destructive' })
@@ -129,7 +129,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <span className="text-sm">{item.unidad_medida?.simbolo ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Stock actual</span>
+                <span className="text-sm text-muted-foreground">Existencias actuales</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold">{formatCantidad(item.stock_actual)}</span>
                   <StockBadge
@@ -265,7 +265,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
       <ConfirmDialog
         open={confirmEliminar}
         onOpenChange={setConfirmEliminar}
-        title="Eliminar item"
+        title="Eliminar material"
         description={`¿Estás seguro de eliminar "${item.nombre}"? Esta acción no se puede deshacer.`}
         onConfirm={handleEliminar}
         loading={eliminarItem.isPending}
