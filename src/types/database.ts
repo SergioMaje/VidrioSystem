@@ -6,6 +6,8 @@ export interface Usuario {
   rol: 'admin' | 'vendedor' | 'bodega'
   activo: boolean
   empresa_id: string
+  /** Entró con una contraseña temporal: la app le pide cambiarla antes de seguir. */
+  debe_cambiar_password: boolean
   created_at: string
   updated_at: string
 }
@@ -850,4 +852,135 @@ export interface EmpleadoLiquidacion {
   anulado_at: string | null
   anulado_por: string | null
   motivo_anulacion: string | null
+}
+
+/** Una vidriería vista desde el panel de la plataforma (plataforma_resumen_empresas). */
+export interface EmpresaResumen {
+  id: string
+  nombre: string
+  activa: boolean
+  created_at: string
+  usuarios_activos: number
+  usuarios_total: number
+  clientes: number
+  cotizaciones_total: number
+  cotizaciones_30d: number
+  vendidas_30d: number
+  valor_vendido_30d: number
+  ultimo_ingreso: string | null
+  ultima_actividad: string | null
+  plan: PlanEmpresa
+  valor_plan: number
+  proximo_cobro: string | null
+  suspension_motivo: MotivoSuspension | null
+  suspension_mensaje: string | null
+  suspendida_at: string | null
+}
+
+export type PlanEmpresa = 'prueba' | 'mensual' | 'anual' | 'gratis'
+export type MotivoSuspension = 'falta_pago' | 'solicitud_cliente' | 'uso_indebido' | 'otro'
+
+export interface ActividadMensual {
+  mes: string
+  cotizaciones: number
+  vendidas: number
+  valor_vendido: number
+}
+
+export interface EventoEmpresa {
+  id: string
+  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago'
+  titulo: string
+  detalle: string | null
+  autor_email: string | null
+  created_at: string
+}
+
+export interface PagoEmpresa {
+  id: string
+  fecha: string
+  valor: number
+  metodo: string
+  referencia: string | null
+  cubre_hasta: string
+  registrado_por_email: string | null
+}
+
+export interface ActividadPeriodo {
+  periodo: string
+  cotizaciones: number
+  vendidas: number
+  valor_vendido: number
+}
+
+export type GrupoActividad = 'dia' | 'semana' | 'mes'
+
+export interface ActividadDiaria {
+  dia: string
+  cotizaciones: number
+  vendidas: number
+  valor_vendido: number
+}
+
+export interface UsuarioPlataforma {
+  id: string
+  nombre: string
+  apellido: string
+  email: string
+  rol: Usuario['rol']
+  activo: boolean
+  debe_cambiar_password: boolean
+  ultimo_ingreso: string | null
+}
+
+export interface AuditoriaFila {
+  id: number
+  actor_email: string | null
+  accion: string
+  empresa_id: string | null
+  empresa_nombre: string | null
+  detalle: string | null
+  ip: string | null
+  created_at: string
+}
+
+/** Todo lo que lleva el comprobante de un pago de una vidriería a VidrioSystem. */
+export interface ComprobantePago {
+  id: string
+  numero: number
+  fecha: string
+  valor: number
+  metodo: string
+  referencia: string | null
+  cubre_desde: string | null
+  cubre_hasta: string
+  registrado_at: string
+  registrado_por_email: string | null
+  empresa_id: string
+  empresa_nombre: string
+  plan: PlanEmpresa
+  valor_plan: number
+  nit: string | null
+  direccion: string | null
+  ciudad: string | null
+  telefono: string | null
+  email: string | null
+}
+
+export interface PagoGlobal extends PagoEmpresa {
+  empresa_id: string
+  empresa_nombre: string
+}
+
+export interface UsuarioGlobal extends UsuarioPlataforma {
+  created_at: string
+  empresa_id: string
+  empresa_nombre: string
+  empresa_activa: boolean
+}
+
+export interface UsoModulo {
+  modulo: 'cotizaciones' | 'ordenes' | 'caja' | 'inventario' | 'clientes'
+  registros: number
+  ultimo: string | null
 }

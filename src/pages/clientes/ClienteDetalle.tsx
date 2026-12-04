@@ -1,6 +1,7 @@
+import { iniciales, formatearTelefono, formatearDocumento } from '@/lib/contacto'
 import { useState } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Building2, User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt } from 'lucide-react'
+import { ArrowLeft, User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt, Phone, Mail, MessageCircle, Check, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +32,7 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 const TABS = ['cotizaciones', 'trabajos', 'mostrador']
 
 const TH = 'px-4 py-3'
-const THEAD_ROW = 'border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground'
+const THEAD_ROW = 'border-b border-gris-900/[0.06] text-left text-[12px] font-medium text-gris-500'
 
 export function ClienteDetalle() {
   const { id } = useParams<{ id: string }>()
@@ -81,55 +82,60 @@ export function ClienteDetalle() {
         </Button>
       </div>
 
+      {/* Ficha al estilo de Contactos: avatar, nombre, acciones rápidas y datos en lista. */}
       <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-2">
-              {cliente.tipo === 'juridico'
-                ? <Building2 className="h-5 w-5 text-muted-foreground" />
-                : <User className="h-5 w-5 text-muted-foreground" />}
-              <div>
-                <h2 className="text-xl font-bold">{nombreCompleto(cliente)}</h2>
-                {cliente.empresa && <p className="text-sm text-muted-foreground">{cliente.empresa}</p>}
-              </div>
-              <Badge variant="secondary" className="capitalize">{cliente.tipo}</Badge>
-              {!cliente.activo && <Badge variant="destructive">Inactivo</Badge>}
-              {(cliente.cupo_credito != null || cliente.dias_credito !== 30) && (
-                <Badge variant="outline" title="Condiciones de su cuenta de cobro cuando se aprueba con pago en $0">
-                  {textoCondicionCredito(cliente.dias_credito)}
-                  {cliente.cupo_credito != null && ` · cupo ${formatCOP(cliente.cupo_credito)}`}
-                </Badge>
-              )}
+        <CardContent className="p-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-gris-400 to-gris-600 text-[22px] font-semibold text-white">
+              {iniciales(nombreCompleto(cliente))}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setEditarOpen(true)}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Editar ficha
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <Dato titulo={etiquetaDocumento(cliente.tipo)} valor={cliente.documento} />
-            <Dato titulo="Teléfono" valor={cliente.telefono} />
-            <Dato titulo="Correo" valor={cliente.email} />
-            <Dato titulo="Ciudad" valor={cliente.ciudad} />
-            <div className="sm:col-span-2 lg:col-span-4">
-              <Dato titulo="Dirección" valor={cliente.direccion} />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-[26px] font-bold leading-tight tracking-[-0.02em]">{nombreCompleto(cliente)}</h2>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-gris-500">
+                <span>{cliente.tipo === 'juridico' ? 'Empresa' : 'Persona natural'}</span>
+                {cliente.empresa && <><span aria-hidden>·</span><span>{cliente.empresa}</span></>}
+                {!cliente.activo && <Badge variant="destructive">Inactivo</Badge>}
+                {(cliente.cupo_credito != null || cliente.dias_credito !== 30) && (
+                  <Badge variant="outline" title="Condiciones de su cuenta de cobro cuando se aprueba con pago en $0">
+                    {textoCondicionCredito(cliente.dias_credito)}
+                    {cliente.cupo_credito != null && ` · cupo ${formatCOP(cliente.cupo_credito)}`}
+                  </Badge>
+                )}
+              </p>
+            </div>
+            <div className="flex items-start gap-2">
+              <AccionRapida icono={Phone} texto="Llamar" href={cliente.telefono ? `tel:${soloDigitos(cliente.telefono)}` : null} />
+              <AccionRapida icono={MessageCircle} texto="WhatsApp" href={enlaceWhatsApp(cliente.telefono)} />
+              <AccionRapida icono={Mail} texto="Correo" href={cliente.email ? `mailto:${cliente.email}` : null} />
+              <AccionRapida icono={Pencil} texto="Editar" onClick={() => setEditarOpen(true)} />
             </div>
           </div>
+
+          <dl className="mt-6 grid gap-px overflow-hidden rounded-xl bg-gris-900/[0.06] sm:grid-cols-2">
+            <Dato titulo={etiquetaDocumento(cliente.tipo)} valor={formatearDocumento(cliente.documento)} onAgregar={() => setEditarOpen(true)} />
+            <Dato titulo="Teléfono" valor={formatearTelefono(cliente.telefono)} onAgregar={() => setEditarOpen(true)} />
+            <Dato titulo="Correo" valor={cliente.email} onAgregar={() => setEditarOpen(true)} />
+            <Dato titulo="Ciudad" valor={cliente.ciudad} onAgregar={() => setEditarOpen(true)} />
+            <div className="sm:col-span-2">
+              <Dato titulo="Dirección" valor={cliente.direccion} onAgregar={() => setEditarOpen(true)} />
+            </div>
+          </dl>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] grid-cols-2 lg:grid-cols-4">
         <Resumen
           titulo="Cotizaciones"
           valor={String(cotizaciones?.length ?? 0)}
-          detalle={`${vendidas.length} vendida${vendidas.length === 1 ? '' : 's'}`}
+          detalle={vendidas.length === 0 ? 'Ninguna vendida' : `${vendidas.length} vendida${vendidas.length === 1 ? '' : 's'}`}
         />
-        <Resumen titulo="Trabajos entregados" valor={String(entregados)} detalle={`${enCurso} en curso`} />
-        <Resumen titulo="Total comprado" valor={formatCOP(totalComprado)} />
+        <Resumen titulo="Trabajos entregados" valor={String(entregados)} detalle={enCurso === 0 ? 'Ninguno en curso' : `${enCurso} en curso`} />
+        <Resumen titulo="Total comprado" valor={formatCOP(totalComprado)} detalle={totalComprado === 0 ? 'Aún no ha comprado' : undefined} />
         <Resumen
           titulo="Saldo pendiente"
           valor={formatCOP(saldoPendiente)}
           destacado={saldoPendiente > 0}
+          alDia={saldoPendiente <= 0}
         />
       </div>
 
@@ -202,24 +208,58 @@ export function ClienteDetalle() {
   )
 }
 
-function Dato({ titulo, valor }: { titulo: string; valor: string | null }) {
+const soloDigitos = (t: string) => t.replace(/\D/g, '')
+
+function enlaceWhatsApp(t: string | null) {
+  if (!t) return null
+  const d = soloDigitos(t)
+  if (d.length < 10) return null
+  return `https://wa.me/${d.length === 10 ? '57' + d : d}`
+}
+
+function AccionRapida({ icono: Icono, texto, href, onClick }: { icono: LucideIcon; texto: string; href?: string | null; onClick?: () => void }) {
+  const desactivada = !onClick && !href
+  const circulo = (
+    <span className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${desactivada ? 'bg-gris-900/[0.04] text-gris-300' : 'bg-apple-azul/10 text-apple-azul group-hover:bg-apple-azul/[0.16]'}`}>
+      <Icono className="h-[18px] w-[18px]" />
+    </span>
+  )
+  const clase = `group flex w-16 flex-col items-center gap-1 text-[11px] ${desactivada ? 'cursor-default text-gris-300' : 'text-apple-azul'}`
+  if (onClick) return <button type="button" onClick={onClick} className={clase}>{circulo}{texto}</button>
+  if (!href) return <span className={clase} aria-disabled title={`Sin ${texto === 'Correo' ? 'correo' : 'teléfono'} registrado`}>{circulo}{texto}</span>
   return (
-    <div>
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{titulo}</p>
-      <p>{valor || '—'}</p>
+    <a href={href} className={clase} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+      {circulo}{texto}
+    </a>
+  )
+}
+
+function Dato({ titulo, valor, onAgregar }: { titulo: string; valor: string | null; onAgregar: () => void }) {
+  return (
+    <div className="bg-superficie/90 px-4 py-3">
+      <dt className="text-[12px] text-gris-500">{titulo}</dt>
+      <dd className="mt-0.5 break-words text-[15px] text-gris-900">
+        {valor || (
+          <button type="button" onClick={onAgregar} className="text-apple-azul hover:underline">
+            Agregar
+          </button>
+        )}
+      </dd>
     </div>
   )
 }
 
-function Resumen({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
+function Resumen({ titulo, valor, detalle, destacado, alDia }: { titulo: string; valor: string; detalle?: string; destacado?: boolean; alDia?: boolean }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{titulo}</p>
-        <p className={`mt-1 text-lg font-bold tabular-nums ${destacado ? 'text-amber-700' : ''}`}>{valor}</p>
-        {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
-      </CardContent>
-    </Card>
+    <div className="bg-superficie/90 px-5 py-4">
+      <p className="text-[13px] text-gris-500">{titulo}</p>
+      <p className={`mt-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums ${destacado ? 'text-apple-naranja-texto' : 'text-gris-900'}`}>{valor}</p>
+      {alDia ? (
+        <p className="mt-0.5 flex items-center gap-1 text-[12px] text-apple-verde-texto"><Check className="h-3.5 w-3.5" />Al día</p>
+      ) : (
+        detalle && <p className="mt-0.5 text-[12px] text-gris-500">{detalle}</p>
+      )}
+    </div>
   )
 }
 

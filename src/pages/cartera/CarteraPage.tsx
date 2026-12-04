@@ -1,3 +1,5 @@
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Handshake, Search } from 'lucide-react'
@@ -84,41 +86,61 @@ export function CarteraPage() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Resumen
-          titulo="Por cobrar"
-          valor={formatCOP(resumen.total)}
-          detalle={
-            resumen.sinCuenta > 0
+      <FranjaCifras
+        cifras={[
+          {
+            titulo: 'Por cobrar',
+            valor: formatCOP(resumen.total),
+            nota: resumen.sinCuenta > 0
               ? `${formatCOP(resumen.sinCuenta)} sin cuenta de cobro vigente`
-              : `${abiertas.length} cotizaci${abiertas.length === 1 ? 'ón' : 'ones'} con pago en $0`
-          }
-        />
-        <Resumen titulo="Vencido" valor={formatCOP(resumen.vencido)} destacado={resumen.vencido > 0} />
-        <Resumen titulo="Por vencer" valor={formatCOP(resumen.porVencer)} detalle="Entregadas, dentro del plazo" />
-        <Resumen
-          titulo="Por entregar"
-          valor={formatCOP(resumen.porEntregar)}
-          detalle={`${resumen.nPorEntregar} trabajo${resumen.nPorEntregar === 1 ? '' : 's'}: el plazo corre al entregar`}
-        />
-      </div>
+              : `${abiertas.length} cotizaci${abiertas.length === 1 ? 'ón' : 'ones'} con pago en $0`,
+          },
+          { titulo: 'Vencido', valor: formatCOP(resumen.vencido), tono: resumen.vencido > 0 ? 'rojo' : undefined, nota: resumen.vencido > 0 ? 'Cobrar primero' : 'Nada vencido' },
+          { titulo: 'Por vencer', valor: formatCOP(resumen.porVencer), nota: 'Entregadas, dentro del plazo' },
+          {
+            titulo: 'Por entregar',
+            valor: formatCOP(resumen.porEntregar),
+            nota: `${resumen.nPorEntregar} trabajo${resumen.nPorEntregar === 1 ? '' : 's'}: el plazo corre al entregar`,
+          },
+        ]}
+      />
 
-      {resumen.tramos.size > 0 && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          {['Al día', '1–30 días', '31–60 días', 'Más de 60 días'].filter((t) => resumen.tramos.has(t)).map((t) => (
-            <span key={t} className={cn('rounded-full border px-3 py-1', t !== 'Al día' && 'border-destructive/40 text-destructive')}>
-              {t}: <span className="font-mono font-medium">{formatCOP(resumen.tramos.get(t)!)}</span>
-            </span>
-          ))}
-        </div>
-      )}
+      {resumen.tramos.size > 0 && (() => {
+        // Antigüedad de la deuda como una sola barra, igual que el almacenamiento del iPhone.
+        const TRAMOS = [
+          { t: 'Al día', color: 'bg-apple-verde' },
+          { t: '1–30 días', color: 'bg-apple-amarillo' },
+          { t: '31–60 días', color: 'bg-apple-naranja' },
+          { t: 'Más de 60 días', color: 'bg-apple-rojo' },
+        ].filter(({ t }) => resumen.tramos.has(t))
+        const total = TRAMOS.reduce((suma, { t }) => suma + resumen.tramos.get(t)!, 0) || 1
+        return (
+          <div className="rounded-2xl bg-superficie/70 px-5 py-4 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)]">
+            <p className="text-[13px] text-gris-500">Antigüedad de la deuda</p>
+            <div className="mt-2.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-gris-900/[0.06]">
+              {TRAMOS.map(({ t, color }) => (
+                <div key={t} className={color} style={{ width: `${(resumen.tramos.get(t)! / total) * 100}%` }} title={t} />
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-[13px]">
+              {TRAMOS.map(({ t, color }) => (
+                <span key={t} className="flex items-center gap-1.5 text-gris-500">
+                  <span className={cn('h-2 w-2 rounded-full', color)} aria-hidden />
+                  {t}
+                  <span className="font-medium tabular-nums text-gris-900">{formatCOP(resumen.tramos.get(t)!)}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar por cliente, número u orden de compra..."
+            placeholder="Buscar por cliente, número u orden de compra…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -149,16 +171,30 @@ export function CarteraPage() {
               description="Aprueba una cotización con pago en $0 para verla aquí"
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ListaMovil>
+              {visibles.map((f) => {
+                const cfg = ESTADO_CARTERA_CONFIG[f.estado]
+                return (
+                  <FilaMovil
+                    key={f.cotizacion_id}
+                    titulo={nombreCliente(f)}
+                    subtitulo={`${f.cotizacion_numero}${f.dias_mora > 0 ? ` · ${f.dias_mora} días de mora` : f.fecha_vencimiento ? ` · vence ${formatFecha(f.fecha_vencimiento)}` : ''}`}
+                    valor={<span className="font-medium">{formatCOP(f.saldo)}</span>}
+                    detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    onClick={() => navigate(`/cotizaciones/${f.cotizacion_id}`, { state: origen })}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Cliente</th>
                     <th className="px-4 py-3">Cotización</th>
                     <th className="px-4 py-3">Cuenta de cobro</th>
-                    <th className="px-4 py-3">Vence</th>
                     <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3 text-right">Total</th>
                     <th className="px-4 py-3 text-right">Saldo</th>
                   </tr>
                 </thead>
@@ -172,13 +208,13 @@ export function CarteraPage() {
                         className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                         onClick={() => navigate(`/cotizaciones/${f.cotizacion_id}`, { state: origen })}
                       >
-                        <td className="px-4 py-3">
-                          <div className="font-medium">{nombreCliente(f)}</div>
-                          {f.cliente_documento && <div className="text-xs text-muted-foreground">{f.cliente_documento}</div>}
+                        <td className="max-w-0 px-4 py-3" style={{ width: '34%' }}>
+                          <div className="truncate font-medium text-gris-900">{nombreCliente(f)}</div>
+                          {f.cliente_documento && <div className="text-xs tabular-nums text-gris-500">{f.cliente_documento}</div>}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-mono text-xs font-medium">{f.cotizacion_numero}</div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="whitespace-nowrap font-medium tabular-nums text-gris-900">{f.cotizacion_numero}</div>
+                          <div className="whitespace-nowrap text-xs text-gris-500">
                             {f.orden_compra && <>OC {f.orden_compra}</>}
                             {f.orden_compra && f.orden_numero && ' · '}
                             {f.orden_numero && f.orden_estado && <>{f.orden_numero} ({ESTADOS_ORDEN_CONFIG[f.orden_estado].label.toLowerCase()})</>}
@@ -192,27 +228,31 @@ export function CarteraPage() {
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
-                          {f.fecha_vencimiento ? (
-                            <>
-                              <div>{formatFecha(f.fecha_vencimiento)}</div>
-                              {f.dias_mora > 0 && <div className="text-xs text-destructive">{f.dias_mora} días de mora</div>}
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              {f.dias_plazo != null ? textoVenceTrasEntrega(f.dias_plazo) : '—'}
-                            </span>
-                          )}
+                        {/* Estado y vencimiento juntos: se lee «Vencida · 278 días de mora». */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <Badge variant={cfg.variant}>{cfg.label}</Badge>
+                          <div className="mt-0.5 text-xs text-gris-500">
+                            {f.fecha_vencimiento ? (
+                              <>
+                                {formatFecha(f.fecha_vencimiento)}
+                                {f.dias_mora > 0 && <span className="text-apple-rojo-texto"> · {f.dias_mora} días de mora</span>}
+                              </>
+                            ) : f.dias_plazo != null ? (
+                              textoVenceTrasEntrega(f.dias_plazo)
+                            ) : null}
+                          </div>
                         </td>
-                        <td className="px-4 py-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
-                        <td className="px-4 py-3 text-right font-mono text-xs">{formatCOP(f.total)}</td>
-                        <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(f.saldo)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <div className="font-semibold tabular-nums text-gris-900">{formatCOP(f.saldo)}</div>
+                          {f.saldo !== f.total && <div className="text-xs tabular-nums text-gris-500">de {formatCOP(f.total)}</div>}
+                        </td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -220,14 +260,3 @@ export function CarteraPage() {
   )
 }
 
-function Resumen({ titulo, valor, detalle, destacado }: { titulo: string; valor: string; detalle?: string; destacado?: boolean }) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{titulo}</p>
-        <p className={cn('mt-1 font-mono text-lg font-bold', destacado && 'text-destructive')}>{valor}</p>
-        {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
-      </CardContent>
-    </Card>
-  )
-}

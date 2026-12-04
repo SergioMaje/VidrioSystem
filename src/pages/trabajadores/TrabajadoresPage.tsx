@@ -1,3 +1,4 @@
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { HardHat, Plus, Search } from 'lucide-react'
@@ -56,7 +57,7 @@ export function TrabajadoresPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar trabajador..."
+            placeholder="Buscar trabajador…"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -74,26 +75,13 @@ export function TrabajadoresPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Quincena</p>
-            <p className="text-lg font-semibold">{etiquetaQuincena(quincena)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Por pagar a trabajadores</p>
-            <p className="font-mono text-lg font-semibold text-emerald-700">{formatCOP(resumen.aFavor)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Por descontar</p>
-            <p className="font-mono text-lg font-semibold text-amber-700">{formatCOP(resumen.enContra)}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <FranjaCifras
+        cifras={[
+          { titulo: 'Quincena', valor: etiquetaQuincena(quincena) },
+          { titulo: 'Por pagar a trabajadores', valor: formatCOP(resumen.aFavor) },
+          { titulo: 'Por descontar', valor: formatCOP(resumen.enContra), tono: resumen.enContra > 0 ? 'naranja' : undefined },
+        ]}
+      />
 
       <Card>
         <CardContent className="p-0">
@@ -111,10 +99,10 @@ export function TrabajadoresPage() {
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Trabajador</th>
-                    <th className="px-4 py-3 text-right">A favor</th>
-                    <th className="px-4 py-3 text-right">En contra</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">A favor</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">En contra</th>
                     <th className="px-4 py-3 text-right">Neto</th>
-                    <th className="px-4 py-3">Quincena</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Quincena</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -133,15 +121,16 @@ export function TrabajadoresPage() {
                         </p>
                         {empleado.cargo && <p className="text-xs text-muted-foreground">{empleado.cargo}</p>}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCOP(totales.aFavor)}</td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCOP(totales.enContra)}</td>
+                      {/* Los ceros en gris claro: lo que importa salta a la vista. */}
+                      <td className={cn('hidden px-4 py-3 text-right font-mono sm:table-cell', totales.aFavor === 0 && 'text-gris-300')}>{formatCOP(totales.aFavor)}</td>
+                      <td className={cn('hidden px-4 py-3 text-right font-mono sm:table-cell', totales.enContra === 0 ? 'text-gris-300' : 'text-apple-naranja-texto')}>{formatCOP(totales.enContra)}</td>
                       <td className={cn('px-4 py-3 text-right font-mono font-semibold', totales.neto < 0 && 'text-destructive')}>
                         {formatCOP(totales.neto)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 sm:table-cell">
                         {liquidada
-                          ? <Badge variant="secondary">Liquidada</Badge>
-                          : <Badge variant="outline">Abierta</Badge>}
+                          ? <Badge variant="success">Liquidada</Badge>
+                          : <span className="text-[13px] text-gris-400">Abierta</span>}
                       </td>
                     </tr>
                   ))}

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { useAuth } from '@/hooks/useAuth'
 import type { SolicitudAnticipoDetalle } from '@/types/database'
 
@@ -42,13 +43,16 @@ export function useSolicitudesPendientes() {
   return useQuery({
     queryKey: ['solicitudes-anticipo-pendientes'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('solicitudes_anticipo')
-        .select(SELECT_DETALLE)
-        .eq('estado', 'pendiente')
-        .order('created_at', { ascending: true })
-      if (error) throw error
-      return (data ?? []) as unknown as SolicitudAnticipoDetalle[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('solicitudes_anticipo')
+          .select(SELECT_DETALLE)
+          .eq('estado', 'pendiente')
+          .order('created_at', { ascending: true })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as SolicitudAnticipoDetalle[]
     },
     enabled: usuario?.rol === 'admin',
     refetchInterval: REFRESCO_MS * 2,

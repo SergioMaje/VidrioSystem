@@ -45,8 +45,9 @@ function cargarImagen(src: string): Promise<HTMLImageElement> {
 /**
  * @param ancho ancho en px CSS del documento (816 px = 21,6 cm a 96 dpi).
  * @param escala resolución: 2 = el doble de píxeles, nítida en el celular.
+ * @param formato JPEG para meterlo en un PDF (ver pdfDesdeImagen).
  */
-export async function htmlAPng(html: string, ancho: number, escala = 2): Promise<Blob> {
+export async function htmlAPng(html: string, ancho: number, escala = 2, formato: 'image/png' | 'image/jpeg' = 'image/png'): Promise<Blob> {
   const iframe = await montar(html, ancho)
   try {
     const doc = iframe.contentDocument!
@@ -72,7 +73,7 @@ export async function htmlAPng(html: string, ancho: number, escala = 2): Promise
     ctx.drawImage(img, 0, 0)
 
     return await new Promise<Blob>((res, rej) =>
-      canvas.toBlob((b) => (b ? res(b) : rej(new Error('No se pudo generar la imagen'))), 'image/png')
+      canvas.toBlob((b) => (b ? res(b) : rej(new Error('No se pudo generar la imagen'))), formato, 0.92)
     )
   } finally {
     iframe.remove()

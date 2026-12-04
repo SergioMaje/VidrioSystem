@@ -447,7 +447,7 @@ export function ConfiguradorProducto({
               <th>Material</th>
               <th>Cantidad</th>
               <th>Unidad</th>
-              <th>Stock</th>
+              <th>Existencias</th>
             </tr>
           </thead>
           <tbody>
@@ -456,7 +456,7 @@ export function ConfiguradorProducto({
                 <td>${m.nombre}${m.opcion ? ' <span class="badge opcion">Opción</span>' : ''}</td>
                 <td>${formatCantidad(m.cantidad)}</td>
                 <td>${m.simbolo}</td>
-                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Sin stock'}</span></td>
+                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Agotado'}</span></td>
               </tr>
             `).join('')}
           </tbody>
@@ -595,7 +595,7 @@ export function ConfiguradorProducto({
               ) : (
                 <Select value={referenciaId || undefined} onValueChange={setReferenciaId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona una referencia..." />
+                    <SelectValue placeholder="Selecciona una referencia…" />
                   </SelectTrigger>
                   <SelectContent>
                     {[...referenciasPorTipo.entries()].map(([tipo, refs]) => (
@@ -909,7 +909,7 @@ export function ConfiguradorProducto({
             <textarea
               value={especificaciones}
               onChange={(e) => setEspecificaciones(e.target.value)}
-              placeholder="Ej: Vidrio templado 6mm, bisagras ocultas, sellado con silicona neutra, acabado satinado..."
+              placeholder="Ej: Vidrio templado 6mm, bisagras ocultas, sellado con silicona neutra, acabado satinado…"
               rows={4}
               className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
@@ -926,7 +926,7 @@ export function ConfiguradorProducto({
               aria-label="Notas para la cotización"
               value={notasCotizacion}
               onChange={(e) => setNotasCotizacion(e.target.value)}
-              placeholder="Ej: Incluye instalación, entrega en 8 días hábiles..."
+              placeholder="Ej: Incluye instalación, entrega en 8 días hábiles…"
               rows={3}
               className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
@@ -1054,7 +1054,7 @@ export function ConfiguradorProducto({
                       </p>
                     </div>
                     <Badge variant={stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {stock_ok ? 'OK' : 'Sin stock'}
+                      {stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}
@@ -1068,7 +1068,7 @@ export function ConfiguradorProducto({
                       </p>
                     </div>
                     <Badge variant={mat.stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {mat.stock_ok ? 'OK' : 'Sin stock'}
+                      {mat.stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}

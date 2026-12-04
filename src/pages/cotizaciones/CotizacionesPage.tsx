@@ -1,4 +1,7 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { History, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -40,7 +43,8 @@ export function CotizacionesPage() {
     <Tabs value={pestana} onValueChange={cambiarPestana}>
       <TabsList data-pestanas-flechas>
         <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
-        <TabsTrigger value="ordenes">Órdenes de trabajo</TabsTrigger>
+        {/* «de trabajo» sobra en el celular: con tres pestañas la fila no cabía en 375 px. */}
+        <TabsTrigger value="ordenes">Órdenes<span className="hidden sm:inline">&nbsp;de trabajo</span></TabsTrigger>
         <TabsTrigger value="predeterminadas">Predeterminadas</TabsTrigger>
       </TabsList>
       <TabsContent value="cotizaciones" className="mt-4">
@@ -102,6 +106,8 @@ function CotizacionesLista() {
     buscado == null ? 0 : Number(b.consecutivo === buscado) - Number(a.consecutivo === buscado)
   ) ?? []
 
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -110,7 +116,7 @@ function CotizacionesLista() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               data-busqueda
-              placeholder="Buscar por número o cliente..."
+              placeholder="Buscar por número o cliente"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="pl-9"
@@ -157,21 +163,38 @@ function CotizacionesLista() {
           ) : filtradas.length === 0 ? (
             <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ListaMovil>
+              {pagina.visibles.map((cot) => {
+                const cliente = cot.cliente as { nombre: string; apellido: string } | undefined
+                const cfg = estadoConfig[cot.estado]
+                return (
+                  <FilaMovil
+                    key={cot.id}
+                    titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
+                    subtitulo={`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                    valor={formatCOP(cot.total)}
+                    detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    onClick={() => navigate(`/cotizaciones/${cot.id}`)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Número</th>
                     <th className="px-4 py-3">Cliente</th>
-                    <th className="px-4 py-3">Fecha emisión</th>
-                    <th className="px-4 py-3">Vencimiento</th>
+                    <th className="px-4 py-3">Emitida</th>
+                    <th className="px-4 py-3">Vence</th>
                     <th className="px-4 py-3 text-right">Total</th>
                     <th className="px-4 py-3 text-right">Saldo</th>
                     <th className="px-4 py-3">Estado</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtradas.map((cot) => {
+                  {pagina.visibles.map((cot) => {
                     const cliente = cot.cliente as { nombre: string; apellido: string } | undefined
                     const cfg = estadoConfig[cot.estado]
                     const saldo = saldos?.get(cot.id)
@@ -183,7 +206,7 @@ function CotizacionesLista() {
                         onClick={() => navigate(`/cotizaciones/${cot.id}`)}
                       >
                         <td className="px-4 py-3">
-                          <span className="font-mono text-sm font-semibold">{cot.numero}</span>
+                          <span className="font-medium tabular-nums text-gris-900">{cot.numero}</span>
                           {cot.opcion_etiqueta && (
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
                               Opción {cot.opcion_etiqueta}{cot.opcion_nombre ? ` · ${cot.opcion_nombre}` : ''}
@@ -191,16 +214,16 @@ function CotizacionesLista() {
                           )}
                         </td>
                         <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : '—'}</td>
-                        <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(cot.total)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums text-gris-900">{formatCOP(cot.total)}</td>
                         <td className="px-4 py-3 text-right">
                           {cot.estado !== 'vendida' || !saldo ? (
-                            <span className="text-muted-foreground">—</span>
+                            <span className="text-gris-300">—</span>
                           ) : estaLiquidada(saldo.saldo) ? (
-                            <span className="text-xs font-medium text-emerald-600">Pagada</span>
+                            <span className="text-[13px] text-apple-verde-texto">Pagada</span>
                           ) : (
-                            <span className="font-mono text-destructive" title={`${Math.round(saldo.pct_abonado)}% abonado`}>
+                            <span className="tabular-nums text-apple-rojo-texto" title={`${Math.round(saldo.pct_abonado)}% abonado`}>
                               {formatCOP(saldo.saldo)}
                             </span>
                           )}
@@ -224,6 +247,8 @@ function CotizacionesLista() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

@@ -14,12 +14,12 @@ export function CajaPendienteBanner() {
   if (!sesion || !cajaVencida(sesion.opened_at)) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 lg:px-6">
+    <div className="flex flex-wrap items-center gap-2 border-b border-apple-naranja/20 bg-apple-naranja/[0.09] px-4 py-2 text-[13px] text-apple-naranja-texto backdrop-blur-xl lg:px-6">
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span>
         La caja quedó abierta desde el {formatFecha(sesion.opened_at)}. Ciérrala antes de seguir vendiendo.
       </span>
-      <Link to="/caja" className="font-medium underline">
+      <Link to="/caja" className="font-semibold underline-offset-2 hover:underline">
         Ir a Caja
       </Link>
     </div>

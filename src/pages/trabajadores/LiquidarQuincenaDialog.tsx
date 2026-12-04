@@ -93,7 +93,7 @@ export function LiquidarQuincenaDialog({ open, onOpenChange, empleado, quincena,
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Préstamos y descuentos</dt>
-              <dd className="font-mono">− {formatCOP(totales.enContra)}</dd>
+              <dd className={totales.enContra === 0 ? 'font-mono text-gris-400' : 'font-mono'}>{totales.enContra > 0 && '− '}{formatCOP(totales.enContra)}</dd>
             </div>
             <div className="flex justify-between border-t pt-2 text-base font-semibold">
               <dt>{neto >= 0 ? 'Neto a pagar' : 'Queda debiendo'}</dt>

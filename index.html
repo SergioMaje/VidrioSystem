@@ -4,12 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f5f7" />
     <title>VidrioSystem</title>
+    <!-- Apariencia antes de pintar, para no mostrar un destello blanco en modo oscuro. -->
+    <script>
+      try {
+        var a = localStorage.getItem('vidriosystem.apariencia')
+        if (a === 'oscuro' || (a !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
     <!-- Configuracion inyectada en tiempo de arranque por el contenedor.
          Debe cargarse antes del modulo de la app. Ver public/config.js. -->
     <script src="%BASE_URL%config.js"></script>
   </head>
-  <body>
+  <body class="panel-apple">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

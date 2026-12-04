@@ -4,7 +4,7 @@ import { calcularMateriales, medidasDeItem } from '@/lib/produccion'
 import { calcularOpciones, esComponenteDeVidrio } from '@/lib/opciones'
 
 export const CLASE_INVENTARIO_LABELS: Record<ClaseInventario, string> = {
-  stock_normal: 'Stock',
+  stock_normal: 'De bodega',
   desperdicio: 'Recorte',
   sobre_pedido: 'Sobre pedido',
 }
@@ -17,7 +17,7 @@ export const CLASE_INVENTARIO_VARIANTS: Record<ClaseInventario, NonNullable<Badg
 
 export const ORIGEN_MATERIAL_LABELS: Record<OrigenMaterial, string> = {
   desperdicio: 'Recorte',
-  stock_normal: 'Stock',
+  stock_normal: 'De bodega',
   sobre_pedido: 'Sobre pedido',
 }
 
@@ -109,4 +109,11 @@ export function materialesDeOrden(items: CotizacionItem[]): MaterialRequeridoInp
     item_requerido_id,
     cantidad_requerida,
   }))
+}
+
+/** Estado en texto para la tabla: «Agotado», «Por agotarse» o null si está bien. */
+export function estadoExistencias(stockActual: number, stockMinimo: number, clase?: ClaseInventario) {
+  if (stockActual <= 0) return clase === 'sobre_pedido' ? null : 'agotado'
+  if (stockActual <= stockMinimo) return 'bajo'
+  return null
 }

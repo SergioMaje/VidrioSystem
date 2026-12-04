@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { finDeDia } from '@/lib/utils'
 import type {
   Empleado,
@@ -13,9 +14,10 @@ export function useEmpleados() {
   return useQuery({
     queryKey: ['empleados'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('empleados').select('*').order('nombre')
-      if (error) throw error
-      return (data ?? []) as Empleado[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase.from('empleados').select('*').order('nombre').order('id').range(desde, hasta),
+      )
+      return data as unknown as Empleado[]
     },
   })
 }
@@ -39,9 +41,11 @@ export function useMovimientosQuincena(quincena: string, empleadoId?: string) {
     queryFn: async () => {
       let q = supabase.from('empleado_movimientos').select('*').eq('quincena', quincena)
       if (empleadoId) q = q.eq('empleado_id', empleadoId)
-      const { data, error } = await q.order('created_at')
-      if (error) throw error
-      return (data ?? []) as EmpleadoMovimiento[]
+      const base = q
+      const data = await traerTodo((desde, hasta) =>
+        base.order('created_at').order('id').range(desde, hasta),
+      )
+      return data as unknown as EmpleadoMovimiento[]
     },
   })
 }
@@ -54,9 +58,11 @@ export function useLiquidaciones({ empleadoId, quincena }: { empleadoId?: string
       let q = supabase.from('empleado_liquidaciones').select('*').is('anulado_at', null)
       if (empleadoId) q = q.eq('empleado_id', empleadoId)
       if (quincena) q = q.eq('quincena', quincena)
-      const { data, error } = await q.order('quincena', { ascending: false })
-      if (error) throw error
-      return (data ?? []) as EmpleadoLiquidacion[]
+      const base = q
+      const data = await traerTodo((desde, hasta) =>
+        base.order('quincena', { ascending: false }).order('id').range(desde, hasta),
+      )
+      return data as unknown as EmpleadoLiquidacion[]
     },
   })
 }
@@ -219,19 +225,22 @@ export function useLiquidacionesPeriodo(desde: string, hasta: string, habilitado
   return useQuery({
     queryKey: ['empleado_liquidaciones', 'periodo', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('empleado_liquidaciones')
-        .select(`
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('empleado_liquidaciones')
+          .select(`
           *,
           empleado:empleados!empleado_liquidaciones_empleado_fkey(nombre),
           movimientos:empleado_movimientos!empleado_movimientos_liquidacion_fkey(tipo, monto, anulado_at)
         `)
-        .is('anulado_at', null)
-        .gte('created_at', desde)
-        .lt('created_at', finDeDia(hasta))
-        .order('created_at')
-      if (error) throw error
-      return (data ?? []) as unknown as LiquidacionPeriodo[]
+          .is('anulado_at', null)
+          .gte('created_at', desde)
+          .lt('created_at', finDeDia(hasta))
+          .order('created_at')
+          .order('id')
+          .range(d, h),
+      )
+      return data as unknown as LiquidacionPeriodo[]
     },
     enabled: habilitado && !!desde && !!hasta,
   })

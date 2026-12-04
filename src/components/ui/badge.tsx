@@ -2,22 +2,18 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
+// Etiquetas suaves: el color como tinte claro y el texto en su versión legible.
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-apple-azul/25',
   {
     variants: {
       variant: {
-        default:
-          'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground',
-        success:
-          'border-transparent bg-green-100 text-green-800',
-        warning:
-          'border-transparent bg-yellow-100 text-yellow-800',
+        default: 'bg-apple-azul/10 text-apple-azul',
+        secondary: 'bg-gris-900/[0.06] text-gris-700',
+        destructive: 'bg-apple-rojo/10 text-apple-rojo-texto',
+        outline: 'text-gris-700 shadow-[inset_0_0_0_1px_rgb(var(--gris-900)/0.12)]',
+        success: 'bg-apple-verde/[0.14] text-apple-verde-texto',
+        warning: 'bg-apple-naranja/[0.14] text-apple-naranja-texto',
       },
     },
     defaultVariants: {
@@ -32,7 +28,7 @@ export interface BadgeProps
 
 function Badge({ className, variant, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <div data-variante={variant ?? 'default'} className={cn(badgeVariants({ variant }), className)} {...props} />
   )
 }
 

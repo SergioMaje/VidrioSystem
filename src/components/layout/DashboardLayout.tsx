@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom'
+import { useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useAtajosGlobales } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { CambiosSinGuardarProvider } from '@/providers/CambiosSinGuardarProvider'
@@ -7,18 +8,30 @@ import { Navbar } from './Navbar'
 import { CajaPendienteBanner } from './CajaPendienteBanner'
 import { SolicitudesAnticipoBanner } from './SolicitudesAnticipoBanner'
 import { AyudaAtajosDialog } from './AyudaAtajosDialog'
+import { VistaPlataformaBanner } from './VistaPlataformaBanner'
 
 export function DashboardLayout() {
+  const location = useLocation()
+  const [menuAbierto, setMenuAbierto] = useState(false)
   return (
     <CambiosSinGuardarProvider>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <Sidebar />
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <Navbar />
+      <div className="relative flex h-[100dvh] overflow-hidden bg-gris-100 text-gris-900">
+        {/* Luz de fondo suave, como en el panel, para que se note el vidrio. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(55rem_38rem_at_95%_-8%,rgba(0,113,227,0.11),transparent_70%),radial-gradient(45rem_32rem_at_-5%_105%,rgba(175,82,222,0.08),transparent_70%)]"
+        />
+        <Sidebar mobileOpen={menuAbierto} setMobileOpen={setMenuAbierto} />
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          <VistaPlataformaBanner />
+          <Navbar onAbrirMenu={() => setMenuAbierto(true)} />
           <CajaPendienteBanner />
           <SolicitudesAnticipoBanner />
           <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-            <Outlet />
+            {/* La clave por ruta reinicia la animación de entrada en cada página. */}
+            <div key={location.pathname} className="panel-apple-pagina">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

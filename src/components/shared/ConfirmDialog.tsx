@@ -46,7 +46,7 @@ export function ConfirmDialog({
             Cancelar
           </Button>
           <Button variant={variant} onClick={onConfirm} disabled={loading}>
-            {loading ? 'Procesando...' : confirmLabel}
+            {loading ? 'Procesando…' : confirmLabel}
             {!loading && <PistaConfirmar conCtrl={conCtrl} />}
           </Button>
         </DialogFooter>

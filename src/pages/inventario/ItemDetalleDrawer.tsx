@@ -74,7 +74,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
   const handleEliminar = async () => {
     try {
       await eliminarItem.mutateAsync(item.id)
-      toast({ title: 'Item eliminado' })
+      toast({ title: 'Material eliminado' })
       onOpenChange(false)
     } catch {
       toast({ title: 'Error al eliminar', variant: 'destructive' })
@@ -129,7 +129,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <span className="text-sm">{item.unidad_medida?.simbolo ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Stock actual</span>
+                <span className="text-sm text-muted-foreground">Existencias actuales</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold">{formatCantidad(item.stock_actual)}</span>
                   <StockBadge
@@ -154,7 +154,14 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <Pencil className="mr-2 h-4 w-4" />
                 Editar
               </Button>
-              <Button variant="destructive" size="sm" onClick={() => setConfirmEliminar(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-apple-rojo-texto hover:text-apple-rojo-texto"
+                aria-label="Eliminar material"
+                title="Eliminar material"
+                onClick={() => setConfirmEliminar(true)}
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -223,7 +230,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 )}
                 <div className="space-y-1">
                   <Label className="text-xs">Motivo (opcional)</Label>
-                  <Input placeholder="Ej: Compra proveedor..." className="h-9" {...register('motivo')} />
+                  <Input placeholder="Ej: Compra proveedor…" className="h-9" {...register('motivo')} />
                 </div>
                 <Button type="submit" size="sm" disabled={isSubmitting} className="w-full">
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -265,7 +272,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
       <ConfirmDialog
         open={confirmEliminar}
         onOpenChange={setConfirmEliminar}
-        title="Eliminar item"
+        title="Eliminar material"
         description={`¿Estás seguro de eliminar "${item.nombre}"? Esta acción no se puede deshacer.`}
         onConfirm={handleEliminar}
         loading={eliminarItem.isPending}

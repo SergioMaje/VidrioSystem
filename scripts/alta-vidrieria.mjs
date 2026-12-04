@@ -10,8 +10,9 @@
 //
 // La empresa y el rol viajan en app_metadata: handle_new_user() los lee de ahi y
 // rechaza el alta si no vienen. El usuario queda confirmado y con una contrasena
-// temporal que se muestra una sola vez en consola; la app todavia no tiene flujo de
-// "olvide mi contrasena", asi que hay que entregarsela a mano.
+// temporal que se muestra una sola vez en consola: hay que entregarsela a mano, y la app
+// le pide cambiarla al primer ingreso (usuarios.debe_cambiar_password). Los demas
+// usuarios de la vidrieria los crea su admin desde Configuracion (ver docs/CUENTAS.md).
 
 import { randomBytes } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'

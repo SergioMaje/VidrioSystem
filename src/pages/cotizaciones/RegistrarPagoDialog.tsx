@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { uuid } from '@/lib/uuid'
 import { AlertCircle, CheckCircle2, Clock, FileText, ImageDown, Loader2, Printer, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -90,7 +91,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
   // Una clave por apertura del diálogo: si el mismo cobro llega dos veces (doble
   // clic antes de que se deshabilite el botón, reintento tras un corte de red),
   // la base lo reconoce y no cobra de nuevo. Se renueva al reabrir.
-  const [claveIdempotencia, setClaveIdempotencia] = useState(() => crypto.randomUUID())
+  const [claveIdempotencia, setClaveIdempotencia] = useState(() => uuid())
   // `isPending` tarda un render en deshabilitar el botón; este ref corta el
   // segundo clic en el mismo instante.
   const enviando = useRef(false)
@@ -153,7 +154,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
     setMotivo('')
     setFinancieraId('')
     setReferencia('')
-    setClaveIdempotencia(crypto.randomUUID())
+    setClaveIdempotencia(uuid())
     setInicializado(true)
   }, [open, inicializado, esAnticipo, sugeridoAnticipo, saldo, saldoListo, empresaLista])
 
@@ -459,7 +460,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
                       <textarea
                         className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         rows={2}
-                        placeholder="Motivo de la autorización..."
+                        placeholder="Motivo de la autorización…"
                         value={motivo}
                         onChange={(e) => setMotivo(e.target.value)}
                       />
@@ -640,7 +641,7 @@ function FormularioSolicitud({
       <textarea
         className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         rows={2}
-        placeholder="Motivo para el administrador..."
+        placeholder="Motivo para el administrador…"
         value={motivo}
         onChange={(e) => onMotivo(e.target.value)}
       />

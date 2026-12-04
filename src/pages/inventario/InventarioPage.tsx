@@ -1,4 +1,7 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useSearchParams } from 'react-router-dom'
 import { Search, Plus, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -6,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { StockBadge } from '@/components/shared/StockBadge'
+import { estadoExistencias } from '@/lib/materiales'
 import { ClaseBadge } from '@/components/shared/ClaseBadge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -30,7 +33,7 @@ export function InventarioPage() {
   return (
     <Tabs value={pestana} onValueChange={cambiarPestana}>
       <TabsList data-pestanas-flechas>
-        <TabsTrigger value="items">Ítems</TabsTrigger>
+        <TabsTrigger value="items">Materiales</TabsTrigger>
         <TabsTrigger value="proveedores">Proveedores</TabsTrigger>
       </TabsList>
       <TabsContent value="items" className="mt-4">
@@ -72,61 +75,64 @@ function InventarioLista() {
     return coincideBusqueda && coincideCategoria && coincideStock && coincideClase
   }) ?? []
 
+  const pagina = useMostrarMas(filtrados, `${busqueda}|${categoriaFiltro}|${stockFiltro}|${claseFiltro}`)
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 gap-2">
-          <div className="relative flex-1 max-w-sm">
+      {/* En el celular: buscador arriba y los tres filtros en una fila pareja, sin cortes. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid flex-1 grid-cols-3 gap-2 lg:flex">
+          <div className="relative col-span-3 lg:max-w-sm lg:flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               data-busqueda
-              placeholder="Buscar por nombre o código..."
+              placeholder="Buscar por nombre o código…"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="pl-9"
             />
           </div>
           <Select value={categoriaFiltro} onValueChange={setCategoriaFiltro}>
-            <SelectTrigger className="w-40">
-              <Filter className="mr-2 h-4 w-4" />
-              <SelectValue placeholder="Categoría" />
+            <SelectTrigger className="w-full lg:w-44">
+              <Filter className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
+              <SelectValue placeholder="Categoría">{categoriaFiltro === 'todas' ? 'Categoría' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todas">Todas</SelectItem>
+              <SelectItem value="todas">Todas las categorías</SelectItem>
               {categorias?.map((cat) => (
                 <SelectItem key={cat.id} value={cat.id}>{cat.nombre}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={stockFiltro} onValueChange={setStockFiltro}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Stock" />
+            <SelectTrigger className="w-full lg:w-44">
+              <SelectValue placeholder="Existencias">{stockFiltro === 'todos' ? 'Existencias' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todos">Todo el stock</SelectItem>
-              <SelectItem value="bajo">Stock bajo</SelectItem>
-              <SelectItem value="sin_stock">Sin stock</SelectItem>
+              <SelectItem value="todos">Cualquier cantidad</SelectItem>
+              <SelectItem value="bajo">Por agotarse</SelectItem>
+              <SelectItem value="sin_stock">Agotado</SelectItem>
             </SelectContent>
           </Select>
           <Select value={claseFiltro} onValueChange={setClaseFiltro}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Clase" />
+            <SelectTrigger className="w-full lg:w-44">
+              <SelectValue placeholder="Clase">{claseFiltro === 'todas' ? 'Clase' : undefined}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todas las clases</SelectItem>
-              <SelectItem value="stock_normal">Stock</SelectItem>
+              <SelectItem value="stock_normal">De bodega</SelectItem>
               <SelectItem value="desperdicio">Recortes</SelectItem>
               <SelectItem value="sobre_pedido">Sobre pedido</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 [&>*]:flex-1 lg:[&>*]:flex-none">
           {/* Recibe todos los items, no los filtrados: la plantilla de stock es del
               inventario completo y los códigos existentes también. */}
           <ExcelInventarioMenu items={items ?? []} />
           <Button onClick={() => { setEditItem(null); setFormOpen(true) }}>
             <Plus className="mr-2 h-4 w-4" />
-            Nuevo item
+            Nuevo material
           </Button>
         </div>
       </div>
@@ -145,62 +151,93 @@ function InventarioLista() {
             <LoadingSpinner className="py-12" />
           ) : filtrados.length === 0 ? (
             <EmptyState
-              title="No hay items"
-              description={busqueda ? 'Ningún item coincide con la búsqueda' : 'Agrega tu primer item al inventario'}
+              title="No hay materiales"
+              description={busqueda ? 'Ningún material coincide con la búsqueda' : 'Agrega tu primer material al inventario'}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ListaMovil>
+              {pagina.visibles.map((item) => {
+                const estado = estadoExistencias(item.stock_actual, item.stock_minimo, item.clase_inventario)
+                return (
+                  <FilaMovil
+                    key={item.id}
+                    titulo={item.nombre}
+                    subtitulo={[item.codigo, item.categoria?.nombre].filter(Boolean).join(' · ')}
+                    valor={
+                      <span className={estado === 'agotado' ? 'text-apple-rojo-texto' : estado === 'bajo' ? 'text-apple-naranja-texto' : undefined}>
+                        {formatCantidad(item.stock_actual)} <span className="text-gris-400">{item.unidad_medida?.simbolo ?? ''}</span>
+                      </span>
+                    }
+                    detalle={
+                      estado === 'agotado' ? <span className="text-apple-rojo-texto">Agotado</span>
+                      : estado === 'bajo' ? <span className="text-apple-naranja-texto">Por agotarse</span>
+                      : <span className="tabular-nums text-gris-500">{formatCOP(item.precio_venta)}</span>
+                    }
+                    onClick={() => setItemSeleccionado(item)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-3">Código</th>
-                    <th className="px-4 py-3">Nombre</th>
+                    <th className="px-4 py-3">Material</th>
                     <th className="px-4 py-3">Categoría</th>
-                    <th className="px-4 py-3">Clase</th>
-                    <th className="px-4 py-3 text-right">Stock</th>
-                    <th className="px-4 py-3 text-right">Mínimo</th>
-                    <th className="px-4 py-3">Unidad</th>
-                    <th className="px-4 py-3 text-right">Precio costo</th>
-                    <th className="px-4 py-3 text-right">Precio venta</th>
-                    <th className="px-4 py-3">Estado</th>
+                    <th className="px-4 py-3 text-right">Existencias</th>
+                    <th className="px-4 py-3 text-right">Costo</th>
+                    <th className="px-4 py-3 text-right">Venta</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtrados.map((item) => (
+                  {pagina.visibles.map((item) => (
                     <tr
                       key={item.id}
                       {...FILA_NAVEGABLE}
                       className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                       onClick={() => setItemSeleccionado(item)}
                     >
-                      <td className="px-4 py-3 font-mono text-xs">{item.codigo}</td>
-                      <td className="px-4 py-3 font-medium">
-                        {item.nombre}
-                        {medidasFisicas(item) && (
-                          <div className="text-xs font-normal text-muted-foreground">{medidasFisicas(item)}</div>
-                        )}
+                      {/* Nombre arriba; código y medidas en gris debajo, como en Contactos. */}
+                      <td className="max-w-0 px-4 py-2.5" style={{ width: '50%' }}>
+                        <p className="flex items-center gap-2">
+                          <span className="truncate font-medium text-gris-900">{item.nombre}</span>
+                          {item.clase_inventario !== 'stock_normal' && <ClaseBadge clase={item.clase_inventario} />}
+                        </p>
+                        <p className="truncate text-xs text-gris-400" title={item.codigo}>
+                          {item.codigo}
+                          {medidasFisicas(item) && ` · ${medidasFisicas(item)}`}
+                        </p>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{item.categoria?.nombre ?? '—'}</td>
-                      <td className="px-4 py-3">
-                        <ClaseBadge clase={item.clase_inventario} />
+                      <td className="whitespace-nowrap px-4 py-2.5 text-gris-500">{item.categoria?.nombre ?? '—'}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
+                        {(() => {
+                          const estado = estadoExistencias(item.stock_actual, item.stock_minimo, item.clase_inventario)
+                          return (
+                            <>
+                              <span className={estado === 'agotado' ? 'font-medium text-apple-rojo-texto' : estado === 'bajo' ? 'font-medium text-apple-naranja-texto' : 'text-gris-900'}>
+                                {formatCantidad(item.stock_actual)}
+                              </span>
+                              <span className="ml-1 text-gris-400">{item.unidad_medida?.simbolo ?? ''}</span>
+                              {/* El aviso solo cuando hace falta; si todo va bien, la fila queda limpia. */}
+                              {estado && (
+                                <span className={`block text-[11px] ${estado === 'agotado' ? 'text-apple-rojo-texto' : 'text-apple-naranja-texto'}`}>
+                                  {estado === 'agotado' ? 'Agotado' : `Por agotarse · mín. ${formatCantidad(item.stock_minimo)}`}
+                                </span>
+                              )}
+                            </>
+                          )
+                        })()}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCantidad(item.stock_actual)}</td>
-                      <td className="px-4 py-3 text-right font-mono text-muted-foreground">{formatCantidad(item.stock_minimo)}</td>
-                      <td className="px-4 py-3">{item.unidad_medida?.simbolo ?? '—'}</td>
-                      <td className="px-4 py-3 text-right">{formatCOP(item.precio_costo)}</td>
-                      <td className="px-4 py-3 text-right">{formatCOP(item.precio_venta)}</td>
-                      <td className="px-4 py-3">
-                        <StockBadge
-                          stockActual={item.stock_actual}
-                          stockMinimo={item.stock_minimo}
-                          clase={item.clase_inventario}
-                        />
-                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-gris-500">{formatCOP(item.precio_costo)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-gris-900">{formatCOP(item.precio_venta)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

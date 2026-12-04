@@ -69,7 +69,7 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
   const handlePlantillaStock = async () => {
     if (items.length === 0) {
       toast({
-        title: 'No hay items en el inventario',
+        title: 'No hay materiales en el inventario',
         description: 'Primero importa o crea los productos',
         variant: 'destructive',
       })
@@ -147,13 +147,13 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
         })),
         referencia: 'Carga masiva Excel',
       })
-      toast({ title: `Stock cargado en ${registradas} item(s)`, variant: 'success' })
+      toast({ title: `Entradas cargadas en ${registradas} material(es)`, variant: 'success' })
       setResultadoStock(null)
     } catch (err) {
       // El RPC es todo o nada, así que si falló no se movió nada: se muestra el
       // motivo que dio Postgres para que el usuario corrija el archivo.
       toast({
-        title: 'No se cargó el stock',
+        title: 'No se cargaron las entradas',
         description: err instanceof Error ? err.message : 'Error desconocido',
         variant: 'destructive',
       })
@@ -186,14 +186,14 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuLabel>Stock</DropdownMenuLabel>
+          <DropdownMenuLabel>Existencias</DropdownMenuLabel>
           <DropdownMenuItem onClick={handlePlantillaStock}>
             <Download className="mr-2 h-4 w-4" />
-            Descargar plantilla de stock
+            Descargar plantilla de existencias
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => inputStockRef.current?.click()}>
             <PackagePlus className="mr-2 h-4 w-4" />
-            Cargar stock (entradas)
+            Cargar entradas de inventario
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -245,8 +245,8 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
       <ResultadoImportacionDialog
         open={!!resultadoStock}
         onClose={() => setResultadoStock(null)}
-        titulo="Cargar stock"
-        resumen={`${resultadoStock?.validos.length ?? 0} item(s) recibirán entrada, ${totalUnidades} unidad(es) en total`}
+        titulo="Cargar entradas de inventario"
+        resumen={`${resultadoStock?.validos.length ?? 0} material(es) recibirán entrada, ${totalUnidades} unidad(es) en total`}
         nota={resultadoStock && resultadoStock.omitidas > 0
           ? `${resultadoStock.omitidas} fila(s) sin cantidad: se omiten`
           : undefined}
@@ -266,7 +266,7 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
                 <tr className="border-b bg-muted/50 text-left">
                   <th className="px-3 py-2">Código</th>
                   <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2 text-right">Stock actual</th>
+                  <th className="px-3 py-2 text-right">Existencias actuales</th>
                   <th className="px-3 py-2 text-right">Entra</th>
                   <th className="px-3 py-2 text-right">Queda en</th>
                 </tr>

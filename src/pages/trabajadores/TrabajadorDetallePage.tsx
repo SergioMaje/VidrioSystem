@@ -200,12 +200,13 @@ export function TrabajadorDetallePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Tipo</th>
+                  <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
+                    <th className="hidden px-4 py-3 sm:table-cell">Fecha</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Tipo</th>
                     <th className="px-4 py-3">Concepto</th>
-                    <th className="px-4 py-3 text-right">A favor</th>
-                    <th className="px-4 py-3 text-right">En contra</th>
+                    <th className="px-4 py-3 text-right sm:hidden">Monto</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">A favor</th>
+                    <th className="hidden px-4 py-3 text-right sm:table-cell">En contra</th>
                     <th className="px-4 py-3"></th>
                   </tr>
                 </thead>
@@ -215,8 +216,8 @@ export function TrabajadorDetallePage() {
                     const anulado = !!m.anulado_at
                     return (
                       <tr key={m.id} className={cn('border-b', anulado && 'text-muted-foreground line-through')}>
-                        <td className="px-4 py-2 whitespace-nowrap">{formatFecha(m.created_at)}</td>
-                        <td className="px-4 py-2">
+                        <td className="hidden whitespace-nowrap px-4 py-2 sm:table-cell">{formatFecha(m.created_at)}</td>
+                        <td className="hidden px-4 py-2 sm:table-cell">
                           <Badge variant={tipo.aFavor ? 'secondary' : 'outline'}>{tipo.label}</Badge>
                         </td>
                         <td className="px-4 py-2">
@@ -226,12 +227,17 @@ export function TrabajadorDetallePage() {
                               ({m.horas} h × {formatCOP(m.tarifa)})
                             </span>
                           )}
+                          {/* En el celular la fecha y el tipo van aquí; sus columnas se esconden. */}
+                          <p className="text-xs text-muted-foreground sm:hidden">{formatFecha(m.created_at)} · {tipo.label}</p>
                           {anulado && m.motivo_anulacion && (
                             <p className="text-xs no-underline">Anulado: {m.motivo_anulacion}</p>
                           )}
                         </td>
-                        <td className="px-4 py-2 text-right font-mono">{tipo.aFavor ? formatCOP(m.monto) : ''}</td>
-                        <td className="px-4 py-2 text-right font-mono">{tipo.aFavor ? '' : formatCOP(m.monto)}</td>
+                        <td className="whitespace-nowrap px-4 py-2 text-right align-top tabular-nums sm:hidden">
+                          {tipo.aFavor ? '+' : '−'} {formatCOP(m.monto)}
+                        </td>
+                        <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{tipo.aFavor ? formatCOP(m.monto) : ''}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{tipo.aFavor ? '' : formatCOP(m.monto)}</td>
                         <td className="px-4 py-2 text-right">
                           {!anulado && !m.liquidacion_id && m.tipo !== 'saldo_pendiente' && (
                             <Button variant="ghost" size="sm" onClick={() => setAnular(m)}>Anular</Button>
@@ -251,7 +257,7 @@ export function TrabajadorDetallePage() {
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">En contra</dt>
-              <dd className="font-mono">− {formatCOP(totales.enContra)}</dd>
+              <dd className={totales.enContra === 0 ? 'font-mono text-gris-400' : 'font-mono'}>{totales.enContra > 0 && '− '}{formatCOP(totales.enContra)}</dd>
             </div>
             <div className="flex justify-between border-t pt-1 font-semibold">
               <dt>{liquidacion ? (liquidacion.neto >= 0 ? 'Neto pagado' : 'Pasó a la siguiente') : 'Neto'}</dt>
@@ -269,12 +275,12 @@ export function TrabajadorDetallePage() {
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
                   <th className="px-4 py-3">Quincena</th>
-                  <th className="px-4 py-3 text-right">A favor</th>
-                  <th className="px-4 py-3 text-right">En contra</th>
+                  <th className="hidden px-4 py-3 text-right sm:table-cell">A favor</th>
+                  <th className="hidden px-4 py-3 text-right sm:table-cell">En contra</th>
                   <th className="px-4 py-3 text-right">Neto</th>
-                  <th className="px-4 py-3">Pago</th>
+                  <th className="hidden px-4 py-3 sm:table-cell">Pago</th>
                 </tr>
               </thead>
               <tbody>
@@ -284,13 +290,16 @@ export function TrabajadorDetallePage() {
                     className={cn('cursor-pointer border-b hover:bg-muted/30', l.quincena === quincena && 'bg-muted/40')}
                     onClick={() => irA(l.quincena)}
                   >
-                    <td className="px-4 py-2">{etiquetaQuincena(l.quincena)}</td>
-                    <td className="px-4 py-2 text-right font-mono">{formatCOP(l.total_a_favor)}</td>
-                    <td className="px-4 py-2 text-right font-mono">{formatCOP(l.total_en_contra)}</td>
-                    <td className={cn('px-4 py-2 text-right font-mono font-semibold', l.neto < 0 && 'text-destructive')}>
+                    <td className="px-4 py-2">
+                      {etiquetaQuincena(l.quincena)}
+                      {l.neto > 0 && <p className="text-xs text-muted-foreground sm:hidden">{FORMA_PAGO_CORTA[l.forma_pago]}</p>}
+                    </td>
+                    <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{formatCOP(l.total_a_favor)}</td>
+                    <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{formatCOP(l.total_en_contra)}</td>
+                    <td className={cn('whitespace-nowrap px-4 py-2 text-right align-top font-semibold tabular-nums sm:align-middle', l.neto < 0 && 'text-destructive')}>
                       {formatCOP(l.neto)}
                     </td>
-                    <td className="px-4 py-2 text-muted-foreground">{l.neto > 0 ? FORMA_PAGO_CORTA[l.forma_pago] : '—'}</td>
+                    <td className="hidden px-4 py-2 text-muted-foreground sm:table-cell">{l.neto > 0 ? FORMA_PAGO_CORTA[l.forma_pago] : '—'}</td>
                   </tr>
                 ))}
               </tbody>

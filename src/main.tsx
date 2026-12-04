@@ -6,6 +6,9 @@ import { AuthProvider } from '@/providers/AuthProvider'
 import { AppRoutes } from '@/routes/index'
 import { Toaster } from '@/components/ui/toaster'
 import './index.css'
+import { iniciarTema } from '@/lib/tema'
+
+iniciarTema()
 
 const queryClient = new QueryClient({
   defaultOptions: {

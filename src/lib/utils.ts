@@ -11,6 +11,12 @@ export function cn(...inputs: ClassValue[]) {
  * solo se queda con el mensaje genérico y esconde lo que dijo la base.
  */
 export function mensajeError(err: unknown, porDefecto: string): string {
+  // Errores de la base que nadie entiende, en palabras de la vidriería.
+  const codigo = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : ''
+  if (codigo === '22003') return 'Un valor es demasiado grande. Revisa precios y cantidades.'
+  if (codigo === '22001') return 'Un texto es demasiado largo.'
+  if (codigo === '23505') return 'Ya existe un registro con ese dato (por ejemplo, el mismo código).'
+  if (codigo === '23503') return 'No se puede: hay otros registros que dependen de este.'
   if (err instanceof Error) return err.message
   if (typeof err === 'object' && err !== null && 'message' in err) {
     const mensaje = (err as { message: unknown }).message
@@ -57,24 +63,19 @@ const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/
  * `new Date('2026-11-05')` se lee como medianoche UTC y en Colombia (UTC-5)
  * cae en el día anterior, así que las columnas `date` se parsean como fecha local.
  */
+const mesCortoApp = new Intl.DateTimeFormat('es-CO', { month: 'short' })
+
+/** Fecha al estilo Apple: «2 dic 2026» (sin ceros a la izquierda ni barras). */
 export function formatFecha(dateStr: string): string {
   const date = new Date(SOLO_FECHA.test(dateStr) ? dateStr + 'T00:00:00' : dateStr)
-  return new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date)
+  return `${date.getDate()} ${mesCortoApp.format(date).replace('.', '')} ${date.getFullYear()}`
 }
 
+/** «2 dic 2026, 5:13 p. m.» */
 export function formatFechaHora(dateStr: string): string {
   const date = new Date(dateStr)
-  return new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  const hora = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(date)
+  return `${formatFecha(dateStr)}, ${hora}`
 }
 
 /** Solo la hora: "08:14". Para cuando la fecha ya está en el contexto. */
@@ -82,12 +83,27 @@ export function formatHora(dateStr: string): string {
   return new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' }).format(new Date(dateStr))
 }
 
-export function getSaludo(nombre: string): string {
-  const hora = new Date().getHours()
-  let saludo = 'Buenos días'
-  if (hora >= 12 && hora < 18) saludo = 'Buenas tardes'
-  else if (hora >= 18) saludo = 'Buenas noches'
-  return `${saludo}, ${nombre}`
+/**
+ * Saludo según la hora, con variantes para que no sea siempre el mismo al entrar. Sin
+ * palabras con género (no se sabe si es «listo» o «lista»). De 0 a 5 h es madrugada: ya no
+ * es «Buenos días» aunque el reloj diga a. m.
+ */
+export function getSaludo(nombre: string, ahora: Date = new Date()): string {
+  const hora = ahora.getHours()
+  const dia = ahora.getDay() // 0 domingo … 6 sábado
+  let opciones: string[]
+  if (hora < 5) opciones = [`Hola, ${nombre}`, `Trasnochando, ${nombre}`, `Buenas noches, ${nombre}`, `Ya es de madrugada, ${nombre}`]
+  else if (hora < 12) {
+    opciones = [`Buenos días, ${nombre}`, `Buen día, ${nombre}`, `Hola, ${nombre}`]
+    if (dia === 1) opciones.push(`Feliz lunes, ${nombre}`)
+    if (hora < 7) opciones.push(`Madrugaste, ${nombre}`)
+  } else if (hora < 14) opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`, `Buen provecho, ${nombre}`]
+  else if (hora < 19) {
+    opciones = [`Buenas tardes, ${nombre}`, `Hola, ${nombre}`]
+    if (dia === 5) opciones.push(`Por fin viernes, ${nombre}`)
+  } else opciones = [`Buenas noches, ${nombre}`, `Hola, ${nombre}`, `Cerrando el día, ${nombre}`]
+  if (dia === 0 || dia === 6) opciones.push(`Buen fin de semana, ${nombre}`)
+  return opciones[Math.floor(Math.random() * opciones.length)]
 }
 
 /** Clave YYYY-MM-DD en zona horaria local (no UTC): `toISOString()` adelanta el día. */

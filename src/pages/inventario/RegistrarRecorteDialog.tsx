@@ -99,7 +99,7 @@ export function RegistrarRecorteDialog({ item, open, onOpenChange }: RegistrarRe
 
           <div className="space-y-2">
             <Label>Notas (opcional)</Label>
-            <Input placeholder="Ubicación, observaciones..." {...register('notas')} />
+            <Input placeholder="Ubicación, observaciones…" {...register('notas')} />
           </div>
 
           <DialogFooter>

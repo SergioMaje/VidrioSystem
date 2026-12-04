@@ -1,19 +1,19 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Layers, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useAuth } from '@/hooks/useAuth'
+import { AuthShell } from './AuthShell'
 
 const loginSchema = z.object({
   email: z.string().email('Ingresa un correo válido'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+  password: z.string().min(1, 'Escribe tu contraseña'),
 })
 
 type LoginForm = z.infer<typeof loginSchema>
@@ -21,7 +21,14 @@ type LoginForm = z.infer<typeof loginSchema>
 export function LoginPage() {
   const { signIn, user } = useAuth()
   const navigate = useNavigate()
+  const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // El panel superadmin cierra la sesión tras 30 minutos sin uso y lo avisa aquí.
+  const [porInactividad] = useState(() => {
+    const marcado = sessionStorage.getItem('cierre-inactividad') === '1'
+    sessionStorage.removeItem('cierre-inactividad')
+    return marcado
+  })
 
   useEffect(() => {
     if (user) navigate('/dashboard', { replace: true })
@@ -42,63 +49,69 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-3 flex items-center gap-2">
-            <Layers className="h-8 w-8 text-primary" />
-            <span className="text-2xl font-bold">VidrioSystem</span>
-          </div>
-          <p className="text-sm text-muted-foreground">Sistema de gestión para vidriería</p>
+    <AuthShell titulo="Iniciar sesión" descripcion="Entra con tu correo y tu contraseña">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {porInactividad && !error && (
+          <Alert>
+            <AlertDescription>Cerramos tu sesión por 30 minutos sin uso. Vuelve a entrar.</AlertDescription>
+          </Alert>
+        )}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <div className="space-y-2">
+          <Label htmlFor="email">Correo electrónico</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="correo@ejemplo.com"
+            {...register('email')}
+          />
+          {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Iniciar sesión</CardTitle>
-            <CardDescription>Ingresa tus credenciales para continuar</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Contraseña</Label>
+            <Link to="/recuperar" className="text-xs text-muted-foreground hover:text-primary hover:underline">
+              ¿La olvidaste?
+            </Link>
+          </div>
+          <div className="relative">
+            <Input
+              id="password"
+              type={verPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="pr-11"
+              {...register('password')}
+            />
+            <button
+              type="button"
+              onClick={() => setVerPassword((v) => !v)}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gris-400 transition-colors hover:text-gris-700"
+              aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              title={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {verPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
+        </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Correo electrónico</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="correo@ejemplo.com"
-                  {...register('email')}
-                />
-                {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-              </div>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isSubmitting ? 'Entrando…' : 'Iniciar sesión'}
+        </Button>
+      </form>
 
-              <div className="space-y-2">
-                <Label htmlFor="password">Contraseña</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  {...register('password')}
-                />
-                {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
-              </div>
-
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isSubmitting ? 'Ingresando...' : 'Iniciar sesión'}
-              </Button>
-            </form>
-
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              ¿No tienes cuenta? Pídela al administrador.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      <p className="mt-4 text-center text-sm text-muted-foreground">
+        ¿No tienes cuenta? Pídela al administrador de tu vidriería.
+      </p>
+    </AuthShell>
   )
 }

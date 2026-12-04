@@ -57,38 +57,38 @@ export function ProveedorDetalle() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between space-y-0">
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5 text-muted-foreground" />
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <CardTitle className="flex min-w-0 flex-wrap items-center gap-2">
+            <Truck className="h-5 w-5 shrink-0 text-muted-foreground" />
             {proveedor.nombre}
             <Badge variant={proveedor.activo ? 'success' : 'secondary'}>
               {proveedor.activo ? 'Activo' : 'Inactivo'}
             </Badge>
           </CardTitle>
-          <Button variant="outline" size="sm" onClick={() => setEditarProveedorOpen(true)}>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setEditarProveedorOpen(true)}>
             <Pencil className="mr-2 h-4 w-4" />
-            Editar ficha
+            Editar
           </Button>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Contacto</p>
+            <p className="text-xs text-muted-foreground">Contacto</p>
             <p>{proveedor.contacto ?? '—'}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Teléfono</p>
+            <p className="text-xs text-muted-foreground">Teléfono</p>
             <p>{proveedor.telefono ?? '—'}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Correo</p>
+            <p className="text-xs text-muted-foreground">Correo</p>
             <p>{proveedor.email ?? '—'}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">NIT</p>
+            <p className="text-xs text-muted-foreground">NIT</p>
             <p>{proveedor.nit ?? '—'}</p>
           </div>
           <div className="sm:col-span-2 lg:col-span-2">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Dirección</p>
+            <p className="text-xs text-muted-foreground">Dirección</p>
             <p>{proveedor.direccion ?? '—'}</p>
           </div>
         </CardContent>

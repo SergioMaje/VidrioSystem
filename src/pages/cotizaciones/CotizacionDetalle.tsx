@@ -185,8 +185,11 @@ export function CotizacionDetalle() {
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">{cotizacion.numero}</h2>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="whitespace-nowrap text-[22px] font-bold leading-tight tracking-[-0.02em] sm:text-[26px]">{cotizacion.numero}</h2>
+            <Badge variant={cfg.variant} className={anulada ? 'px-3 py-1 text-sm' : undefined}>{cfg.label}</Badge>
+          </div>
           <p className="text-sm text-muted-foreground">
             {opcion && (
               <span className="font-medium text-foreground">
@@ -199,9 +202,10 @@ export function CotizacionDetalle() {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={descargando}>
-              {descargando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
-              {descargando ? 'Generando imagen…' : 'Imprimir / Descargar'}
+            {/* En el celular solo el ícono: el texto le quitaba el ancho al número y a la fecha. */}
+            <Button variant="outline" size="sm" disabled={descargando} className="shrink-0" aria-label="Imprimir o descargar">
+              {descargando ? <Loader2 className="h-4 w-4 animate-spin sm:mr-2" /> : <Printer className="h-4 w-4 sm:mr-2" />}
+              <span className="hidden sm:inline">{descargando ? 'Generando imagen…' : 'Imprimir / Descargar'}</span>
               <ChevronDown className="ml-1 h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -231,7 +235,6 @@ export function CotizacionDetalle() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Badge variant={cfg.variant} className={anulada ? 'px-3 py-1 text-sm' : undefined}>{cfg.label}</Badge>
         {credito && !anulada && (
           liquidada ? (
             <Badge variant="outline" className="gap-1" title="Aprobada con pago en $0 y pagada contra su cuenta de cobro">
@@ -420,14 +423,6 @@ export function CotizacionDetalle() {
 
       {esAdmin && <SolicitudAnticipoPanel cotizacion={cotizacion} />}
 
-      {esAdmin && cotizacion.estado === 'vendida' && (
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" className="text-destructive" onClick={() => setAnularCotizacionOpen(true)}>
-            <Ban className="mr-2 h-4 w-4" />
-            Anular cotización
-          </Button>
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
@@ -453,36 +448,45 @@ export function CotizacionDetalle() {
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-base">Detalles</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Creación:</span><span>{formatFechaHora(cotizacion.created_at)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Emisión:</span><span>{formatFecha(cotizacion.fecha_emision)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Vencimiento:</span><span>{cotizacion.fecha_vencimiento ? formatFecha(cotizacion.fecha_vencimiento) : '—'}</span></div>
+          <CardContent className="divide-y divide-gris-900/[0.06] text-sm">
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Creación</span><span className="tabular-nums text-gris-900">{formatFechaHora(cotizacion.created_at)}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Emisión</span><span className="tabular-nums text-gris-900">{formatFecha(cotizacion.fecha_emision)}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Vencimiento</span><span className="tabular-nums text-gris-900">{cotizacion.fecha_vencimiento ? formatFecha(cotizacion.fecha_vencimiento) : '—'}</span></div>
             {cotizacion.fecha_aprobacion && (
-              <div className="flex justify-between"><span className="text-muted-foreground">Aprobación:</span><span>{formatFechaHora(cotizacion.fecha_aprobacion)}</span></div>
+              <div className="flex justify-between py-1.5"><span className="text-gris-500">Aprobación</span><span className="tabular-nums text-gris-900">{formatFechaHora(cotizacion.fecha_aprobacion)}</span></div>
             )}
-            {cotizacion.iva_pct > 0 && <div className="flex justify-between"><span className="text-muted-foreground">IVA:</span><span>{cotizacion.iva_pct}%</span></div>}
+            {cotizacion.iva_pct > 0 && <div className="flex justify-between py-1.5"><span className="text-gris-500">IVA</span><span className="tabular-nums text-gris-900">{cotizacion.iva_pct}%</span></div>}
           </CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Items</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Ítems</CardTitle></CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase text-muted-foreground">
+              <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
                 <th className="px-4 py-3">Descripción</th>
-                <th className="px-4 py-3 text-right">Cant.</th>
-                <th className="px-4 py-3 text-right">Precio unit.</th>
+                <th className="hidden px-4 py-3 text-right sm:table-cell">Cant.</th>
+                <th className="hidden px-4 py-3 text-right sm:table-cell">Precio unit.</th>
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
             </thead>
             <tbody>
+              {!cotizacion.items?.length && (
+                <tr className="border-b">
+                  <td colSpan={4} className="px-4 py-6 text-center text-[13px] text-gris-400">Esta cotización no tiene ítems.</td>
+                </tr>
+              )}
               {cotizacion.items?.map((item) => (
                 <tr key={item.id} className="border-b">
                   <td className="px-4 py-3">
                     <p>{item.descripcion}</p>
-                    {item.ancho_cm && item.alto_cm && <p className="text-xs text-muted-foreground">{item.ancho_cm}×{item.alto_cm}cm</p>}
+                    {/* En el celular la cantidad y el precio van aquí; sus columnas se esconden. */}
+                    <p className="text-xs tabular-nums text-muted-foreground sm:hidden">
+                      {formatCantidad(item.cantidad)} × {formatCOP(item.precio_unitario)}
+                    </p>
+                    {item.ancho_cm && item.alto_cm && <p className="text-xs text-muted-foreground">{item.ancho_cm} × {item.alto_cm} cm</p>}
                     {detalleMedidasPorLado(medidasDeItem(item)) && (
                       <p className="text-xs text-amber-700">{detalleMedidasPorLado(medidasDeItem(item))}</p>
                     )}
@@ -490,9 +494,9 @@ export function CotizacionDetalle() {
                       <p className="mt-1 whitespace-pre-line border-l-2 pl-2 text-xs text-muted-foreground">{item.notas_cotizacion.trim()}</p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono">{formatCantidad(item.cantidad)}</td>
-                  <td className="px-4 py-3 text-right font-mono">{formatCOP(item.precio_unitario)}</td>
-                  <td className="px-4 py-3 text-right font-mono font-medium">{formatCOP(item.precio_total)}</td>
+                  <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{formatCantidad(item.cantidad)}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 text-right tabular-nums sm:table-cell">{formatCOP(item.precio_unitario)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right align-top font-medium tabular-nums sm:align-middle">{formatCOP(item.precio_total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -577,12 +581,12 @@ export function CotizacionDetalle() {
             {pagos && pagos.length > 0 && (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b text-left text-xs font-medium uppercase text-muted-foreground">
+                  <tr className="border-b text-left text-xs font-medium text-muted-foreground">
                     <th className="py-2">Recibo</th>
-                    <th className="py-2">Fecha</th>
-                    <th className="py-2">Tipo</th>
-                    <th className="py-2">Método</th>
-                    <th className="py-2">Recibió</th>
+                    <th className="hidden py-2 sm:table-cell">Fecha</th>
+                    <th className="hidden py-2 sm:table-cell">Tipo</th>
+                    <th className="hidden py-2 sm:table-cell">Método</th>
+                    <th className="hidden py-2 sm:table-cell">Recibió</th>
                     <th className="py-2 text-right">Monto</th>
                     {esAdmin && <th className="py-2" />}
                   </tr>
@@ -602,9 +606,13 @@ export function CotizacionDetalle() {
                           // Cobro anterior a los recibos: no tiene número.
                           <span className="text-muted-foreground" title="Cobro registrado antes de los recibos de pago">—</span>
                         )}
+                        {/* En el celular la fecha, el tipo y el método van aquí; sus columnas se esconden. */}
+                        <p className={`text-xs text-muted-foreground sm:hidden ${anulada ? 'line-through' : ''}`}>
+                          {formatFechaHora(pago.created_at)} · {TIPO_PAGO_LABEL[pago.tipo]} · {METODO_PAGO_LABEL[pago.metodo_pago]}
+                        </p>
                       </td>
-                      <td className={`py-2 ${anulada ? 'line-through' : ''}`}>{formatFechaHora(pago.created_at)}</td>
-                      <td className="py-2">
+                      <td className={`hidden py-2 sm:table-cell ${anulada ? 'line-through' : ''}`}>{formatFechaHora(pago.created_at)}</td>
+                      <td className="hidden py-2 sm:table-cell">
                         <span className={anulada ? 'line-through' : ''}>{TIPO_PAGO_LABEL[pago.tipo]}</span>
                         {pago.autorizado_por && (
                           <span className="ml-1 text-xs text-amber-700" title={pago.motivo_autorizacion ?? ''}>
@@ -612,11 +620,11 @@ export function CotizacionDetalle() {
                           </span>
                         )}
                       </td>
-                      <td className="py-2">{METODO_PAGO_LABEL[pago.metodo_pago]}</td>
-                      <td className="py-2 text-muted-foreground">
+                      <td className="hidden py-2 sm:table-cell">{METODO_PAGO_LABEL[pago.metodo_pago]}</td>
+                      <td className="hidden py-2 text-muted-foreground sm:table-cell">
                         {pago.usuario ? nombreCompleto(pago.usuario) : '—'}
                       </td>
-                      <td className={`py-2 text-right font-mono ${anulada ? 'line-through' : ''}`}>
+                      <td className={`whitespace-nowrap py-2 text-right align-top tabular-nums sm:align-middle ${anulada ? 'line-through' : ''}`}>
                         {formatCOP(pago.monto)}
                       </td>
                       {esAdmin && (
@@ -700,7 +708,9 @@ export function CotizacionDetalle() {
           desde 'borrador' el paso obligado es marcarla como enviada. */}
       {(cotizacion.estado === 'borrador' || cotizacion.estado === 'enviada') && (
         <div className="space-y-2">
-          <div className="flex gap-3">
+          {/* En el celular: el botón principal a todo el ancho arriba y los demás debajo,
+              repartidos; en escritorio, todos en una fila. */}
+          <div className="flex flex-wrap gap-3 [&>button]:flex-1 sm:flex-nowrap sm:[&>button]:flex-none">
             <Button
               variant="outline"
               onClick={() => navigate(`/cotizaciones/${id}/editar`)}
@@ -720,7 +730,7 @@ export function CotizacionDetalle() {
             )}
             {cotizacion.estado === 'borrador' ? (
               <Button
-                className="flex-1"
+                className="order-first h-auto min-h-10 !basis-full whitespace-normal py-2 sm:order-none sm:!basis-0 sm:!flex-1"
                 onClick={handleMarcarEnviada}
                 disabled={cambiarEstado.isPending}
               >
@@ -729,7 +739,7 @@ export function CotizacionDetalle() {
               </Button>
             ) : (
               <Button
-                className="flex-1"
+                className="order-first h-auto min-h-10 !basis-full whitespace-normal py-2 sm:order-none sm:!basis-0 sm:!flex-1"
                 onClick={() => (porCategoria ? setElegirOpen(true) : setPagoOpen(true))}
                 disabled={cambiarEstado.isPending}
               >
@@ -792,6 +802,15 @@ export function CotizacionDetalle() {
             navigate(`/cotizaciones/${destino}`, { state: origen })
           }}
         />
+      )}
+      {/* Acción destructiva al final de la página, como «Eliminar contacto» en Contactos. */}
+      {esAdmin && cotizacion.estado === 'vendida' && (
+        <div className="flex justify-center border-t border-gris-900/[0.06] pt-4">
+          <Button variant="ghost" className="text-apple-rojo hover:bg-apple-rojo/[0.07] hover:text-apple-rojo" onClick={() => setAnularCotizacionOpen(true)}>
+            <Ban className="h-4 w-4" />
+            Anular cotización
+          </Button>
+        </div>
       )}
       <AnularVentaDialog venta={aAnular} documento={cotizacion.numero} onClose={() => setAAnular(null)} />
       <AnularCotizacionDialog

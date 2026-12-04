@@ -1,23 +1,27 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { ReferenciaProducto, FormulaCorte } from '@/types/database'
 
 export function useReferencias() {
   return useQuery({
     queryKey: ['referencias'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('referencias_producto')
-        .select(`
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('referencias_producto')
+          .select(`
           *,
           tipo_producto:tipos_producto(*),
           plantilla:plantillas_producto(*),
           cortes:referencia_cortes(*)
         `)
-        .eq('activa', true)
-        .order('nombre')
-      if (error) throw error
-      return (data as ReferenciaProducto[]).map((r) => ({
+          .eq('activa', true)
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return (data as unknown as ReferenciaProducto[]).map((r) => ({
         ...r,
         cortes: r.cortes?.sort((a, b) => a.orden - b.orden) ?? [],
       }))
@@ -178,11 +182,14 @@ export function useItemsLibres() {
   return useQuery({
     queryKey: ['items_libres'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cotizacion_items')
-        .select('descripcion, precio_total')
-        .is('referencia_id', null)
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('cotizacion_items')
+          .select('descripcion, precio_total')
+          .is('referencia_id', null)
+          .order('id')
+          .range(desde, hasta),
+      )
 
       const porDescripcion = new Map<string, ItemLibreAgrupado>()
       for (const item of data as { descripcion: string; precio_total: number }[]) {

@@ -5,6 +5,18 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { PageLoader } from '@/components/shared/LoadingSpinner'
 
 import { LoginPage } from '@/pages/auth/LoginPage'
+import { RecuperarPasswordPage } from '@/pages/auth/RecuperarPasswordPage'
+import { RestablecerPasswordPage } from '@/pages/auth/RestablecerPasswordPage'
+import { CambiarPasswordPage } from '@/pages/auth/CambiarPasswordPage'
+import { PlataformaLayout } from '@/pages/plataforma/PlataformaLayout'
+import { ResumenPlataformaPage } from '@/pages/plataforma/ResumenPlataformaPage'
+import { VidrieriasPage } from '@/pages/plataforma/VidrieriasPage'
+import { VidrieriaDetallePage } from '@/pages/plataforma/VidrieriaDetallePage'
+import { DosPasosPage } from '@/pages/plataforma/DosPasosPage'
+import { CobrosPage } from '@/pages/plataforma/CobrosPage'
+import { UsuariosPlataformaPage } from '@/pages/plataforma/UsuariosPlataformaPage'
+import { AuditoriaPage } from '@/pages/plataforma/AuditoriaPage'
+import { SeguridadPage } from '@/pages/plataforma/SeguridadPage'
 import { DashboardPage } from '@/pages/dashboard/DashboardPage'
 import { InventarioPage } from '@/pages/inventario/InventarioPage'
 import { ProductosPage } from '@/pages/productos/ProductosPage'
@@ -23,10 +35,22 @@ import { TrabajadorDetallePage } from '@/pages/trabajadores/TrabajadorDetallePag
 
 /** Secciones del admin: el resto ve un aviso (la base igual no le devuelve nada). */
 function SoloAdmin({ children }: { children: React.ReactNode }) {
-  const { user, usuario, loading } = useAuth()
+  const { user, usuario, loading, perfilCargado } = useAuth()
   // `loading` baja antes de que llegue el perfil: con sesión y sin perfil aún, esperar.
-  if (loading || (user && !usuario)) return <PageLoader />
+  if (loading || (user && !perfilCargado)) return <PageLoader />
   if (usuario?.rol !== 'admin') return <Navigate to="/dashboard" replace />
+  return <>{children}</>
+}
+
+/**
+ * Solo los dueños del sistema (tabla plataforma_admins) y con 2FA confirmado en esta
+ * sesión. La base igual rechaza a los demás.
+ */
+function SoloPlataforma({ children }: { children: React.ReactNode }) {
+  const { user, loading, perfilCargado, esAdminPlataforma, aal } = useAuth()
+  if (loading || (user && !perfilCargado)) return <PageLoader />
+  if (!esAdminPlataforma) return <Navigate to="/dashboard" replace />
+  if (aal !== 'aal2') return <DosPasosPage />
   return <>{children}</>
 }
 
@@ -43,6 +67,7 @@ function APestana({ ruta, tab }: { ruta: string; tab: string }) {
 function RootRedirect() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader />
+  // ProtectedRoute manda al superadmin sin vidriería a su panel.
   return <Navigate to={user ? '/dashboard' : '/login'} replace />
 }
 
@@ -51,8 +76,22 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/recuperar" element={<RecuperarPasswordPage />} />
+      <Route path="/restablecer" element={<RestablecerPasswordPage />} />
+      <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
+        {/* Panel del superadmin: layout propio, aparte de la app de las vidrierías. */}
+        <Route element={<SoloPlataforma><PlataformaLayout /></SoloPlataforma>}>
+          <Route path="/plataforma" element={<ResumenPlataformaPage />} />
+          <Route path="/plataforma/vidrierias" element={<VidrieriasPage />} />
+          <Route path="/plataforma/vidrierias/:id" element={<VidrieriaDetallePage />} />
+          <Route path="/plataforma/cobros" element={<CobrosPage />} />
+          <Route path="/plataforma/usuarios" element={<UsuariosPlataformaPage />} />
+          <Route path="/plataforma/auditoria" element={<AuditoriaPage />} />
+          <Route path="/plataforma/seguridad" element={<SeguridadPage />} />
+        </Route>
+
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/inventario" element={<InventarioPage />} />

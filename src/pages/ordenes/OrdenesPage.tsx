@@ -1,4 +1,8 @@
+import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useState } from 'react'
+import { traerTodo } from '@/lib/traerTodo'
+import { useMostrarMas } from '@/hooks/useMostrarMas'
+import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
@@ -25,12 +29,13 @@ export function OrdenesPage() {
   const { data: ordenes, isLoading } = useQuery({
     queryKey: ['ordenes'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('ordenes_trabajo')
         .select('*, cliente:clientes(nombre, apellido), cotizacion:cotizaciones(condicion_pago)')
         .order('created_at', { ascending: false })
-      if (error) throw error
-      return data as (OrdenTrabajo & { cotizacion: { condicion_pago: CondicionPago } | null })[]
+        .order('id')
+        .range(d, h))
+      return data as unknown as (OrdenTrabajo & { cotizacion: { condicion_pago: CondicionPago } | null })[]
     },
   })
 
@@ -46,6 +51,8 @@ export function OrdenesPage() {
     return coincide && coincideEstado
   }) ?? []
 
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -53,7 +60,7 @@ export function OrdenesPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             data-busqueda
-            placeholder="Buscar por número o cliente..."
+            placeholder="Buscar por número o cliente"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             className="pl-9"
@@ -79,20 +86,41 @@ export function OrdenesPage() {
           ) : filtradas.length === 0 ? (
             <EmptyState title="No hay órdenes" description="Las órdenes se crean al aprobar cotizaciones" />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ListaMovil>
+              {pagina.visibles.map((orden) => {
+                const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
+                const cfg = estadoConfig[orden.estado]
+                const saldo = orden.cotizacion_id ? saldos?.get(orden.cotizacion_id) : undefined
+                return (
+                  <FilaMovil
+                    key={orden.id}
+                    titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
+                    subtitulo={`${orden.numero}${orden.fecha_entrega_estimada ? ` · entrega ${formatFecha(orden.fecha_entrega_estimada)}` : ''}`}
+                    valor={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
+                    detalle={
+                      !saldo ? null : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
+                      : <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
+                    }
+                    onClick={() => navigate(`/ordenes/${orden.id}`)}
+                  />
+                )
+              })}
+            </ListaMovil>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Número</th>
                     <th className="px-4 py-3">Cliente</th>
                     <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3">Fecha inicio</th>
-                    <th className="px-4 py-3">Entrega estimada</th>
+                    <th className="px-4 py-3">Inicio</th>
+                    <th className="px-4 py-3">Entrega</th>
                     <th className="px-4 py-3 text-right">Saldo</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtradas.map((orden) => {
+                  {pagina.visibles.map((orden) => {
                     const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
                     const cfg = estadoConfig[orden.estado]
                     const saldo = orden.cotizacion_id ? saldos?.get(orden.cotizacion_id) : undefined
@@ -107,22 +135,22 @@ export function OrdenesPage() {
                         className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                         onClick={() => navigate(`/ordenes/${orden.id}`)}
                       >
-                        <td className="px-4 py-3 font-mono text-xs font-medium">{orden.numero}</td>
-                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-gris-900">{orden.numero}</td>
+                        <td className="max-w-[16rem] truncate px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
                         <td className="px-4 py-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
-                        <td className="px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
                           {!saldo ? (
                             <span className="text-muted-foreground">—</span>
                           ) : sinAnticipo ? (
                             <Badge variant="destructive">Sin anticipo</Badge>
                           ) : estaLiquidada(saldo.saldo) ? (
-                            <span className="font-mono text-xs text-emerald-600">Pagada</span>
+                            <span className="text-[13px] text-apple-verde-texto">Pagada</span>
                           ) : (
                             <span className="inline-flex items-center gap-2">
                               {credito && <Badge variant="outline">Crédito</Badge>}
-                              <span className="font-mono text-xs text-amber-700">{formatCOP(saldo.saldo)}</span>
+                              <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
                             </span>
                           )}
                         </td>
@@ -132,6 +160,8 @@ export function OrdenesPage() {
                 </tbody>
               </table>
             </div>
+              <MostrarMas {...pagina} onVerMas={pagina.verMas} />
+            </>
           )}
         </CardContent>
       </Card>

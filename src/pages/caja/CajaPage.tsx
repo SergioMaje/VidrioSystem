@@ -79,7 +79,7 @@ export function CajaPage() {
           <h2 className="text-xl font-bold">Caja</h2>
           <Card className="border-amber-200">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-amber-800">
+              <CardTitle className="flex items-center gap-2 text-base">
                 <AlertTriangle className="h-4 w-4" />
                 La caja está abierta desde el {formatFecha(sesion.opened_at)}
               </CardTitle>

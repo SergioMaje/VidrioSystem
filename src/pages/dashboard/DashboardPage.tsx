@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
+import { traerTodo } from '@/lib/traerTodo'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Package, AlertTriangle, FileText, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight, HandCoins, Handshake } from 'lucide-react'
+import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight, Check } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
 import { expirarCotizacionesVencidas } from '@/hooks/useCotizaciones'
 import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
@@ -19,8 +20,17 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 
 const MESES_ESP = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
-type StockBajoItem = { id: string; nombre: string; stock_actual: number; stock_minimo: number }
-type PipelineConteo = Record<OrdenTrabajo['estado'], number> & { entregadasMes: number }
+type StockBajoItem = { id: string; nombre: string; stock_actual: number; stock_minimo: number; unidad_medida: { simbolo: string } | null }
+type PipelineConteo = Record<OrdenTrabajo['estado'], number> & {
+  entregadasMes: number
+  /** Órdenes de cada etapa cuya entrega estimada ya pasó. */
+  atrasadas: Partial<Record<OrdenTrabajo['estado'], number>>
+}
+
+/** Fecha local AAAA-MM-DD; toISOString usa UTC y en la noche de Colombia ya es el día siguiente. */
+function fechaLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -39,16 +49,18 @@ export function DashboardPage() {
     queryFn: async () => {
       // PostgREST no soporta comparar dos columnas entre sí en el query string,
       // así que se filtra en el cliente sobre los items activos.
-      const { data } = await supabase
+      const data = (await traerTodo((d, h) => supabase
         .from('items_inventario')
-        .select('id, nombre, stock_actual, stock_minimo')
+        .select('id, nombre, stock_actual, stock_minimo, unidad_medida:unidades_medida(simbolo)')
         .eq('activo', true)
+        .order('id')
+        .range(d, h))) as unknown as StockBajoItem[]
       const bajos = (data ?? [] as StockBajoItem[])
         .filter((item) => item.stock_actual <= item.stock_minimo)
         .sort((a, b) => a.stock_actual - b.stock_actual)
       // `total` alimenta la métrica y `top` la lista de alertas: recortar antes
       // dejaba la tarjeta clavada en 5 aunque faltaran muchos más items.
-      return { total: bajos.length, top: bajos.slice(0, 5) }
+      return { total: bajos.length, agotados: bajos.filter((i) => i.stock_actual <= 0).length, top: bajos.slice(0, 5) }
     },
   })
 
@@ -58,11 +70,12 @@ export function DashboardPage() {
       await expirarCotizacionesVencidas()
       // Se cuentan envíos, no filas: un envío con tres opciones es una sola
       // cotización pendiente para el cliente.
-      const { data, error } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('cotizaciones')
         .select('id, grupo_id')
         .in('estado', ['borrador', 'enviada'])
-      if (error) throw error
+        .order('id')
+        .range(d, h))
       return new Set((data as { id: string; grupo_id: string | null }[]).map((c) => c.grupo_id ?? c.id)).size
     },
   })
@@ -70,15 +83,18 @@ export function DashboardPage() {
   const { data: pipeline } = useQuery({
     queryKey: ['dashboard_pipeline'],
     queryFn: async (): Promise<PipelineConteo> => {
-      const inicioMes = new Date()
-      inicioMes.setDate(1)
-      const inicioMesStr = inicioMes.toISOString().split('T')[0]
+      const hoy = new Date()
+      const hoyStr = fechaLocal(hoy)
+      const inicioMesStr = fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1))
+      const contarAtrasadas = (estado: OrdenTrabajo['estado']) =>
+        supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', estado).lt('fecha_entrega_estimada', hoyStr)
 
-      const [pendiente, enProduccion, lista, entregadasMes] = await Promise.all([
+      const [pendiente, enProduccion, lista, entregadasMes, ...atrasadas] = await Promise.all([
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'pendiente'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'en_produccion'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'lista'),
         supabase.from('ordenes_trabajo').select('*', { count: 'exact', head: true }).eq('estado', 'entregada').gte('fecha_entrega_real', inicioMesStr),
+        ...ESTADOS_ACTIVOS.map(contarAtrasadas),
       ])
 
       return {
@@ -88,6 +104,7 @@ export function DashboardPage() {
         entregada: 0,
         cancelada: 0,
         entregadasMes: entregadasMes.count ?? 0,
+        atrasadas: Object.fromEntries(ESTADOS_ACTIVOS.map((e, i) => [e, atrasadas[i].count ?? 0])),
       }
     },
   })
@@ -113,9 +130,9 @@ export function DashboardPage() {
       hace5Meses.setDate(1)
       const desde = hace5Meses.toISOString().split('T')[0]
 
-      const [{ data: cots }, { data: ords }] = await Promise.all([
-        supabase.from('cotizaciones').select('created_at').gte('created_at', desde),
-        supabase.from('ordenes_trabajo').select('created_at').gte('created_at', desde),
+      const [cots, ords] = await Promise.all([
+        traerTodo((d, h) => supabase.from('cotizaciones').select('created_at').gte('created_at', desde).order('id').range(d, h)),
+        traerTodo((d, h) => supabase.from('ordenes_trabajo').select('created_at').gte('created_at', desde).order('id').range(d, h)),
       ])
 
       const meses: { mes: string; key: string; cotizaciones: number; ordenes: number }[] = []
@@ -148,10 +165,12 @@ export function DashboardPage() {
   const { data: topClientes } = useQuery({
     queryKey: ['dashboard_top_clientes'],
     queryFn: async () => {
-      const { data } = await supabase
+      const data = await traerTodo((d, h) => supabase
         .from('cotizaciones')
         .select('cliente_id, total, cliente:clientes(nombre, apellido)')
         .eq('estado', 'vendida')
+        .order('id')
+        .range(d, h))
 
       if (!data) return []
 
@@ -199,115 +218,159 @@ export function DashboardPage() {
   )
   const creditoVencidas = (cartera ?? []).filter((f) => f.estado === 'vencida').length
 
-  const saludo = usuario ? getSaludo(usuario.nombre) : 'Bienvenido'
+  // Se elige una vez al entrar (cuando llega el nombre): no cambia con cada recarga de datos.
+  const nombre = usuario?.nombre
+  const saludo = useMemo(() => (nombre ? getSaludo(nombre) : 'Hola'), [nombre])
 
   // `to` deja cada métrica en su listado con el filtro ya aplicado, para que el
   // número de la tarjeta y el de la página coincidan.
-  const metricas = [
-    { label: 'Total items inventario', value: totalItems ?? 0, icon: Package, color: 'text-blue-600', bg: 'bg-blue-50', to: '/inventario' },
-    { label: 'Items con stock bajo', value: stockBajo?.total ?? 0, icon: AlertTriangle, color: 'text-yellow-600', bg: 'bg-yellow-50', to: '/inventario?stock=bajo' },
-    { label: 'Cotizaciones pendientes', value: cotizacionesPendientes ?? 0, icon: FileText, color: 'text-purple-600', bg: 'bg-purple-50', to: '/cotizaciones?estado=pendientes' },
-    { label: 'Cotizaciones por cobrar', value: morosas?.length ?? 0, icon: Wallet, color: 'text-red-600', bg: 'bg-red-50', to: '/cotizaciones?estado=por_cobrar' },
-    { label: 'Por desembolsar (financieras)', value: formatCOP(totalPorDesembolsar), icon: HandCoins, color: 'text-violet-600', bg: 'bg-violet-50', to: '/reportes?tab=financieras' },
+  const metricas: { label: string; value: string | number; to: string; alerta?: boolean }[] = [
+    { label: 'Materiales en inventario', value: totalItems ?? 0, to: '/inventario' },
+    { label: 'Materiales por agotarse', value: stockBajo?.total ?? 0, to: '/inventario?stock=bajo', alerta: (stockBajo?.total ?? 0) > 0 },
+    { label: 'Cotizaciones pendientes', value: cotizacionesPendientes ?? 0, to: '/cotizaciones?estado=pendientes' },
+    { label: 'Cotizaciones por cobrar', value: morosas?.length ?? 0, to: '/cotizaciones?estado=por_cobrar' },
+    { label: 'Por desembolsar (financieras)', value: formatCOP(totalPorDesembolsar), to: '/reportes?tab=financieras' },
     {
       label: creditoVencidas > 0
         ? `Cartera a crédito · ${creditoVencidas} vencida${creditoVencidas === 1 ? '' : 's'}`
         : 'Cartera a crédito',
       value: formatCOP(creditoPorCobrar),
-      icon: Handshake,
-      color: creditoVencidas > 0 ? 'text-red-600' : 'text-teal-600',
-      bg: creditoVencidas > 0 ? 'bg-red-50' : 'bg-teal-50',
       to: '/caja?tab=cartera',
+      alerta: creditoVencidas > 0,
     },
   ]
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">{saludo}</h2>
-        <p className="text-muted-foreground">Aquí tienes el resumen de hoy</p>
+        <h2 className="text-[32px] font-bold leading-tight tracking-[-0.02em]">{saludo}</h2>
+        <p className="mt-1 text-[15px] text-gris-500">Aquí tienes el resumen de hoy</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {metricas.map(({ label, value, icon: Icon, color, bg, to }) => (
-          <Card key={label} className="transition-shadow hover:shadow-md">
-            <button
-              type="button"
-              onClick={() => navigate(to)}
-              aria-label={`${label}: ${value}. Ver listado`}
-              className="group flex w-full items-center gap-4 rounded-lg p-6 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <div className={`rounded-full p-3 ${bg}`}>
-                <Icon className={`h-5 w-5 ${color}`} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-2xl font-bold">{value}</p>
-                <p className="text-xs text-muted-foreground">{label}</p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-            </button>
-          </Card>
+      {/* Cifras en una sola franja de vidrio con líneas finas, como en el panel. */}
+      <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] grid-cols-2 lg:grid-cols-3">
+        {metricas.map(({ label, value, to, alerta }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => navigate(to)}
+            aria-label={`${label}: ${value}. Ver listado`}
+            className="group flex items-center gap-3 bg-superficie/90 px-4 py-4 text-left sm:px-6 sm:py-5 transition-colors hover:bg-superficie focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-apple-azul/25"
+          >
+            <div className="min-w-0 flex-1">
+              <p className={alerta ? 'text-[12px] font-medium leading-snug text-apple-naranja-texto sm:text-[13px]' : 'text-[12px] leading-snug text-gris-500 sm:text-[13px]'}>{label}</p>
+              <p className="mt-1 text-[19px] font-semibold leading-tight tracking-[-0.02em] text-gris-900 tabular-nums sm:text-[28px]">{value}</p>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-gris-400 opacity-0 transition-opacity group-hover:opacity-100" />
+          </button>
         ))}
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Factory className="h-5 w-5" />
-            Pipeline de producción
+            <Factory className="h-[18px] w-[18px] text-gris-500" />
+            Producción en el taller
           </CardTitle>
-          <CardDescription>Órdenes en taller por etapa — haz clic para ver el listado</CardDescription>
+          <CardDescription>
+            {pipeline
+              ? `${ESTADOS_ACTIVOS.reduce((t, e) => t + pipeline[e], 0)} órdenes en el taller · ${pipeline.entregadasMes} entregada${pipeline.entregadasMes === 1 ? '' : 's'} este mes`
+              : 'Órdenes en el taller por etapa'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {!pipeline ? (
             <LoadingSpinner className="py-8" />
           ) : (
-            <>
-              <div className="grid grid-cols-3 gap-3">
-                {ESTADOS_ACTIVOS.map((estado) => {
-                  const cfg = ESTADOS_ORDEN_CONFIG[estado]
-                  return (
-                    <button
-                      key={estado}
-                      type="button"
-                      onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
-                      className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center transition-colors hover:bg-accent"
-                    >
-                      <span className="text-2xl font-bold">{pipeline[estado]}</span>
-                      <Badge variant={cfg.variant} className="text-xs">{cfg.label}</Badge>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="mt-3 text-center text-xs text-muted-foreground">
-                Entregadas este mes: <span className="font-semibold text-foreground">{pipeline.entregadasMes}</span>
-              </p>
-            </>
+            (() => {
+              const total = ESTADOS_ACTIVOS.reduce((t, e) => t + pipeline[e], 0)
+              const COLOR: Record<string, string> = { pendiente: 'bg-gris-400', en_produccion: 'bg-apple-azul', lista: 'bg-apple-verde' }
+              return (
+                <>
+                  {/* Barra única con la proporción de cada etapa, como el almacenamiento del iPhone. */}
+                  <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-gris-900/[0.06]">
+                    {total > 0 &&
+                      ESTADOS_ACTIVOS.map((estado) =>
+                        pipeline[estado] > 0 ? (
+                          <div key={estado} className={COLOR[estado]} style={{ width: `${(pipeline[estado] / total) * 100}%` }} />
+                        ) : null
+                      )}
+                  </div>
+                  {/* Leyenda directo sobre la tarjeta, sin caja propia: solo líneas finas entre columnas. */}
+                  <div className="mt-3 grid grid-cols-3 divide-x divide-gris-900/[0.08]">
+                    {ESTADOS_ACTIVOS.map((estado) => (
+                      <button
+                        key={estado}
+                        type="button"
+                        onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
+                        className="group flex items-center gap-1 px-2.5 py-2.5 text-left first:pl-0 sm:gap-2 sm:px-4 sm:first:pl-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-gris-500 sm:text-[13px]">
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${COLOR[estado]}`} aria-hidden />
+                            {ESTADOS_ORDEN_CONFIG[estado].label}
+                          </p>
+                          <p className="mt-0.5 text-[24px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-gris-900">
+                            {pipeline[estado]}
+                          </p>
+                          {(() => {
+                            const n = pipeline.atrasadas[estado] ?? 0
+                            return (
+                              <p className={`mt-0.5 whitespace-nowrap text-[12px] sm:text-[13px] ${n > 0 ? 'text-apple-rojo-texto' : 'text-gris-400'}`}>
+                                {n > 0 ? `${n} atrasada${n === 1 ? '' : 's'}` : 'Al día'}
+                              </p>
+                            )
+                          })()}
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-colors group-hover:text-gris-500" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )
+            })()
           )}
         </CardContent>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUp className="h-[18px] w-[18px] text-gris-500" />
               Actividad mensual
             </CardTitle>
-            <CardDescription>Cotizaciones y órdenes de los últimos 6 meses</CardDescription>
+            {/* La leyenda es el resumen: qué color es qué y cuánto va este mes. */}
+            <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[13px] text-gris-500">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-apple-azul" aria-hidden />
+                Cotizaciones
+                {datosGrafico && <span className="font-medium tabular-nums text-gris-900">{datosGrafico[datosGrafico.length - 1]?.cotizaciones ?? 0}</span>}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-apple-azul/35" aria-hidden />
+                Órdenes
+                {datosGrafico && <span className="font-medium tabular-nums text-gris-900">{datosGrafico[datosGrafico.length - 1]?.ordenes ?? 0}</span>}
+              </span>
+              <span className="text-gris-400">este mes</span>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-1">
             {!datosGrafico ? (
               <LoadingSpinner className="py-8" />
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={datosGrafico}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="mes" className="text-xs" />
-                  <YAxis className="text-xs" allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="ordenes" name="Órdenes" fill="hsl(var(--primary) / 0.4)" radius={[4, 4, 0, 0]} />
+              <ResponsiveContainer width="100%" height="100%" minHeight={240}>
+                <BarChart data={datosGrafico} barGap={3}>
+                  <CartesianGrid stroke="#f0f0f2" vertical={false} />
+                  <XAxis dataKey="mes" tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#737378' }} axisLine={false} tickLine={false} allowDecimals={false} width={36} tickFormatter={(v: number) => v.toLocaleString('es-CO')} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(0,0,0,0.035)', radius: 8 }}
+                    contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.08), 0 10px 30px -10px rgba(0,0,0,0.25)', fontSize: 12 }}
+                    formatter={(v: number) => v.toLocaleString('es-CO')}
+                  />
+                  <Bar dataKey="cotizaciones" name="Cotizaciones" fill="#0071e3" radius={[5, 5, 0, 0]} maxBarSize={22} />
+                  <Bar dataKey="ordenes" name="Órdenes" fill="#0071e3" fillOpacity={0.35} radius={[5, 5, 0, 0]} maxBarSize={22} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -316,104 +379,127 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-yellow-600">
-              <AlertTriangle className="h-5 w-5" />
-              Alertas de stock
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-[18px] w-[18px] text-apple-naranja" />
+              Por reponer
             </CardTitle>
-            <CardDescription>Items que requieren reabastecimiento</CardDescription>
+            <CardDescription>
+              {!stockBajo || stockBajo.total === 0
+                ? 'Materiales en el mínimo o por debajo'
+                : `${stockBajo.total} material${stockBajo.total === 1 ? '' : 'es'}${stockBajo.agotados ? ` · ${stockBajo.agotados} agotado${stockBajo.agotados === 1 ? '' : 's'}` : ''}`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {!stockBajo ? (
               <LoadingSpinner />
             ) : stockBajo.total === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">Todo el inventario está en orden</p>
+              <p className="flex items-center justify-center gap-1.5 py-4 text-sm text-apple-verde-texto">
+                <Check className="h-4 w-4" />
+                Todo el inventario está en orden
+              </p>
             ) : (
-              <div className="space-y-3">
-                {stockBajo.top.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(`/inventario?stock=bajo&q=${encodeURIComponent(item.nombre)}`)}
-                    className="flex w-full items-center justify-between rounded-md bg-yellow-50 px-3 py-2 text-left transition-colors hover:bg-yellow-100"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{item.nombre}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Stock: {formatCantidad(item.stock_actual)} / Mín: {formatCantidad(item.stock_minimo)}
-                      </p>
-                    </div>
-                    <Badge variant={item.stock_actual === 0 ? 'destructive' : 'warning'}>
-                      {item.stock_actual === 0 ? 'Sin stock' : 'Bajo'}
-                    </Badge>
-                  </button>
-                ))}
+              <>
+                {/* Lista agrupada al estilo de Ajustes: líneas finas, color solo en el estado. */}
+                <div className="divide-y divide-gris-900/[0.06] overflow-hidden rounded-xl bg-gris-900/[0.025]">
+                  {stockBajo.top.map((item) => {
+                    const agotado = item.stock_actual <= 0
+                    const unidad = item.unidad_medida?.simbolo ? ` ${item.unidad_medida.simbolo}` : ''
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => navigate(`/inventario?stock=bajo&q=${encodeURIComponent(item.nombre)}`)}
+                        className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-gris-900/[0.035]"
+                      >
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${agotado ? 'bg-apple-rojo' : 'bg-apple-naranja'}`} aria-hidden />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-gris-900">{item.nombre}</p>
+                          <p className="text-xs text-gris-500 tabular-nums">
+                            {agotado
+                              ? item.stock_actual < 0
+                                ? `Faltan ${formatCantidad(-item.stock_actual)}${unidad}`
+                                : 'No queda nada'
+                              : `Quedan ${formatCantidad(item.stock_actual)}${unidad}`}
+                            {item.stock_minimo > 0 && ` · mínimo ${formatCantidad(item.stock_minimo)}${unidad}`}
+                          </p>
+                        </div>
+                        <span className={`shrink-0 text-xs font-medium ${agotado ? 'text-apple-rojo-texto' : 'text-apple-naranja-texto'}`}>
+                          {agotado ? 'Agotado' : 'Por agotarse'}
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
+                      </button>
+                    )
+                  })}
+                </div>
                 {stockBajo.total > stockBajo.top.length && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/inventario?stock=bajo')}
-                    className="text-xs text-muted-foreground underline-offset-2 hover:underline"
-                  >
-                    +{stockBajo.total - stockBajo.top.length} más
-                  </button>
+                  <Button variant="link" size="sm" className="mt-2 h-auto px-0" onClick={() => navigate('/inventario?stock=bajo')}>
+                    Ver los {stockBajo.total}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
                 )}
-              </div>
+              </>
             )}
           </CardContent>
         </Card>
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-red-600">
-            <Wallet className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2">
+            <Wallet className="h-[18px] w-[18px] text-apple-rojo" />
             Cuentas por cobrar
           </CardTitle>
-          <CardDescription>Cotizaciones vendidas con saldo pendiente — haz clic para cobrar</CardDescription>
+          <CardDescription>
+            {morosas && morosas.length > 0
+              ? `${formatCOP(carteraTotal)} en ${morosas.length} venta${morosas.length === 1 ? '' : 's'} con saldo`
+              : 'Ventas con saldo pendiente'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {!morosas ? (
             <LoadingSpinner />
           ) : morosas.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">No hay saldos pendientes</p>
+            <p className="flex items-center justify-center gap-1.5 py-4 text-sm text-apple-verde-texto"><Check className="h-4 w-4" />Nadie te debe nada</p>
           ) : (
             <>
-              <div className="divide-y">
+              <div className="divide-y divide-gris-900/[0.06]">
                 {morosas.slice(0, 6).map((m) => (
                   <div
                     key={m.cotizacion_id}
                     {...FILA_NAVEGABLE}
-                    className={`flex cursor-pointer items-center justify-between py-3 transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
+                    className={`group -mx-2 flex cursor-pointer items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-gris-900/[0.03] ${filaNavegableClase}`}
                     onClick={() => navigate(`/cotizaciones/${m.cotizacion_id}`)}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{m.numero}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {m.cliente} · Abonado {formatCOP(m.total_abonado)} de {formatCOP(m.total)}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline gap-2 text-sm">
+                        <span className="min-w-0 truncate font-medium text-gris-900">{m.cliente}</span>
+                        <span className="shrink-0 font-mono text-xs text-gris-400">{m.numero}</span>
                       </p>
+                      {/* Barra de lo abonado: se entiende de un vistazo, sin leer cifras. */}
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1 w-24 overflow-hidden rounded-full bg-gris-900/[0.07]">
+                          <div className="h-full rounded-full bg-apple-verde" style={{ width: `${Math.min(100, Math.max(0, m.pct_abonado))}%` }} />
+                        </div>
+                        <span className="text-xs text-gris-500 tabular-nums">
+                          {m.pct_abonado > 0 ? `${m.pct_abonado} % abonado de ${formatCOP(m.total)}` : `Sin abonos · total ${formatCOP(m.total)}`}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-red-600">{formatCOP(m.saldo)}</p>
-                      <Badge variant="destructive">{m.pct_abonado}%</Badge>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-semibold tabular-nums text-gris-900">{formatCOP(m.saldo)}</p>
+                      <p className="text-[11px] text-gris-400">por cobrar</p>
                     </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                   </div>
                 ))}
               </div>
-              <div className="mt-3 flex items-center justify-between text-xs">
-                {morosas.length > 6 ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/cotizaciones')}
-                    className="text-muted-foreground underline-offset-2 hover:underline"
-                  >
-                    +{morosas.length - 6} más
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <span className="text-muted-foreground">
-                  Cartera pendiente: <span className="font-semibold text-foreground">{formatCOP(carteraTotal)}</span>
-                </span>
-              </div>
+              {morosas.length > 6 && (
+                <Button variant="link" size="sm" className="mt-2 h-auto px-0" onClick={() => navigate('/cotizaciones?estado=por_cobrar')}>
+                  Ver las {morosas.length}
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              )}
             </>
           )}
         </CardContent>
@@ -422,10 +508,10 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Top clientes
+            <Users className="h-[18px] w-[18px] text-gris-500" />
+            Mejores clientes
           </CardTitle>
-          <CardDescription>Clientes con mayor valor en cotizaciones vendidas</CardDescription>
+          <CardDescription>Quienes más te han comprado</CardDescription>
         </CardHeader>
         <CardContent>
           {!topClientes ? (
@@ -433,19 +519,23 @@ export function DashboardPage() {
           ) : topClientes.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No hay cotizaciones vendidas aún</p>
           ) : (
-            <div className="divide-y">
+            <div className="space-y-4">
               {topClientes.map((cliente, i) => (
-                <div key={cliente.nombre} className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium">{cliente.nombre}</p>
-                      <p className="text-xs text-muted-foreground">{cliente.cotizaciones} cotización{cliente.cotizaciones !== 1 ? 'es' : ''}</p>
+                <div key={cliente.nombre} className="flex items-start gap-3">
+                  <span className="mt-px w-4 shrink-0 text-right text-[13px] font-medium tabular-nums text-gris-400">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-3">
+                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-gris-900" title={cliente.nombre}>{cliente.nombre}</p>
+                      <p className="shrink-0 text-sm font-semibold tabular-nums text-gris-900">{formatCOP(cliente.total)}</p>
                     </div>
+                    {/* Barra relativa al primero, como el tiempo de uso del iPhone. */}
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-gris-900/[0.06]">
+                      <div className="h-full rounded-full bg-apple-azul/80" style={{ width: `${(cliente.total / topClientes[0].total) * 100}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-gris-400">
+                      {cliente.cotizaciones} venta{cliente.cotizaciones !== 1 ? 's' : ''}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold">{formatCOP(cliente.total)}</p>
                 </div>
               ))}
             </div>
@@ -453,13 +543,15 @@ export function DashboardPage() {
         </CardContent>
       </Card>
 
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
-            Entregas próximas y atrasadas
+            <Truck className="h-[18px] w-[18px] text-gris-500" />
+            Entregas
           </CardTitle>
-          <CardDescription>Órdenes activas ordenadas por fecha de entrega</CardDescription>
+          <CardDescription>Lo atrasado primero, luego lo que viene</CardDescription>
         </CardHeader>
         <CardContent>
           {!entregas ? (
@@ -467,35 +559,39 @@ export function DashboardPage() {
           ) : entregas.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No hay órdenes activas</p>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y divide-gris-900/[0.06]">
               {entregas.map((orden) => {
                 const cliente = orden.cliente as { nombre: string; apellido: string } | undefined
                 const cfg = ESTADOS_ORDEN_CONFIG[orden.estado]
                 const dias = orden.fecha_entrega_estimada ? diasHasta(orden.fecha_entrega_estimada) : null
+                // Cuándo, en palabras y con un solo color según la urgencia.
+                const cuando =
+                  dias === null ? { texto: 'Sin fecha', clase: 'text-gris-400' }
+                  : dias < 0 ? { texto: `Atrasada ${Math.abs(dias)} día${Math.abs(dias) === 1 ? '' : 's'}`, clase: 'text-apple-rojo-texto' }
+                  : dias === 0 ? { texto: 'Hoy', clase: 'text-apple-naranja-texto' }
+                  : dias === 1 ? { texto: 'Mañana', clase: 'text-apple-naranja-texto' }
+                  : { texto: `En ${dias} días`, clase: dias <= 3 ? 'text-apple-naranja-texto' : 'text-gris-500' }
+                const PUNTO: Record<string, string> = { pendiente: 'bg-gris-400', en_produccion: 'bg-apple-azul', lista: 'bg-apple-verde' }
                 return (
                   <div
                     key={orden.id}
                     {...FILA_NAVEGABLE}
-                    className={`flex cursor-pointer items-center justify-between py-3 transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
+                    className={`group -mx-2 flex cursor-pointer items-center gap-4 rounded-lg px-2 py-3 transition-colors hover:bg-gris-900/[0.03] ${filaNavegableClase}`}
                     onClick={() => navigate(`/ordenes/${orden.id}`)}
                   >
-                    <div>
-                      <p className="text-sm font-medium">{orden.numero}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {cliente ? nombreCompleto(cliente) : '—'}
-                        {orden.fecha_entrega_estimada && ` · Entrega: ${formatFecha(orden.fecha_entrega_estimada)}`}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline gap-2 text-sm">
+                        <span className="min-w-0 truncate font-medium text-gris-900">{cliente ? nombreCompleto(cliente) : 'Sin cliente'}</span>
+                        <span className="shrink-0 font-mono text-xs text-gris-400">{orden.numero}</span>
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-gris-500">
+                        <span className={`h-1.5 w-1.5 rounded-full ${PUNTO[orden.estado] ?? 'bg-gris-400'}`} aria-hidden />
+                        {cfg.label}
+                        {orden.fecha_entrega_estimada && <span className="text-gris-400">· {formatFecha(orden.fecha_entrega_estimada)}</span>}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={cfg.variant}>{cfg.label}</Badge>
-                      {dias === null ? (
-                        <span className="text-xs text-muted-foreground">Sin fecha</span>
-                      ) : (
-                        <Badge variant={dias < 0 ? 'destructive' : dias <= 3 ? 'warning' : 'outline'}>
-                          {dias < 0 ? `Vencida ${Math.abs(dias)}d` : dias === 0 ? 'Hoy' : `En ${dias}d`}
-                        </Badge>
-                      )}
-                    </div>
+                    <span className={`shrink-0 text-sm font-medium tabular-nums ${cuando.clase}`}>{cuando.texto}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-gris-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                   </div>
                 )
               })}

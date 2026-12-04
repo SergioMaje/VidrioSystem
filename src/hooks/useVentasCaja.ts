@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { TOLERANCIA, anticipoMinimo, cumpleAnticipoMinimo, estaLiquidada, excedeSaldo, tipoDePago } from '@/lib/pagos'
 import { finDeDia, formatCOP, nombreCompleto } from '@/lib/utils'
 import type {
@@ -27,14 +28,17 @@ export function useVentasSesion(sessionId: string | undefined) {
   return useQuery({
     queryKey: ['ventas-sesion', sessionId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ventas')
-        .select(
-          '*, cotizacion:cotizaciones(numero, cliente:clientes(nombre, apellido)), venta_mostrador:ventas_mostrador(numero, cliente:clientes(nombre, apellido)), usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido)'
-        )
-        .eq('session_id', sessionId as string)
-        .order('created_at')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('ventas')
+          .select(
+            '*, cotizacion:cotizaciones(numero, cliente:clientes(nombre, apellido)), venta_mostrador:ventas_mostrador(numero, cliente:clientes(nombre, apellido)), usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido)'
+          )
+          .eq('session_id', sessionId as string)
+          .order('created_at')
+          .order('id')
+          .range(desde, hasta),
+      )
       return data as unknown as VentaConCotizacion[]
     },
     enabled: !!sessionId,
@@ -53,17 +57,20 @@ export function useVentasPeriodo(desde: string, hasta: string) {
   return useQuery({
     queryKey: ['ventas-periodo', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ventas')
-        .select(
-          // `ventas` tiene dos FK a `usuarios` (usuario_id y autorizado_por): sin el
-          // hint explícito PostgREST no sabe cuál usar y responde 300 (PGRST201).
-          '*, cotizacion:cotizaciones(numero, cliente:clientes(nombre, apellido)), venta_mostrador:ventas_mostrador(numero, cliente:clientes(nombre, apellido)), usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido), anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido)'
-        )
-        .gte('created_at', desde)
-        .lt('created_at', finDeDia(hasta))
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('ventas')
+          .select(
+            // `ventas` tiene dos FK a `usuarios` (usuario_id y autorizado_por): sin el
+            // hint explícito PostgREST no sabe cuál usar y responde 300 (PGRST201).
+            '*, cotizacion:cotizaciones(numero, cliente:clientes(nombre, apellido)), venta_mostrador:ventas_mostrador(numero, cliente:clientes(nombre, apellido)), usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido), anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido)'
+          )
+          .gte('created_at', desde)
+          .lt('created_at', finDeDia(hasta))
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )
       return data as unknown as VentaReporte[]
     },
     enabled: !!desde && !!hasta,
@@ -97,15 +104,18 @@ export function usePagosCotizacion(cotizacionId: string | null | undefined) {
   return useQuery({
     queryKey: ['pagos-cotizacion', cotizacionId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ventas')
-        // Mismo motivo que en useVentasPeriodo: el hint de FK es obligatorio.
-        .select(
-          '*, usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido), anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido)'
-        )
-        .eq('cotizacion_id', cotizacionId as string)
-        .order('created_at')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('ventas')
+          // Mismo motivo que en useVentasPeriodo: el hint de FK es obligatorio.
+          .select(
+            '*, usuario:usuarios!ventas_usuario_id_fkey(nombre, apellido), anulado_por_usuario:usuarios!ventas_anulado_por_fkey(nombre, apellido)'
+          )
+          .eq('cotizacion_id', cotizacionId as string)
+          .order('created_at')
+          .order('id')
+          .range(desde, hasta),
+      )
       return data as unknown as PagoConUsuario[]
     },
     enabled: !!cotizacionId,
@@ -121,10 +131,11 @@ export function useSaldos() {
   return useQuery({
     queryKey: ['saldos'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('cotizaciones_saldo').select('*')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase.from('cotizaciones_saldo').select('*').order('cotizacion_id').range(desde, hasta),
+      )
       const porCotizacion = new Map<string, CotizacionSaldo>()
-      for (const fila of (data ?? []) as CotizacionSaldo[]) {
+      for (const fila of data as unknown as CotizacionSaldo[]) {
         porCotizacion.set(fila.cotizacion_id, fila)
       }
       return porCotizacion
@@ -159,24 +170,27 @@ export function useCotizacionesMorosas() {
     queryFn: async (): Promise<CotizacionMorosa[]> => {
       // `cotizaciones_saldo` es una vista sin FK: PostgREST no puede embeber el
       // cliente desde ahí, así que se traen las dos partes y se cruzan aquí.
-      const [{ data: cotizaciones, error: cotError }, { data: saldos, error: saldoError }] =
-        await Promise.all([
+      const [cotizaciones, saldos] = await Promise.all([
+        traerTodo((desde, hasta) =>
           supabase
             .from('cotizaciones')
             .select('id, numero, fecha_emision, cliente:clientes(nombre, apellido)')
-            .eq('estado', 'vendida'),
-          supabase.from('cotizaciones_saldo').select('*'),
-        ])
-      if (cotError) throw cotError
-      if (saldoError) throw saldoError
+            .eq('estado', 'vendida')
+            .order('id')
+            .range(desde, hasta),
+        ),
+        traerTodo((desde, hasta) =>
+          supabase.from('cotizaciones_saldo').select('*').order('cotizacion_id').range(desde, hasta),
+        ),
+      ])
 
       const porCotizacion = new Map<string, CotizacionSaldo>()
-      for (const fila of (saldos ?? []) as CotizacionSaldo[]) {
+      for (const fila of saldos as unknown as CotizacionSaldo[]) {
         porCotizacion.set(fila.cotizacion_id, fila)
       }
 
       const morosas: CotizacionMorosa[] = []
-      for (const cot of (cotizaciones ?? []) as unknown as CotizacionVendida[]) {
+      for (const cot of cotizaciones as unknown as CotizacionVendida[]) {
         const saldo = porCotizacion.get(cot.id)
         if (!saldo || estaLiquidada(saldo.saldo)) continue
         morosas.push({

@@ -1,3 +1,4 @@
+import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { useMemo } from 'react'
 import { Download, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -117,25 +118,23 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Cifra titulo="Ingresos" valor={ingresos.total} clase="text-emerald-700" />
-        <Cifra titulo="Gastos" valor={totalEgresos} clase="text-amber-700" />
-        <Cifra titulo="Nómina pagada" valor={totalNomina} />
-        <Cifra
-          titulo={resultado >= 0 ? 'Quedó' : 'Faltó'}
-          valor={Math.abs(resultado)}
-          clase={resultado >= 0 ? 'text-emerald-700' : 'text-destructive'}
-          destacado
-        />
-      </div>
+      <FranjaCifras
+        cifras={[
+          { titulo: 'Ingresos', valor: formatCOP(ingresos.total) },
+          { titulo: 'Gastos', valor: formatCOP(totalEgresos) },
+          { titulo: 'Nómina pagada', valor: formatCOP(totalNomina) },
+          { titulo: resultado >= 0 ? 'Quedó' : 'Faltó', valor: formatCOP(Math.abs(resultado)), tono: resultado >= 0 ? 'verde' : 'rojo' },
+        ]}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* La nómina necesita ancho: en portátiles va debajo del resumen, no al lado. */}
+      <div className="grid gap-4 2xl:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <CardTitle className="text-base">Ingresos − gastos</CardTitle>
             <Button variant="outline" size="sm" onClick={exportar}>
               <Download className="mr-2 h-4 w-4" />
-              CSV
+              Descargar
             </Button>
           </CardHeader>
           <CardContent>
@@ -190,35 +189,35 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      <th className="px-4 py-2">Trabajador</th>
-                      <th className="px-4 py-2 text-right">Salario</th>
-                      <th className="px-4 py-2 text-right">Extras</th>
-                      <th className="px-4 py-2 text-right">Descuentos</th>
-                      <th className="px-4 py-2 text-right">Pagado</th>
+                      <th className="px-3 py-2">Trabajador</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Salario</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Extras</th>
+                      <th className="hidden px-3 py-2 text-right sm:table-cell">Descuentos</th>
+                      <th className="px-3 py-2 text-right">Pagado</th>
                     </tr>
                   </thead>
                   <tbody>
                     {nomina.filas.map(({ liquidacion: l, salario, extras, descuentos, pagado }) => (
                       <tr key={l.id} className="border-b">
-                        <td className="px-4 py-2">
+                        <td className="px-3 py-2">
                           <p className="font-medium">{l.empleado?.nombre ?? '—'}</p>
                           <p className="text-xs text-muted-foreground">
                             {etiquetaQuincena(l.quincena)} · {formatFecha(l.created_at)}
                             {pagado > 0 && ` · ${FORMA_PAGO[l.forma_pago]}`}
                           </p>
                         </td>
-                        <td className="px-4 py-2 text-right font-mono">{formatCOP(salario)}</td>
-                        <td className="px-4 py-2 text-right font-mono">{formatCOP(extras)}</td>
-                        <td className="px-4 py-2 text-right font-mono">{descuentos > 0 ? `−${formatCOP(descuentos)}` : formatCOP(0)}</td>
-                        <td className="px-4 py-2 text-right font-mono font-semibold">{formatCOP(pagado)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(salario)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(extras)}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{descuentos > 0 ? `−${formatCOP(descuentos)}` : formatCOP(0)}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right font-mono font-semibold">{formatCOP(pagado)}</td>
                       </tr>
                     ))}
                     <tr className="bg-muted/40 font-semibold">
-                      <td className="px-4 py-2">Total</td>
-                      <td className="px-4 py-2 text-right font-mono">{formatCOP(nomina.totales.salario)}</td>
-                      <td className="px-4 py-2 text-right font-mono">{formatCOP(nomina.totales.extras)}</td>
-                      <td className="px-4 py-2 text-right font-mono">−{formatCOP(nomina.totales.descuentos)}</td>
-                      <td className="px-4 py-2 text-right font-mono">{formatCOP(nomina.totales.pagado)}</td>
+                      <td className="px-3 py-2">Total</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(nomina.totales.salario)}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">{formatCOP(nomina.totales.extras)}</td>
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono sm:table-cell">−{formatCOP(nomina.totales.descuentos)}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right font-mono">{formatCOP(nomina.totales.pagado)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -228,17 +227,6 @@ export function ResultadoTab({ desde, hasta, ingresos, cargandoIngresos, onExpor
         </Card>
       </div>
     </div>
-  )
-}
-
-function Cifra({ titulo, valor, clase, destacado }: { titulo: string; valor: number; clase?: string; destacado?: boolean }) {
-  return (
-    <Card className={cn(destacado && 'border-foreground/30')}>
-      <CardContent className="p-5">
-        <p className="text-xs font-medium uppercase text-muted-foreground">{titulo}</p>
-        <p className={cn('font-mono text-2xl font-bold', clase)}>{formatCOP(valor)}</p>
-      </CardContent>
-    </Card>
   )
 }
 

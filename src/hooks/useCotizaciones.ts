@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { uuid } from '@/lib/uuid'
+import { traerTodo } from '@/lib/traerTodo'
 import { hoyBogota } from '@/lib/utils'
 import {
   calcularTotales, etiquetaDeIndice, MAX_OPCIONES, siguienteEtiqueta,
@@ -27,12 +29,17 @@ export function useCotizaciones() {
     queryKey: ['cotizaciones'],
     queryFn: async () => {
       await expirarCotizacionesVencidas()
-      const { data, error } = await supabase
-        .from('cotizaciones')
-        .select('*, cliente:clientes(*)')
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      return data as Cotizacion[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('cotizaciones')
+          // Solo lo que muestra la lista: con miles de cotizaciones, «*» y el cliente completo
+          // pesaban unos 5 MB por visita.
+          .select('id, numero, consecutivo, estado, total, fecha_emision, fecha_vencimiento, opcion_etiqueta, opcion_nombre, grupo_id, created_at, cliente:clientes(nombre, apellido)')
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as Cotizacion[]
     },
   })
 }
@@ -186,7 +193,7 @@ export function useCrearCotizacion() {
       }
 
       const agrupada = porCategoria || input.opciones.length > 1
-      const grupoId = agrupada ? crypto.randomUUID() : null
+      const grupoId = agrupada ? uuid() : null
 
       let idsCategoria: string[] = []
       if (porCategoria) {
@@ -364,7 +371,7 @@ export function useAgregarOpcion() {
 
       let grupoId = o.grupo_id
       if (!grupoId) {
-        grupoId = crypto.randomUUID()
+        grupoId = uuid()
         const { error } = await supabase
           .from('cotizaciones')
           .update({ grupo_id: grupoId, opcion_etiqueta: etiquetaDeIndice(0) })
