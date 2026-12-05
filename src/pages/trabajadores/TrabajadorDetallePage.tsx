@@ -169,7 +169,7 @@ export function TrabajadorDetallePage() {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setPrestamoOpen(true)} title="La plata sale de la caja abierta">
                 <HandCoins className="mr-2 h-4 w-4" />
-                Prestar
+                Préstamo o adelanto
               </Button>
               <Button variant="outline" size="sm" onClick={() => setMovimiento('hora_extra')}>
                 <Clock className="mr-2 h-4 w-4" />

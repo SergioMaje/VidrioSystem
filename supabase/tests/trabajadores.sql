@@ -141,8 +141,12 @@ select pg_temp.falla(
   format($$ select public.registrar_movimiento_empleado(%L, %L, 'salario', 'x', 1) $$, pg_temp.id('juan'), pg_temp.q('q0')),
   'no se registra a mano', 'el salario no se registra a mano');
 
+select pg_temp.falla(
+  format($$ select public.registrar_movimiento_empleado(%L, %L, 'adelanto', 'x', 1) $$, pg_temp.id('juan'), pg_temp.q('q0')),
+  'salen de la caja', 'el adelanto no se anota a mano: va por la caja');
+
 with x as (
-  select (public.registrar_movimiento_empleado(pg_temp.id('juan'), pg_temp.q('q0'), 'adelanto', 'Adelanto', 100000)).id
+  select (public.registrar_movimiento_empleado(pg_temp.id('juan'), pg_temp.q('q0'), 'otro_descuento', 'Descuento', 100000)).id
 ) select pg_temp.guardar('adelanto', id) from x;
 
 with x as (

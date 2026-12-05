@@ -21,7 +21,7 @@ interface Props {
   modo: 'hora_extra' | 'otro'
 }
 
-/** Registra horas extra (horas × tarifa) o un bono, adelanto o descuento. */
+/** Registra horas extra (horas × tarifa) o un bono o descuento. Los adelantos van por PrestamoDialog. */
 export function MovimientoEmpleadoDialog({ open, onOpenChange, empleado, quincena, modo }: Props) {
   const registrarHoras = useRegistrarHoraExtra()
   const registrarOtro = useRegistrarMovimientoEmpleado()

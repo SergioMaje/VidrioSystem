@@ -57,8 +57,11 @@ export const TIPO_MOVIMIENTO_EMPLEADO: Record<TipoMovimientoEmpleado, { label: s
   saldo_pendiente: { label: 'Saldo anterior', aFavor: false },
 }
 
-/** Tipos que se registran desde el diálogo genérico (los demás tienen su propio flujo). */
-export const TIPOS_MANUALES: TipoMovimientoEmpleado[] = ['bono', 'otro_a_favor', 'adelanto', 'otro_descuento']
+/**
+ * Tipos que se registran desde el diálogo genérico (los demás tienen su propio
+ * flujo). El adelanto no está: sale de la caja, así que va por «Préstamo o adelanto».
+ */
+export const TIPOS_MANUALES: TipoMovimientoEmpleado[] = ['bono', 'otro_a_favor', 'otro_descuento']
 
 export interface TotalesQuincena {
   aFavor: number
