@@ -96,6 +96,9 @@ export const ACCIONES_AUDITORIA: Record<string, { nombre: string; tono: 'stone' 
   sudo: { nombre: 'Confirmó su identidad', tono: 'amber' },
   password: { nombre: 'Cambió su contraseña', tono: 'amber' },
   sesion_reemplazada: { nombre: 'Entró desde otro dispositivo', tono: 'amber' },
+  borrado_programado: { nombre: 'Programó el borrado', tono: 'red' },
+  borrado_cancelado: { nombre: 'Canceló el borrado', tono: 'stone' },
+  borrada: { nombre: 'Vidriería borrada', tono: 'red' },
 }
 
 export function accionAuditoria(accion: string) {

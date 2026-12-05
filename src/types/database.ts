@@ -905,7 +905,7 @@ export interface ActividadMensual {
 
 export interface EventoEmpresa {
   id: string
-  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago'
+  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago' | 'borrado_programado' | 'borrado_cancelado'
   titulo: string
   detalle: string | null
   autor_email: string | null

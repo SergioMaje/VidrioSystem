@@ -10,6 +10,7 @@ import {
   useAgregarNota,
   useAuditoria,
   useEmpresa,
+  useEstadoBorrado,
   useEventosEmpresa,
   usePagosEmpresa,
   useUsoModulos,
@@ -19,6 +20,7 @@ import { nombreRol } from '@/lib/roles'
 import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
+import { BorrarDialog, CancelarBorradoDialog } from './BorrarEmpresa'
 import { Cifras, CobroEmpresa, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
 import { boton, td, th } from './estilos'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
@@ -55,7 +57,7 @@ function Volver() {
   )
 }
 
-type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | null
+type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | 'borrar' | 'cancelar-borrado' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
@@ -67,6 +69,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   const [entrando, setEntrando] = useState(false)
   const cobro = estadoCobro(empresa)
+  const { data: borrado } = useEstadoBorrado(empresa.id)
 
   const verDatos = async () => {
     setEntrando(true)
@@ -109,10 +112,16 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           <button type="button" className={boton('peligro')} onClick={abrir('suspender')}>
             Suspender
           </button>
-        ) : (
-          <button type="button" className={boton('contorno')} onClick={abrir('reactivar')}>
-            Reactivar
-          </button>
+        ) : borrado ? null : (
+          // Suspendida: se puede reactivar o, con más requisitos, programar el borrado.
+          <>
+            <button type="button" className={boton('peligro')} onClick={abrir('borrar')}>
+              Borrar
+            </button>
+            <button type="button" className={boton('contorno')} onClick={abrir('reactivar')}>
+              Reactivar
+            </button>
+          </>
         )}
         {/* Quitar el modo de prueba: pasa al plan de pago con su valor y fecha de cobro. */}
         {empresa.plan === 'prueba' && (
@@ -125,6 +134,24 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           Ver sus datos
         </button>
       </Encabezado>
+
+      {borrado && (
+        <Aviso
+          tono="rojo"
+          titulo={`Se borrará el ${fechaCorta(borrado.borrar_el)}`}
+          accion={
+            <button type="button" className={boton('contorno', true)} onClick={abrir('cancelar-borrado')}>
+              Cancelar borrado
+            </button>
+          }
+        >
+          <p>
+            Lo programó {borrado.solicitado_email?.split('@')[0] ?? '—'}
+            {borrado.nota && <>: «{borrado.nota}»</>}
+          </p>
+          <p className="mt-0.5">Ese día se borran todos sus datos y usuarios, sin vuelta atrás.</p>
+        </Aviso>
+      )}
 
       {!empresa.activa && (
         <Aviso
@@ -213,6 +240,8 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <ReactivarDialog empresa={empresa} open={dialogo === 'reactivar'} onOpenChange={cerrar} />
       <PlanDialog empresa={empresa} open={dialogo === 'plan'} onOpenChange={cerrar} />
       <PlanDialog empresa={empresa} open={dialogo === 'activar'} onOpenChange={cerrar} planInicial="mensual" />
+      <BorrarDialog empresa={empresa} open={dialogo === 'borrar'} onOpenChange={cerrar} />
+      <CancelarBorradoDialog empresa={empresa} open={dialogo === 'cancelar-borrado'} onOpenChange={cerrar} />
       <PagoDialog empresa={empresa} open={dialogo === 'pago'} onOpenChange={cerrar} />
     </div>
   )
@@ -424,6 +453,8 @@ const COLOR_EVENTO: Record<EventoEmpresa['tipo'], string> = {
   nota: 'bg-gris-400',
   plan: 'bg-gris-800',
   pago: 'bg-apple-verde',
+  borrado_programado: 'bg-apple-rojo',
+  borrado_cancelado: 'bg-gris-400',
 }
 
 function Historial({ empresaId }: { empresaId: string }) {

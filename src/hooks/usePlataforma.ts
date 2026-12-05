@@ -351,3 +351,41 @@ export function useRegistrarPago() {
       })
   )
 }
+
+// ── Borrar una vidriería (programado a 30 días) ─────────────────────────────
+
+export interface EstadoBorrado {
+  borrar_el: string
+  solicitado_email: string | null
+  nota: string | null
+}
+
+/** El borrado programado de una vidriería, o null si no tiene. */
+export function useEstadoBorrado(empresaId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'borrado', empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_estado_borrado', { p_empresa_id: empresaId })
+      if (error) throw error
+      return ((data as EstadoBorrado[] | null) ?? [])[0] ?? null
+    },
+  })
+}
+
+/** Primer código: empieza el borrado (la vidriería tiene que estar suspendida). */
+export function usePrepararBorrado() {
+  return useMutacionPlataforma((v: { id: string }) => rpc('plataforma_preparar_borrado', { p_empresa_id: v.id }))
+}
+
+/** Segundo código: lo programa a 30 días. */
+export function useProgramarBorrado() {
+  return useMutacionPlataforma((v: { id: string; nota: string; nombre: string; frase: string }) =>
+    rpc('plataforma_programar_borrado', { p_empresa_id: v.id, p_nota: v.nota, p_nombre: v.nombre, p_frase: v.frase })
+  )
+}
+
+export function useCancelarBorrado() {
+  return useMutacionPlataforma((v: { id: string; nota: string }) =>
+    rpc('plataforma_cancelar_borrado', { p_empresa_id: v.id, p_nota: v.nota })
+  )
+}
