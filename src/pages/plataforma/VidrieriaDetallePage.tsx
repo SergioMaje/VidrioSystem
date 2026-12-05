@@ -55,7 +55,7 @@ function Volver() {
   )
 }
 
-type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'pago' | null
+type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
@@ -112,6 +112,12 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
         ) : (
           <button type="button" className={boton('contorno')} onClick={abrir('reactivar')}>
             Reactivar
+          </button>
+        )}
+        {/* Quitar el modo de prueba: pasa al plan de pago con su valor y fecha de cobro. */}
+        {empresa.plan === 'prueba' && (
+          <button type="button" className={boton('contorno')} onClick={abrir('activar')}>
+            Activar plan de pago
           </button>
         )}
         <button type="button" className={boton('tinta')} onClick={verDatos} disabled={entrando}>
@@ -206,6 +212,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <SuspenderDialog empresa={empresa} open={dialogo === 'suspender'} onOpenChange={cerrar} />
       <ReactivarDialog empresa={empresa} open={dialogo === 'reactivar'} onOpenChange={cerrar} />
       <PlanDialog empresa={empresa} open={dialogo === 'plan'} onOpenChange={cerrar} />
+      <PlanDialog empresa={empresa} open={dialogo === 'activar'} onOpenChange={cerrar} planInicial="mensual" />
       <PagoDialog empresa={empresa} open={dialogo === 'pago'} onOpenChange={cerrar} />
     </div>
   )

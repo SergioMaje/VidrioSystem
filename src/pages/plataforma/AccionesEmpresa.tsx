@@ -252,7 +252,8 @@ export function ReactivarDialog({ empresa, open, onOpenChange }: DialogoProps) {
 
 // ── Plan ─────────────────────────────────────────────────────────────────────
 
-export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
+/** `planInicial`: con qué plan abre (el botón «Activar plan de pago» lo abre en mensual). */
+export function PlanDialog({ empresa, open, onOpenChange, planInicial }: DialogoProps & { planInicial?: PlanEmpresa }) {
   const guardar = useGuardarPlan()
   const ejecutar = useAccionDelicada()
   const { pidiendoCodigo } = useSudo()
@@ -262,11 +263,11 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
 
   useEffect(() => {
     if (open) {
-      setPlan(empresa.plan)
+      setPlan(planInicial ?? empresa.plan)
       setValor(empresa.valor_plan > 0 ? String(empresa.valor_plan) : '')
       setProximo(empresa.proximo_cobro ?? '')
     }
-  }, [open, empresa])
+  }, [open, empresa, planInicial])
 
   const dePago = plan === 'mensual' || plan === 'anual'
   const listo = !dePago || (Number(valor) > 0 && proximo !== '')

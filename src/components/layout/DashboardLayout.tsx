@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { cargarAtajosDeUsuario } from '@/lib/atajos'
 import { useVigilarSesionPanel } from '@/pages/plataforma/sesionUnica'
+import { useCierrePorInactividad } from '@/pages/plataforma/inactividad'
 import { useAtajosGlobales } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { CambiosSinGuardarProvider } from '@/providers/CambiosSinGuardarProvider'
@@ -47,6 +48,8 @@ function AtajosGlobales() {
   const { usuario, vista } = useAuth()
   // El superadmin en «ver como» también cae si abrió el panel en otro aparato.
   useVigilarSesionPanel(vista ? (usuario?.id ?? null) : null)
+  // Y la sesión del superadmin se cierra igual por inactividad mientras ve una vidriería.
+  useCierrePorInactividad(vista !== null)
   // Los atajos personalizados son de cada usuario (y de este aparato).
   const usuarioId = usuario?.id ?? null
   useEffect(() => cargarAtajosDeUsuario(usuarioId), [usuarioId])

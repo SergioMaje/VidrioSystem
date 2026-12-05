@@ -408,7 +408,9 @@ export function Desplegable<T extends string>({
       <SelectTrigger aria-label={etiqueta} className={cn('h-9 w-auto min-w-40 gap-2 text-sm text-gris-800', className)}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" sideOffset={6} className="max-h-80">
+      {/* Alto según el espacio libre: con un tope fijo la flecha de desplazamiento quedaba
+          encima de la última opción y al pasar el mouse movía la lista en vez de elegir. */}
+      <SelectContent position="popper" sideOffset={6} className="max-h-[min(30rem,var(--radix-select-content-available-height))]">
         {opciones.map((o) => (
           <SelectItem key={o.valor} value={o.valor} className="max-w-[22rem] truncate">
             {o.etiqueta}

@@ -21,6 +21,7 @@ import { useSudo } from './useSudo'
 import { PiezaVidrio } from './componentes'
 import { useTomarSesionPanel, useVigilarSesionPanel } from './sesionUnica'
 import { useIndicador } from './indicador'
+import { useCierrePorInactividad } from './inactividad'
 
 const SECCIONES = [
   {
@@ -40,9 +41,6 @@ const SECCIONES = [
     ],
   },
 ]
-
-/** Sin tocar el teclado ni el mouse durante este tiempo, se cierra la sesión. */
-const MINUTOS_INACTIVIDAD = 30
 
 /**
  * Panel del superadmin: aparte de la app de las vidrierías. Para llegar aquí ya pasó por
@@ -104,27 +102,6 @@ export function PlataformaLayout() {
       <Buscador abierto={buscando} onCerrar={() => setBuscando(false)} />
     </SudoProvider>
   )
-}
-
-function useCierrePorInactividad() {
-  const { signOut } = useAuth()
-  const ultima = useRef(Date.now())
-  useEffect(() => {
-    const marcar = () => (ultima.current = Date.now())
-    const eventos = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const
-    eventos.forEach((e) => window.addEventListener(e, marcar, { passive: true }))
-    const revisar = setInterval(() => {
-      if (Date.now() - ultima.current > MINUTOS_INACTIVIDAD * 60_000) {
-        clearInterval(revisar)
-        sessionStorage.setItem('cierre-inactividad', '1')
-        void signOut()
-      }
-    }, 30_000)
-    return () => {
-      eventos.forEach((e) => window.removeEventListener(e, marcar))
-      clearInterval(revisar)
-    }
-  }, [signOut])
 }
 
 /** Menú lateral. En el celular se desliza desde la izquierda con el botón ☰ de la barra. */

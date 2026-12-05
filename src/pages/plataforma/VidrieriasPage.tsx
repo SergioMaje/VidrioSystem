@@ -148,7 +148,8 @@ export function VidrieriasPage() {
                           {/* En el celular, el estado y el plan van debajo del nombre. */}
                           <div className="mt-1 space-y-0.5 text-xs sm:hidden">
                             <EstadoEmpresa empresa={e} />
-                            <div className="truncate text-gris-500"><PlanEmpresaTexto empresa={e} /> · <CobroEmpresa empresa={e} /></div>
+                            {/* Plan y cobro son bloques: lado a lado, sin el «·» que quedaba solo en una línea. */}
+                            <div className="flex items-start gap-4 text-gris-500"><PlanEmpresaTexto empresa={e} /><CobroEmpresa empresa={e} /></div>
                           </div>
                         </div>
                       </div>
