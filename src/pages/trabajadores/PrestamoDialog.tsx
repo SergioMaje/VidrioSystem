@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * Préstamo a un trabajador: la plata sale de la caja abierta (como gasto
+ * Préstamo o adelanto a un trabajador: la plata sale de la caja abierta (como gasto
  * "Préstamo") y se le descuenta en la quincena, o repartida en cuotas.
  */
 export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }: Props) {
@@ -80,13 +80,13 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Préstamo</DialogTitle>
+          <DialogTitle>Préstamo o adelanto</DialogTitle>
           <p className="text-sm text-muted-foreground">{empleado.nombre}</p>
         </DialogHeader>
         {sinCaja && (
           <p className="flex items-start gap-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            No hay caja abierta. El préstamo sale de la caja: ábrela primero en Caja.
+            No hay caja abierta. La plata sale de la caja: ábrela primero en Caja.
           </p>
         )}
         <form onSubmit={onSubmit} className="space-y-4" data-campos-flechas>
@@ -138,7 +138,7 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={!valido || prestar.isPending}>
               {prestar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Prestar {montoNum > 0 && formatCOP(montoNum)}
+              Entregar {montoNum > 0 && formatCOP(montoNum)}
             </Button>
           </DialogFooter>
         </form>
