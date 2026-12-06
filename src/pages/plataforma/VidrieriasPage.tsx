@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useBorradosProgramados, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
@@ -121,7 +121,6 @@ export function VidrieriasPage() {
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
-                  <th className="w-8" aria-label="Abrir" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -169,9 +168,6 @@ export function VidrieriasPage() {
                     </td>
                     <td className={cn(td, 'hidden whitespace-nowrap text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
-                    </td>
-                    <td className="w-8 pr-4 text-gris-300">
-                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                     </td>
                   </tr>
                 ))}
