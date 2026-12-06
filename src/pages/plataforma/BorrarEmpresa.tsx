@@ -16,6 +16,14 @@ const FRASE = 'BORRAR DEFINITIVAMENTE'
 /** Entre el primer y el segundo código: el de la app cambia cada 30 s. */
 const ESPERA_SEGUNDO_CODIGO = 35
 
+/** Nombre y frase se escriben a mano: sin pegar, arrastrar ni autocompletar. */
+const aMano = {
+  autoComplete: 'off',
+  spellCheck: false,
+  onPaste: (e: React.ClipboardEvent) => e.preventDefault(),
+  onDrop: (e: React.DragEvent) => e.preventDefault(),
+} as const
+
 const claseTextarea =
   'w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
 
@@ -144,20 +152,20 @@ export function BorrarDialog({ empresa, open, onOpenChange }: Props) {
               <p className="text-xs text-muted-foreground">Al menos 10 letras. Queda en la auditoría.</p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="nombre-borrar">Escribe «{empresa.nombre}»</Label>
+              <Label htmlFor="nombre-borrar" className="select-none">Escribe «{empresa.nombre}»</Label>
               <Input
                 id="nombre-borrar"
-                autoComplete="off"
+                {...aMano}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 className={cn(nombre && !nombreOk && 'border-destructive')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="frase-borrar">Escribe «{FRASE}»</Label>
+              <Label htmlFor="frase-borrar" className="select-none">Escribe «{FRASE}»</Label>
               <Input
                 id="frase-borrar"
-                autoComplete="off"
+                {...aMano}
                 value={frase}
                 onChange={(e) => setFrase(e.target.value)}
                 className={cn(frase && !fraseOk && 'border-destructive')}
