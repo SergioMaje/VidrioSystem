@@ -261,7 +261,8 @@ export interface CotizacionPredeterminada {
   nombre: string
   /** Texto del ítem que verá el cliente. */
   descripcion: string
-  precio_m2: number
+  /** Null = no se cobra por m²: el vendedor escribe el precio al cotizar. */
+  precio_m2: number | null
   /** Área que se cobra como mínimo; null = el área real. */
   area_minima_m2: number | null
   ancho_sugerido_cm: number | null

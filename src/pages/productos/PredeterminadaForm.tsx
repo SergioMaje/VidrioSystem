@@ -142,7 +142,8 @@ export function PredeterminadaForm({
       // Las medidas que ya se escribieron se conservan; si no hay, las sugeridas.
       anchoCm: c.anchoCm || (p.ancho_sugerido_cm != null ? String(p.ancho_sugerido_cm) : ''),
       altoCm: c.altoCm || (p.alto_sugerido_cm != null ? String(p.alto_sugerido_cm) : ''),
-      precioManual: false,
+      // Sin valor del m² no hay nada que calcular: el precio va a mano.
+      precioManual: p.precio_m2 == null,
       precioUnitario: '',
     }))
     setBusqueda('')
@@ -157,8 +158,13 @@ export function PredeterminadaForm({
     : calculo?.precio ?? 0
   const total = unidades * precio
 
-  // Sin medidas no hay precio que calcular, salvo que se escriba a mano.
-  const puedeGuardar = !!campos.predId && campos.descripcion.trim().length > 0 && (calculo !== null || campos.precioManual)
+  const porM2 = pred?.precio_m2 != null
+  // Sin medidas no hay precio que calcular, salvo que se escriba a mano. Si la
+  // predeterminada no tiene valor del m², el precio hay que escribirlo (puede ser 0).
+  const puedeGuardar =
+    !!campos.predId &&
+    campos.descripcion.trim().length > 0 &&
+    (porM2 ? calculo !== null || campos.precioManual : campos.precioUnitario !== '')
 
   const construirItem = (): ItemCotizacion => ({
     plantilla_id: null,
@@ -253,7 +259,7 @@ export function PredeterminadaForm({
                           <span className="block truncate text-xs text-muted-foreground">{p.descripcion}</span>
                         </span>
                         <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                          {formatCOP(p.precio_m2)}/m²
+                          {p.precio_m2 != null ? `${formatCOP(p.precio_m2)}/m²` : <span className="font-sans">Precio a mano</span>}
                         </span>
                       </button>
                     </li>
@@ -288,7 +294,7 @@ export function PredeterminadaForm({
             </CardTitle>
             {pred && (
               <p className="mt-1 text-xs text-muted-foreground">
-                {formatCOP(pred.precio_m2)}/m²
+                {pred.precio_m2 != null ? `${formatCOP(pred.precio_m2)}/m²` : 'Sin valor del m²: el precio se escribe a mano'}
                 {pred.area_minima_m2 != null && ` · mínimo ${formatCantidad(pred.area_minima_m2)} m²`}
                 {!pred.activa && ' · archivada'}
               </p>
@@ -316,7 +322,7 @@ export function PredeterminadaForm({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="ancho-pred">
-                Ancho (cm) <span className="text-destructive">*</span>
+                Ancho (cm) {porM2 && <span className="text-destructive">*</span>}
               </Label>
               <Input
                 id="ancho-pred"
@@ -329,7 +335,7 @@ export function PredeterminadaForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="alto-pred">
-                Alto (cm) <span className="text-destructive">*</span>
+                Alto (cm) {porM2 && <span className="text-destructive">*</span>}
               </Label>
               <Input
                 id="alto-pred"
@@ -354,17 +360,21 @@ export function PredeterminadaForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="precio-pred">Precio unitario</Label>
+              <Label htmlFor="precio-pred">
+                Precio unitario {!porM2 && <span className="text-destructive">*</span>}
+              </Label>
               <InputDinero
                 id="precio-pred"
                 value={campos.precioManual ? campos.precioUnitario : calculo ? String(calculo.precio) : ''}
                 onChange={(v) => setCampos((c) => ({ ...c, precioUnitario: v, precioManual: true }))}
-                inputClassName={cn(campos.precioManual && 'border-amber-400')}
+                inputClassName={cn(campos.precioManual && porM2 && 'border-amber-400')}
               />
             </div>
           </div>
           <div className="-mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            {campos.precioManual ? (
+            {!porM2 ? (
+              <span>Esta predeterminada no tiene valor del m²: escribe el precio.</span>
+            ) : campos.precioManual ? (
               <>
                 <span className="text-amber-700">Precio escrito a mano: no cambia con las medidas.</span>
                 {pred && (
@@ -382,7 +392,7 @@ export function PredeterminadaForm({
               <span>
                 <span className="font-mono text-foreground">{formatCantidad(calculo.areaCobrada)} m²</span>
                 {' × '}
-                <span className="font-mono text-foreground">{formatCOP(pred!.precio_m2)}</span>
+                <span className="font-mono text-foreground">{formatCOP(calculo.precioM2)}</span>
                 {calculo.aplicaMinimo && ` (área real ${formatCantidad(calculo.area)} m², se cobra el mínimo)`}
               </span>
             ) : (
