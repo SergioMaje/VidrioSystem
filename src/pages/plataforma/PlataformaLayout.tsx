@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, Menu as MenuIcono, ScrollText, Search, Shield, ShieldCheck, Store, Users, X } from 'lucide-react'
 import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
@@ -68,6 +68,10 @@ export function PlataformaLayout() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   // Al cambiar de página (también desde el buscador) el menú del celular se cierra.
   useEffect(() => setMenuAbierto(false), [pathname])
+  // Cada página empieza arriba: si no, la ficha abría a la altura de la lista de antes.
+  useLayoutEffect(() => {
+    contenido.current?.scrollTo({ top: 0 })
+  }, [pathname])
 
 
   useEffect(() => {

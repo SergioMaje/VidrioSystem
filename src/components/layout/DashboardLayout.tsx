@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { cargarAtajosDeUsuario } from '@/lib/atajos'
 import { useVigilarSesionPanel } from '@/pages/plataforma/sesionUnica'
@@ -15,6 +15,11 @@ import { VistaPlataformaBanner } from './VistaPlataformaBanner'
 
 export function DashboardLayout() {
   const location = useLocation()
+  const contenido = useRef<HTMLElement>(null)
+  // Cada página empieza arriba, no a la altura en que quedó la anterior.
+  useLayoutEffect(() => {
+    contenido.current?.scrollTo({ top: 0 })
+  }, [location.pathname])
   const [menuAbierto, setMenuAbierto] = useState(false)
   return (
     <CambiosSinGuardarProvider>
@@ -30,7 +35,7 @@ export function DashboardLayout() {
           <Navbar onAbrirMenu={() => setMenuAbierto(true)} />
           <CajaPendienteBanner />
           <SolicitudesAnticipoBanner />
-          <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <main ref={contenido} className="flex-1 overflow-y-auto p-4 lg:p-6">
             {/* La clave por ruta reinicia la animación de entrada en cada página. */}
             <div key={location.pathname} className="panel-apple-pagina">
               <Outlet />
