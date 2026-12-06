@@ -7,7 +7,7 @@ import { nombreRol } from '@/lib/roles'
 import { cn, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
 import { Cifras, Encabezado, Etiqueta, Vacio, Cargando, ThOrden, type Orden } from './componentes'
-import { FiltroYBusqueda } from './FiltroYBusqueda'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { diasDesde, haceCuanto, fechaHoraCorta } from './fechas'
@@ -126,13 +126,10 @@ export function UsuariosPlataformaPage() {
 
       {/* Filtro y búsqueda en dos botones de vidrio, como en Vidrierías. */}
       <FiltroYBusqueda
-        filtro={filtro}
-        onFiltro={setFiltro}
-        todas="todos"
         busqueda={texto}
         onBusqueda={setTexto}
         placeholder="Buscar por nombre, correo o vidriería"
-        opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: f.nombre, cantidad: conteos[f.valor] ?? 0 }))}
+        grupos={[{ valor: filtro, todas: 'todos', onCambio: (v) => setFiltro(v as Filtro), opciones: FILTROS.map((f) => ({ valor: f.valor, etiqueta: f.nombre, cantidad: conteos[f.valor] ?? 0 })) }]}
       />
 
       <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">

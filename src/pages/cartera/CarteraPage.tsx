@@ -1,4 +1,5 @@
 import { FranjaCifras } from '@/components/shared/FranjaCifras'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -135,7 +136,23 @@ export function CarteraPage() {
         )
       })()}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por cliente, número u orden de compra…"
+        grupos={[{
+          valor: estado,
+          todas: 'abiertas',
+          onCambio: (v) => setEstado(v as typeof estado),
+          opciones: [
+            { valor: 'abiertas', etiqueta: 'Por cobrar' },
+            ...Object.entries(ESTADO_CARTERA_CONFIG).map(([valor, { label }]) => ({ valor, etiqueta: label })),
+            { valor: 'todas', etiqueta: 'Todas' },
+          ],
+        }]}
+      />
+      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input

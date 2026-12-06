@@ -1,4 +1,5 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -39,7 +40,15 @@ export function ClientesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Celular: botones de vidrio (lupa y «+»). Computador: el buscador a la vista. */}
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar cliente…"
+        nuevo={{ etiqueta: 'Nuevo cliente', onClick: () => { setEditCliente(null); setFormOpen(true) } }}
+      />
+      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input

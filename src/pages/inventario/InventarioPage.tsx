@@ -1,4 +1,5 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -79,8 +80,49 @@ function InventarioLista() {
 
   return (
     <div className="space-y-4">
-      {/* En el celular: buscador arriba y los tres filtros en una fila pareja, sin cortes. */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Celular: botones de vidrio (lupa, filtros, Excel y «+»). */}
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por nombre o código…"
+        grupos={[
+          {
+            titulo: 'Categoría',
+            valor: categoriaFiltro,
+            todas: 'todas',
+            onCambio: setCategoriaFiltro,
+            opciones: [{ valor: 'todas', etiqueta: 'Todas las categorías' }, ...(categorias ?? []).map((c) => ({ valor: c.id, etiqueta: c.nombre }))],
+          },
+          {
+            titulo: 'Existencias',
+            valor: stockFiltro,
+            todas: 'todos',
+            onCambio: setStockFiltro,
+            opciones: [
+              { valor: 'todos', etiqueta: 'Cualquier cantidad' },
+              { valor: 'bajo', etiqueta: 'Por agotarse' },
+              { valor: 'sin_stock', etiqueta: 'Agotado' },
+            ],
+          },
+          {
+            titulo: 'Clase',
+            valor: claseFiltro,
+            todas: 'todas',
+            onCambio: setClaseFiltro,
+            opciones: [
+              { valor: 'todas', etiqueta: 'Todas las clases' },
+              { valor: 'stock_normal', etiqueta: 'De bodega' },
+              { valor: 'desperdicio', etiqueta: 'Recortes' },
+              { valor: 'sobre_pedido', etiqueta: 'Sobre pedido' },
+            ],
+          },
+        ]}
+        extra={<ExcelInventarioMenu items={items ?? []} redondo />}
+        nuevo={{ etiqueta: 'Nuevo material', onClick: () => { setEditItem(null); setFormOpen(true) } }}
+      />
+      {/* Computador: buscador y filtros a la vista. */}
+      <div className="hidden gap-3 sm:flex sm:flex-col lg:flex-row lg:items-center lg:justify-between">
         <div className="grid flex-1 grid-cols-3 gap-2 lg:flex">
           <div className="relative col-span-3 lg:max-w-sm lg:flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

@@ -1,4 +1,5 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useState } from 'react'
 import { traerTodo } from '@/lib/traerTodo'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
@@ -59,7 +60,22 @@ export function OrdenesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por número o cliente"
+        grupos={[{
+          valor: estadoFiltro,
+          todas: 'todos',
+          onCambio: setEstadoFiltro,
+          opciones: [
+            { valor: 'todos', etiqueta: 'Todos los estados' },
+            ...Object.entries(estadoConfig).map(([valor, { label }]) => ({ valor, etiqueta: label })),
+          ],
+        }]}
+      />
+      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input

@@ -301,6 +301,10 @@
 .panel-apple tr[tabindex]:focus-visible {
   outline-offset: -2px;
 }
+/* Los botones redondos (lupa, filtro, «+») llevan el anillo redondo, no cuadrado. */
+.panel-apple .rounded-full:focus-visible {
+  border-radius: 9999px;
+}
 /* Textos de apoyo de los diálogos con el gris del panel (no el gris azulado de la app). */
 .panel-apple [role='dialog'] .text-muted-foreground {
   color: rgb(var(--gris-500));
@@ -477,6 +481,24 @@
 }
 @keyframes apple-menu-entra {
   from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+}
+/* Menú del filtro (FiltroYBusqueda): sale del botón creciendo, con un rebote marcado, como en iOS. */
+.panel-apple .menu-resorte[data-state='open'] {
+  animation: menu-resorte-entra 480ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.panel-apple .menu-resorte[data-state='closed'] {
+  animation: menu-resorte-sale 160ms ease-in forwards;
+}
+@keyframes menu-resorte-entra {
+  0% { opacity: 0; transform: scale(0.35) translateY(-10px); filter: blur(3px); }
+  40% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes menu-resorte-sale {
+  to { opacity: 0; transform: scale(0.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-apple .menu-resorte[data-state] { animation-duration: 1ms; }
 }
 /* Filas y tarjetas que se pueden tocar: se hunden un poco al presionar, como en iOS. */
 .panel-apple tbody tr[tabindex],

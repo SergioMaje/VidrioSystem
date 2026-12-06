@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CampoFecha } from '@/components/shared/CampoFecha'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useAuditoriaVidrieria, type RegistroAuditoria } from '@/hooks/useAuditoriaVidrieria'
@@ -128,7 +129,35 @@ export function AuditoriaTab() {
         Queda quién lo hizo y cuándo. Nadie la puede cambiar ni borrar.
       </p>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_0.8fr]">
+      {/* Celular: lupa y filtro (usuario y tipo) en botones de vidrio; las fechas, debajo. */}
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={texto}
+        onBusqueda={setTexto}
+        placeholder="Buscar (número, nombre, motivo…)"
+        grupos={[
+          {
+            titulo: 'Usuario',
+            valor: usuarioId ?? 'todos',
+            todas: 'todos',
+            onCambio: (v) => setUsuarioId(v === 'todos' ? null : v),
+            opciones: [{ valor: 'todos', etiqueta: 'Todos los usuarios' }, ...(usuarios ?? []).map((u) => ({ valor: u.id, etiqueta: nombreCompleto(u) }))],
+          },
+          {
+            titulo: 'Tipo',
+            valor: accion ?? 'todos',
+            todas: 'todos',
+            onCambio: (v) => setAccion(v === 'todos' ? null : v),
+            opciones: [{ valor: 'todos', etiqueta: 'Todo' }, ...TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.nombre }))],
+          },
+        ]}
+      />
+      <div className="grid grid-cols-2 gap-3 sm:hidden">
+        <CampoFecha id="auditoria-desde-movil" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
+        <CampoFecha id="auditoria-hasta-movil" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+      </div>
+
+      <div className="hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_0.8fr]">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Buscar (número, nombre, motivo…)" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar en la auditoría" />

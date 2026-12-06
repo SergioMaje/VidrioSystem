@@ -5,7 +5,7 @@ import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
-import { FiltroYBusqueda } from './FiltroYBusqueda'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
@@ -69,17 +69,14 @@ export function VidrieriasPage() {
 
       {/* Filtro y búsqueda en dos botones de vidrio. «Por borrar» solo si hay alguna. */}
       <FiltroYBusqueda
-        filtro={filtro}
-        onFiltro={setFiltro}
-        todas="todas"
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar vidriería"
-        opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
+        grupos={[{ valor: filtro, todas: 'todas', onCambio: (v) => setFiltro(v as Filtro), opciones: FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
           valor: f.valor,
           etiqueta: f.nombre,
           cantidad: conteos[f.valor] ?? 0,
-        }))}
+        })) }]}
       />
 
       <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">

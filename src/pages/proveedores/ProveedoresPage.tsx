@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useNavigate } from 'react-router-dom'
 import { Search, Plus, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -47,7 +48,14 @@ export function ProveedoresPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <FiltroYBusqueda
+        className="sm:hidden"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por nombre, NIT o contacto…"
+        nuevo={{ etiqueta: 'Nuevo proveedor', onClick: () => { setEditProveedor(null); setFormOpen(true) } }}
+      />
+      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
