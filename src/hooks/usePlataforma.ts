@@ -375,10 +375,9 @@ export function useBorradosProgramados() {
   })
 }
 
-export function useEstadoBorrado(empresaId: string, activo = true) {
+export function useEstadoBorrado(empresaId: string) {
   return useQuery({
     queryKey: [...KEY, 'borrado', empresaId],
-    enabled: activo,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('plataforma_estado_borrado', { p_empresa_id: empresaId })
       if (error) throw error
