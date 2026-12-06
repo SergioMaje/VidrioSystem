@@ -32,6 +32,7 @@ import { ESTADOS_ACTIVOS, ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/est
 import { ladoCorredizoExterior, textoLadoCorredizo } from '@/lib/lados'
 import { PreviewProducto } from '@/pages/productos/PreviewProducto'
 import type { OrdenTrabajo, CotizacionItem } from '@/types/database'
+import { SeccionItemMenu } from '@/pages/cotizaciones/SeccionItemMenu'
 
 const SELECT_ITEMS_PRODUCCION = `
   *,
@@ -406,6 +407,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
                     <div className="flex-1 space-y-1">
                       <CardTitle className="text-sm leading-snug">{item.descripcion}</CardTitle>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        <SeccionItemMenu item={item} editable={false} />
                         <span>{item.ancho_cm && item.alto_cm ? `${item.ancho_cm} × ${item.alto_cm} cm` : 'Sin medidas'}</span>
                         <span>Cantidad: <span className="font-mono font-semibold text-foreground">{item.cantidad}</span></span>
                         {color && (
