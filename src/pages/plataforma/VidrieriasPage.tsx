@@ -122,7 +122,8 @@ export function VidrieriasPage() {
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
-                  <th className="w-12" aria-label="Acciones" />
+                  {/* Fija a la derecha: si la tabla no cabe y se desplaza, el «⋯» sigue a la vista. */}
+                  <th className="sticky right-0 w-12 bg-superficie/95 backdrop-blur" aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -171,7 +172,7 @@ export function VidrieriasPage() {
                     <td className={cn(td, 'hidden text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
-                    <td className="w-12 pr-3 text-right">
+                    <td className="sticky right-0 w-12 bg-superficie/95 pl-2 pr-3 text-right backdrop-blur shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.12)]">
                       <MenuEmpresa empresa={e} />
                     </td>
                   </tr>

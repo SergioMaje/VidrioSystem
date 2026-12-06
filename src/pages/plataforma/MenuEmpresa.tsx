@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Ban, CreditCard, Loader2, MoreHorizontal, PanelRightOpen, Play, RotateCcw, Sparkles, Trash2, Wallet } from 'lucide-react'
+import { ArrowUpRight, Ban, CreditCard, Loader2, MoreHorizontal, Play, RotateCcw, Sparkles, Trash2, Wallet } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -39,7 +39,7 @@ export function MenuEmpresa({ empresa }: { empresa: EmpresaResumen }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem onSelect={() => navigate(`/plataforma/vidrierias/${empresa.id}`)}>
-            <PanelRightOpen className="mr-2 h-4 w-4" /> Abrir ficha
+            <ArrowUpRight className="mr-2 h-4 w-4" /> Abrir ficha
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {empresa.plan === 'prueba' && (
