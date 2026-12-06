@@ -95,11 +95,12 @@ async function fetchPerfil(sessionUser: User): Promise<Perfil> {
     // Admin sintético de la vidriería vista: las pantallas lo tratan como su admin y la
     // base solo le deja leer (ver la migración plataforma_ver_como).
     const propio = data as (Usuario & { empresa?: unknown }) | null
+    const meta = (sessionUser.user_metadata ?? {}) as { nombre?: string; apellido?: string }
     return {
       usuario: {
         id: userId,
-        nombre: propio?.nombre ?? 'Superadmin',
-        apellido: propio?.apellido ?? '',
+        nombre: meta.nombre?.trim() || propio?.nombre || 'Superadmin',
+        apellido: meta.nombre?.trim() ? (meta.apellido ?? '') : (propio?.apellido ?? ''),
         email: sessionUser.email ?? '',
         rol: 'admin',
         activo: true,

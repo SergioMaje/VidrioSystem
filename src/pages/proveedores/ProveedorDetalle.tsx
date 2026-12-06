@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { BotonVolver } from '@/components/layout/BotonVolver'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Truck, Package, Plus, Pencil, Trash2, Landmark } from 'lucide-react'
+import { Truck, Package, Plus, Pencil, Trash2, Landmark } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -49,12 +50,7 @@ export function ProveedorDetalle() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Button data-volver variant="ghost" size="sm" onClick={() => navigate('/inventario?tab=proveedores')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
-      </div>
+      <BotonVolver onClick={() => navigate('/inventario?tab=proveedores')} titulo="Volver a proveedores" />
 
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">

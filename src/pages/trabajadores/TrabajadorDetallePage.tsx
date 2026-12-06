@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { BotonVolver } from '@/components/layout/BotonVolver'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, HandCoins, Lock, Pencil, Plus, Printer, RotateCcw, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, HandCoins, Lock, Pencil, Plus, Printer, RotateCcw, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -102,12 +103,7 @@ export function TrabajadorDetallePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Button data-volver variant="ghost" size="sm" onClick={() => navigate('/trabajadores')} title="Volver a trabajadores">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
-      </div>
+      <BotonVolver onClick={() => navigate('/trabajadores')} titulo="Volver a trabajadores" />
 
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-3 pt-6">

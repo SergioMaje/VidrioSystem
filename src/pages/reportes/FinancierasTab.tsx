@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CampoFecha } from '@/components/shared/CampoFecha'
 import { AlertTriangle, HandCoins, Landmark, Loader2, Percent } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -449,8 +450,8 @@ function RegistrarDesembolsoDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Fecha de llegada</Label>
-              <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              <Label htmlFor="desembolso-fecha">Fecha de llegada</Label>
+              <CampoFecha id="desembolso-fecha" etiqueta="Fecha de llegada" valor={fecha} onCambio={setFecha} />
             </div>
             <div className="space-y-1.5">
               <Label>Monto recibido</Label>

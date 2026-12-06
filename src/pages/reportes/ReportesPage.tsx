@@ -5,17 +5,17 @@ import { MostrarMas } from '@/components/shared/MostrarMas'
 import { FranjaCifras } from '@/components/shared/FranjaCifras'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Ban, Banknote, Download, FileSpreadsheet, HandCoins, Landmark } from 'lucide-react'
+import { Ban, Banknote, Download, HandCoins, Landmark, Loader2 } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
+import { CampoFecha } from '@/components/shared/CampoFecha'
+import { vidrio } from '@/components/shared/FiltroYBusqueda'
 import { supabase } from '@/lib/supabase'
-import { fechaISOLocal, finDeDia, formatCantidad, formatCOP, formatDuracion, formatFecha, formatFechaHora, nombreCompleto } from '@/lib/utils'
+import { cn, fechaISOLocal, finDeDia, formatCantidad, formatCOP, formatDuracion, formatFecha, formatFechaHora, nombreCompleto } from '@/lib/utils'
 import { useHistorialCaja, useResumenSesiones } from '@/hooks/useCajaSesiones'
 import type { ResumenSesion, SesionCajaHistorial } from '@/hooks/useCajaSesiones'
 import { useVentasPeriodo } from '@/hooks/useVentasCaja'
@@ -88,6 +88,8 @@ type ResumenDia = {
 }
 
 const TABS = ['inventario', 'ventas', 'ingresos', 'resultado', 'financieras', 'caja'] as const
+/** Pestañas que dependen del período (Desde/Hasta). */
+const CON_PERIODO: string[] = ['ventas', 'ingresos', 'resultado', 'financieras', 'caja']
 
 function exportarCSV(filas: string[][], nombreArchivo: string) {
   const contenido = filas.map((fila) => fila.map((celda) => `"${String(celda).replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -102,6 +104,22 @@ function exportarCSV(filas: string[][], nombreArchivo: string) {
 
 /** Lo que de verdad entró en el turno: efectivo, transferencia y tarjeta sin anulados. El crédito de financiera no. */
 const dineroRecibido = (r: ResumenSesion) => r.vigente_efectivo + r.vigente_transferencia + r.vigente_tarjeta
+
+/** Descargar en Excel: botón redondo de vidrio junto a las pestañas. */
+function BotonDescargar({ onClick, disabled, cargando = false }: { onClick: () => void; disabled?: boolean; cargando?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title="Descargar en Excel"
+      aria-label="Descargar en Excel"
+      className={cn(vidrio, 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-40')}
+    >
+      {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" strokeWidth={2.25} />}
+    </button>
+  )
+}
 
 export function ReportesPage() {
   // Fecha local, no UTC: `toISOString()` ya adelanta el día a las 7 p.m. en Colombia.
@@ -353,6 +371,8 @@ export function ReportesPage() {
   return (
     <div className="space-y-4">
       <Tabs value={tab} onValueChange={cambiarTab}>
+        {/* Pestañas y, en las que dependen de fechas, el período en la misma fila (antes era una tarjeta en cada pestaña). */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList data-pestanas-flechas className="h-auto flex-wrap">
           <TabsTrigger value="inventario">Inventario valorizado</TabsTrigger>
           <TabsTrigger value="ventas">Ventas por período</TabsTrigger>
@@ -361,21 +381,32 @@ export function ReportesPage() {
           <TabsTrigger value="financieras">Financieras</TabsTrigger>
           <TabsTrigger value="caja">Caja</TabsTrigger>
         </TabsList>
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+          {tab === 'inventario' && (
+            <p className="mr-1 text-sm text-muted-foreground">
+              Valor total: <span className="font-semibold text-foreground">{formatCOP(totalInventario)}</span>
+            </p>
+          )}
+          {CON_PERIODO.includes(tab) && (
+            <div className="grid flex-1 grid-cols-2 gap-2 sm:w-[22rem] sm:flex-none">
+              <CampoFecha vidrio id="reporte-desde" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
+              <CampoFecha vidrio id="reporte-hasta" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+            </div>
+          )}
+          {tab === 'inventario' && <BotonDescargar onClick={exportarInventario} disabled={!inventario} />}
+          {tab === 'ventas' && <BotonDescargar onClick={exportarVentas} disabled={!ventas || ventas.length === 0} />}
+          {tab === 'caja' && (
+            <BotonDescargar
+              onClick={exportarCierres}
+              disabled={!historialCaja || historialCaja.length === 0 || exportandoCierres}
+              cargando={exportandoCierres}
+            />
+          )}
+        </div>
+        </div>
 
         {/* ── Tab Inventario ────────────────────────────────────── */}
         <TabsContent value="inventario" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Valor total en inventario:{' '}
-                <span className="font-semibold text-foreground">{formatCOP(totalInventario)}</span>
-              </p>
-            </div>
-            <Button variant="outline" onClick={exportarInventario} disabled={!inventario}>
-              <Download className="mr-2 h-4 w-4" />
-              Descargar
-            </Button>
-          </div>
 
           <Card>
             <CardContent className="p-0">
@@ -433,23 +464,6 @@ export function ReportesPage() {
 
         {/* ── Tab Ventas ────────────────────────────────────────── */}
         <TabsContent value="ventas" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Filtrar por período</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Desde</Label>
-                  <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Hasta</Label>
-                  <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
           {ventas && (
             <FranjaCifras
@@ -461,15 +475,6 @@ export function ReportesPage() {
             />
           )}
 
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {ventas ? `${ventas.length} cotizaciones encontradas` : ''}
-            </p>
-            <Button variant="outline" onClick={exportarVentas} disabled={!ventas || ventas.length === 0}>
-              <Download className="mr-2 h-4 w-4" />
-              Descargar
-            </Button>
-          </div>
 
           <Card>
             <CardContent className="p-0">
@@ -531,23 +536,6 @@ export function ReportesPage() {
 
         {/* ── Tab Ingresos ──────────────────────────────────────── */}
         <TabsContent value="ingresos" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Filtrar por período</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Desde</Label>
-                  <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Hasta</Label>
-                  <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card>
@@ -825,49 +813,15 @@ export function ReportesPage() {
 
         {/* ── Tab Financieras ───────────────────────────────────── */}
         <TabsContent value="financieras" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Período de desembolsos</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Filtra el historial por fecha de llegada al banco. Lo pendiente se muestra completo, sin importar la fecha.
-              </p>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Desde</Label>
-                  <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Hasta</Label>
-                  <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <p className="text-sm text-muted-foreground">
+            El historial se filtra por la fecha de llegada al banco. Lo pendiente sale completo, sin importar la fecha.
+          </p>
           <FinancierasTab desde={desde} hasta={hasta} />
         </TabsContent>
 
         {/* ── Tab Resultado ─────────────────────────────────────── */}
         {esAdmin && (
           <TabsContent value="resultado" className="mt-4 space-y-4">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Filtrar por período</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Desde</Label>
-                    <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Hasta</Label>
-                    <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
             <ResultadoTab
               desde={desde}
               hasta={hasta}
@@ -880,38 +834,7 @@ export function ReportesPage() {
 
         {/* ── Tab Caja ──────────────────────────────────────────── */}
         <TabsContent value="caja" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Filtrar por período</CardTitle>
-              <p className="text-xs text-muted-foreground">Turnos que abrieron entre estas fechas.</p>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Desde</Label>
-                  <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Hasta</Label>
-                  <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {historialCaja ? `${historialCaja.length} cierres en el período` : ''}
-            </p>
-            <Button
-              variant="outline"
-              onClick={exportarCierres}
-              disabled={!historialCaja || historialCaja.length === 0 || exportandoCierres}
-            >
-              <FileSpreadsheet className="mr-2 h-4 w-4" />
-              {exportandoCierres ? 'Generando…' : 'Exportar Excel'}
-            </Button>
-          </div>
 
           <Card>
             <CardHeader className="pb-3">

@@ -141,5 +141,6 @@ export function moverCampo(delta: 1 | -1, objetivo: EventTarget | null): boolean
 }
 
 export function botonVolver(): HTMLElement | null {
-  return principal()?.querySelector<HTMLElement>('[data-volver]') ?? null
+  // El de la página o el de la barra de arriba (BotonVolver).
+  return principal()?.querySelector<HTMLElement>('[data-volver]') ?? document.querySelector<HTMLElement>('header [data-volver]')
 }

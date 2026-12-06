@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ListFilter, Plus, Search, X } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -8,6 +9,22 @@ import { cn } from '@/lib/utils'
 /** Botón redondo de vidrio, como los de la barra de herramientas de iOS. Se encoge al tocarlo. */
 export const vidrio =
   'border border-superficie/80 bg-superficie/70 text-gris-700 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_6px_16px_-6px_rgba(0,0,0,0.14)] backdrop-blur-xl transition-[background-color,color,transform] duration-200 hover:bg-superficie hover:text-gris-900 active:scale-90'
+
+/**
+ * Lugar junto a las pestañas de una página (Cotizaciones, Inventario…) donde se ponen los
+ * botones de la pestaña abierta, para no gastar una fila aparte. Ver `FilaPestanas`.
+ */
+export const ID_ACCIONES_PESTANAS = 'acciones-pestanas'
+
+/** Fila de pestañas con el lugar para los botones de vidrio a la derecha (en el celular bajan). */
+export function FilaPestanas({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+      {children}
+      <div id={ID_ACCIONES_PESTANAS} className="flex flex-1 basis-auto justify-end" />
+    </div>
+  )
+}
 
 export interface OpcionFiltro {
   valor: string
@@ -44,7 +61,14 @@ interface Props {
  *  · cada filtro elegido sale como etiqueta azul para ver qué se está viendo y quitarlo.
  * Se usa en todas las listas, en celular y en computador. La tecla «/» abre la búsqueda (data-busqueda).
  */
-export function FiltroYBusqueda({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuevo, extra, className }: Props) {
+export function FiltroYBusqueda(props: Props) {
+  // Si la página tiene fila de pestañas, los botones van allá; si no, aquí mismo.
+  const [destino, setDestino] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => setDestino(document.getElementById(ID_ACCIONES_PESTANAS)), [])
+  return destino ? createPortal(<Barra {...props} className={cn(props.className, 'w-full')} />, destino) : <Barra {...props} />
+}
+
+function Barra({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuevo, extra, className }: Props) {
   const [buscando, setBuscando] = useState(busqueda !== '')
   const campo = useRef<HTMLInputElement>(null)
   // Si el menú se abrió con el dedo o el mouse, al cerrarlo el foco no vuelve al botón (no queda el anillo).

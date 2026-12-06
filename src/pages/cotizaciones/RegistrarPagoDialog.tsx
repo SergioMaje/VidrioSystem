@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CampoFecha } from '@/components/shared/CampoFecha'
 import { useNavigate } from 'react-router-dom'
 import { uuid } from '@/lib/uuid'
 import { AlertCircle, CheckCircle2, Clock, FileText, ImageDown, Loader2, Printer, ShieldAlert, ShieldCheck } from 'lucide-react'
@@ -508,8 +509,8 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
 
             {esAnticipo && (
               <div className="space-y-1.5">
-                <Label>Fecha de entrega estimada</Label>
-                <Input type="date" value={fechaEntrega} onChange={(e) => setFechaEntrega(e.target.value)} />
+                <Label htmlFor="pago-fecha-entrega">Fecha de entrega estimada</Label>
+                <CampoFecha id="pago-fecha-entrega" etiqueta="Fecha de entrega estimada" valor={fechaEntrega} onCambio={setFechaEntrega} />
               </div>
             )}
 
