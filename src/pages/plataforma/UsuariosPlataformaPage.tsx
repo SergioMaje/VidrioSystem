@@ -7,7 +7,7 @@ import { useUsuariosTodos } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
 import { cn, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
-import { Cifras, Encabezado, Etiqueta, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
+import { Desplegable, Cifras, Encabezado, Etiqueta, Vacio, Cargando, ThOrden, type Orden } from './componentes'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { diasDesde, haceCuanto, fechaHoraCorta } from './fechas'
@@ -124,25 +124,16 @@ export function UsuariosPlataformaPage() {
         ]}
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <Segmentos
-            etiqueta="Filtrar"
-            valor={filtro}
-            onCambio={setFiltro}
-            opciones={FILTROS.map((f) => ({
-              valor: f.valor,
-              atenuado: (conteos[f.valor] ?? 0) === 0,
-              etiqueta: (
-                <>
-                  {f.nombre}
-                  <span className="ml-1.5 tabular-nums text-gris-400">{conteos[f.valor] ?? 0}</span>
-                </>
-              ),
-            }))}
-          />
-        </div>
-        <div className="relative lg:w-52">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Filtro en lista desplegable, con cuántos hay en cada uno (igual que en Vidrierías). */}
+        <Desplegable
+          etiqueta="Filtrar usuarios"
+          valor={filtro}
+          onCambio={setFiltro}
+          className="w-full sm:w-64"
+          opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: `${f.nombre} (${conteos[f.valor] ?? 0})` }))}
+        />
+        <div className="relative w-full sm:w-52">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
           <input
             placeholder="Buscar" aria-label="Buscar por nombre, correo o vidriería"
