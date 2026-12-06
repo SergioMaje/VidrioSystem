@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2 } from 'lucide-react'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import {
@@ -21,7 +21,7 @@ import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
 import { BorrarDialog, CancelarBorradoDialog } from './BorrarEmpresa'
-import { Cifras, CobroEmpresa, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
+import { Cifras, CobroEmpresa, Desplegable, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
 import { boton, td, th } from './estilos'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
@@ -57,11 +57,12 @@ function Volver() {
   )
 }
 
+type SeccionFicha = 'actividad' | 'usuarios' | 'cobro' | 'historial' | 'accesos'
 type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | 'borrar' | 'cancelar-borrado' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
-  const pestanas = useRef<HTMLDivElement>(null)
+  const [seccion, setSeccion] = useState<SeccionFicha>('actividad')
   const { conSudo } = useSudo()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -201,24 +202,21 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
 
       <UsoModulos empresaId={empresa.id} />
 
-      <Tabs defaultValue="actividad">
-        <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {[
-            ['actividad', 'Actividad'],
-            ['usuarios', `Usuarios (${usuarios?.length ?? '…'})`],
-            ['cobro', 'Plan y pagos'],
-            ['historial', 'Historial'],
-            ['accesos', 'Accesos'],
-          ].map(([valor, nombre]) => (
-            <TabsTrigger
-              key={valor}
-              value={valor}
-              className="relative z-10 shrink-0 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium text-gris-500 shadow-none sm:px-3.5 transition-colors duration-300 hover:text-gris-800 data-[state=active]:bg-transparent data-[state=active]:text-gris-900 data-[state=active]:shadow-none"
-            >
-              {nombre}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {/* Secciones de la ficha en lista desplegable, como los filtros del panel. */}
+      <Tabs value={seccion} onValueChange={(v) => setSeccion(v as SeccionFicha)}>
+        <Desplegable
+          etiqueta="Sección de la vidriería"
+          valor={seccion}
+          onCambio={setSeccion}
+          className="w-full sm:w-56"
+          opciones={[
+            { valor: 'actividad', etiqueta: 'Actividad' },
+            { valor: 'usuarios', etiqueta: `Usuarios (${usuarios?.length ?? '…'})` },
+            { valor: 'cobro', etiqueta: 'Plan y pagos' },
+            { valor: 'historial', etiqueta: 'Historial' },
+            { valor: 'accesos', etiqueta: 'Accesos' },
+          ]}
+        />
         <TabsContent value="actividad" className="mt-6">
           <Actividad empresaId={empresa.id} />
         </TabsContent>
