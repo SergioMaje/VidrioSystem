@@ -22,6 +22,7 @@ export function CampoFecha({
   min,
   max,
   etiqueta,
+  placeholder = 'Elige la fecha',
   className,
   disabled,
 }: {
@@ -31,6 +32,8 @@ export function CampoFecha({
   min?: string
   max?: string
   etiqueta?: string
+  /** Lo que se lee sin fecha elegida (por defecto «Elige la fecha»). */
+  placeholder?: string
   className?: string
   disabled?: boolean
 }) {
@@ -69,7 +72,7 @@ export function CampoFecha({
           className
         )}
       >
-        <span className={cn(!valor && 'text-gris-400')}>{valor ? fechaCorta(valor) : 'Elige la fecha'}</span>
+        <span className={cn(!valor && 'text-gris-400')}>{valor ? fechaCorta(valor) : placeholder}</span>
         <CalendarDays className="h-4 w-4 text-gris-400" />
       </Popover.Trigger>
 

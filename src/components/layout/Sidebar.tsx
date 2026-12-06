@@ -10,7 +10,7 @@ import { teclasDeCombo, useAtajos } from '@/lib/atajos'
 import { abrirAyudaAtajos } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
-import { NAV_ITEMS, enSeccion } from './navegacion'
+import { itemsDelRol, enSeccion } from './navegacion'
 
 /**
  * «⌥ ↑↓ secciones» si los dos atajos de sección solo difieren en la flecha (lo normal);
@@ -49,8 +49,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       {/* min-h-0 + overflow: si la pantalla es baja, la lista se desplaza y el pie sigue visible. */}
       <nav ref={navRef} className="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         <PiezaVidrio pos={pos} />
-        {(usuario ? NAV_ITEMS : [])
-          .filter(({ soloAdmin }) => !soloAdmin || usuario?.rol === 'admin')
+        {(usuario ? itemsDelRol(usuario.rol) : [])
           .map((item) => {
             const { to, label, icon: Icon } = item
             return (

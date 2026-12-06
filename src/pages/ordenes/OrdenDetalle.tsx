@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+import { puedeVer, veDinero } from '@/lib/permisos'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Play, CheckSquare, Truck, Loader2, Printer, Scissors, Calculator, Wallet, AlertCircle, Handshake } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -101,6 +103,10 @@ export function OrdenDetalle() {
   // El pago marca los dos extremos del ciclo: el anticipo habilita la producción
   // y el saldo en cero habilita la entrega. Entre medias el cliente abona libre.
   const { data: saldoInfo } = useSaldoCotizacion(orden?.cotizacion_id)
+  // Bodega ve si puede producir o entregar, no cuánto pagó el cliente.
+  const rol = useAuth().usuario?.rol
+  const dinero = veDinero(rol)
+  const verCotizacion = puedeVer(rol, 'cotizaciones')
   const { data: cotizacion } = useCotizacion(orden?.cotizacion_id ?? '')
   const [pagoOpen, setPagoOpen] = useState(false)
   const total = saldoInfo?.total ?? 0
@@ -319,7 +325,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
-        <Button data-volver variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/cotizaciones?tab=ordenes')} aria-label="Volver a las órdenes">
+        <Button data-volver variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/ordenes')} aria-label="Volver a las órdenes">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="min-w-0 flex-1">
@@ -332,9 +338,13 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
             {cotizacion && (
               <>
                 {' · Cotización '}
-                <Link to={`/cotizaciones/${cotizacion.id}`} className="whitespace-nowrap font-medium text-primary hover:underline">
-                  {cotizacion.numero}
-                </Link>
+                {verCotizacion ? (
+                  <Link to={`/cotizaciones/${cotizacion.id}`} className="whitespace-nowrap font-medium text-primary hover:underline">
+                    {cotizacion.numero}
+                  </Link>
+                ) : (
+                  <span className="whitespace-nowrap font-medium">{cotizacion.numero}</span>
+                )}
               </>
             )}
           </p>
@@ -522,7 +532,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
 
       {/* El cobro acompaña toda la producción, no solo el momento de entregar:
           el cliente tiene plazo hasta la entrega para terminar de abonar. */}
-      {conCotizacion && enCurso && saldoInfo && (
+      {dinero && conCotizacion && enCurso && saldoInfo && (
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Pagos</CardTitle>
@@ -597,7 +607,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             No se puede iniciar producción: falta cobrar el anticipo
-            (mínimo <strong className="font-mono">{formatCOP(anticipoMinimo(total))}</strong>).
+            {dinero && <> (mínimo <strong className="font-mono">{formatCOP(anticipoMinimo(total))}</strong>)</>}.
             Con el anticipo registrado el taller ya puede arrancar.
           </div>
         </div>
@@ -619,9 +629,9 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
         <div className="flex items-start gap-2 rounded-md border px-4 py-3 text-sm text-muted-foreground">
           <Handshake className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            Aprobada con pago en $0: se produce sin anticipo y se entrega contra la cuenta de cobro
-            (<strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar).
-            Su plazo de pago empieza a contar el día de la entrega.
+            Venta a crédito: se produce sin anticipo y se entrega contra la cuenta de cobro
+            {dinero && <> (<strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar)</>}.
+            {dinero && ' Su plazo de pago empieza a contar el día de la entrega.'}
           </div>
         </div>
       )}
@@ -630,8 +640,8 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
         <div className="flex items-start gap-2 rounded-md border px-4 py-3 text-sm text-muted-foreground">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            Quedan <strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar.
-            El cliente puede abonar hasta el día de la entrega, pero la orden no se entregará con saldo pendiente.
+            {dinero ? <>Quedan <strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar.</> : 'Falta que el cliente termine de pagar.'}
+            {' '}El cliente puede abonar hasta el día de la entrega, pero la orden no se entregará con saldo pendiente.
           </div>
         </div>
       )}
@@ -640,8 +650,14 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
         <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            No se puede entregar: quedan <strong className="font-mono">{formatCOP(saldoPendiente)}</strong> por cobrar.
-            Registra el pago final para poder marcar la orden como entregada.
+            {dinero ? (
+              <>
+                No se puede entregar: quedan <strong className="font-mono">{formatCOP(saldoPendiente)}</strong> por cobrar.
+                Registra el pago final para poder marcar la orden como entregada.
+              </>
+            ) : (
+              'No se puede entregar todavía: falta que el cliente termine de pagar en caja.'
+            )}
           </div>
         </div>
       )}

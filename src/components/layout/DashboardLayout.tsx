@@ -53,6 +53,6 @@ function AtajosGlobales() {
   // Los atajos personalizados son de cada usuario (y de este aparato).
   const usuarioId = usuario?.id ?? null
   useEffect(() => cargarAtajosDeUsuario(usuarioId), [usuarioId])
-  const { ayudaAbierta, setAyudaAbierta } = useAtajosGlobales(usuario?.rol === 'admin')
+  const { ayudaAbierta, setAyudaAbierta } = useAtajosGlobales(usuario?.rol)
   return <AyudaAtajosDialog open={ayudaAbierta} onOpenChange={setAyudaAbierta} />
 }

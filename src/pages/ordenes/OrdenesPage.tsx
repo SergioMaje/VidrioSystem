@@ -16,6 +16,8 @@ import { supabase } from '@/lib/supabase'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
 import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
+import { veDinero } from '@/lib/permisos'
+import { useAuth } from '@/hooks/useAuth'
 import { ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/estadosOrden'
 import type { CondicionPago, OrdenTrabajo } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
@@ -23,6 +25,8 @@ import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 export function OrdenesPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  // Bodega ve si la orden tiene el anticipo (para no empezar sin él), no cuánto se debe.
+  const dinero = veDinero(useAuth().usuario?.rol)
   const [busqueda, setBusqueda] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
 
@@ -99,7 +103,12 @@ export function OrdenesPage() {
                     subtitulo={`${orden.numero}${orden.fecha_entrega_estimada ? ` · entrega ${formatFecha(orden.fecha_entrega_estimada)}` : ''}`}
                     valor={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
                     detalle={
-                      !saldo ? null : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
+                      !saldo ? null
+                      : !dinero ? (
+                        orden.estado === 'pendiente' && !esVentaCredito(orden.cotizacion) && !puedeIniciarProduccion(saldo.total_abonado, saldo.total)
+                          ? <span className="text-apple-naranja-texto">Sin anticipo</span> : null
+                      )
+                      : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
                       : <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
                     }
                     onClick={() => navigate(`/ordenes/${orden.id}`)}
@@ -116,7 +125,7 @@ export function OrdenesPage() {
                     <th className="px-4 py-3">Estado</th>
                     <th className="px-4 py-3">Inicio</th>
                     <th className="px-4 py-3">Entrega</th>
-                    <th className="px-4 py-3 text-right">Saldo</th>
+                    <th className="px-4 py-3 text-right">{dinero ? 'Saldo' : 'Anticipo'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -143,6 +152,10 @@ export function OrdenesPage() {
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           {!saldo ? (
                             <span className="text-muted-foreground">—</span>
+                          ) : !dinero ? (
+                            orden.estado !== 'pendiente' ? <span className="text-muted-foreground">—</span>
+                            : sinAnticipo ? <Badge variant="destructive">Sin anticipo</Badge>
+                            : <span className="text-[13px] text-apple-verde-texto">{credito ? 'Crédito' : 'Puede empezar'}</span>
                           ) : sinAnticipo ? (
                             <Badge variant="destructive">Sin anticipo</Badge>
                           ) : estaLiquidada(saldo.saldo) ? (
