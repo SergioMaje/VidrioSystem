@@ -3,11 +3,12 @@ import { supabase } from '@/lib/supabase'
 import { uuid } from '@/lib/uuid'
 import { traerTodo } from '@/lib/traerTodo'
 import { hoyBogota } from '@/lib/utils'
+import type { SeccionesCotizacion } from '@/lib/secciones'
 import {
   calcularTotales, etiquetaDeIndice, MAX_OPCIONES, siguienteEtiqueta,
   type TipoCategoria,
 } from '@/lib/cotizaciones'
-import type { Cotizacion, CotizacionItem, EnvioCategoria, OrdenTrabajo } from '@/types/database'
+import type { Cotizacion, CotizacionItem, EnvioCategoria, OrdenTrabajo, Seccion } from '@/types/database'
 
 /**
  * Marca como 'vencida' toda cotización en borrador/enviada cuya fecha_vencimiento
@@ -44,6 +45,81 @@ export function useCotizaciones() {
   })
 }
 
+
+/**
+ * Carpetas de todas las cotizaciones, por id. Va aparte del listado para no
+ * traer los ítems; la clave empieza por 'cotizaciones', así que se refresca
+ * cuando el listado se invalida.
+ */
+export function useSeccionesCotizaciones() {
+  return useQuery({
+    queryKey: ['cotizaciones', 'secciones'],
+    queryFn: async () => {
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('cotizaciones_secciones')
+          .select('cotizacion_id, secciones, sin_clasificar')
+          .order('cotizacion_id')
+          .range(desde, hasta),
+      )
+      const filas = data as unknown as (SeccionesCotizacion & { cotizacion_id: string })[]
+      return new Map(filas.map(({ cotizacion_id, ...resto }) => [cotizacion_id, resto]))
+    },
+  })
+}
+
+/** Cuántas cotizaciones trae como máximo la búsqueda por producto. */
+const LIMITE_BUSQUEDA_PRODUCTOS = 1000
+
+/**
+ * Cotizaciones que tienen un producto cuya descripción contiene lo buscado.
+ * Se busca en la base (los ítems no vienen en el listado) y solo con 3 letras
+ * o más. Devuelve los ids.
+ */
+export function useBusquedaProductos(busqueda: string) {
+  const q = busqueda.trim()
+  return useQuery({
+    queryKey: ['cotizaciones', 'productos', q],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cotizacion_items')
+        .select('cotizacion_id')
+        // % y _ son comodines de ilike: se buscan como texto.
+        .ilike('descripcion', `%${q.replace(/[\\%_]/g, '\\$&')}%`)
+        .limit(LIMITE_BUSQUEDA_PRODUCTOS)
+      if (error) throw error
+      return new Set((data as { cotizacion_id: string }[]).map((f) => f.cotizacion_id))
+    },
+    enabled: q.length >= 3,
+    staleTime: 30_000,
+    placeholderData: (anterior) => anterior,
+  })
+}
+
+/**
+ * Cambia la carpeta de un ítem ya guardado (también de cotizaciones viejas o
+ * vendidas: es solo orden, no toca precios). Null = que la base la vuelva a sacar.
+ */
+export function useCambiarSeccionItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ itemId, seccion }: { itemId: string; cotizacionId: string; seccion: Seccion | null }) => {
+      const { data, error } = await supabase
+        .from('cotizacion_items')
+        .update({ seccion })
+        .eq('id', itemId)
+        .select('id')
+      if (error) throw error
+      // Con RLS, un update sin permiso no falla: simplemente no toca filas.
+      if (!data || data.length === 0) throw new Error('No se pudo cambiar la sección de este ítem')
+    },
+    onSuccess: (_, { cotizacionId }) => {
+      queryClient.invalidateQueries({ queryKey: ['cotizacion', cotizacionId] })
+      queryClient.invalidateQueries({ queryKey: ['cotizaciones', 'secciones'] })
+    },
+  })
+}
+
 export function useCotizacion(id: string) {
   return useQuery({
     queryKey: ['cotizacion', id],
@@ -55,6 +131,7 @@ export function useCotizacion(id: string) {
           '*, cliente:clientes(*), items:cotizacion_items(*), anulado_por_usuario:usuarios!cotizaciones_anulado_por_fkey(nombre, apellido)'
         )
         .eq('id', id)
+        .order('posicion', { referencedTable: 'items' })
         .single()
       if (error) throw error
       return data as Cotizacion & {
@@ -96,7 +173,7 @@ export type OpcionInput = {
   /** Índice en `CotizacionInput.categorias`; solo en un envío por categorías. */
   categoria?: number
   recomendada?: boolean
-  items: Omit<CotizacionItem, 'id' | 'cotizacion_id'>[]
+  items: Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>[]
 }
 
 /** Una parte del envío (p. ej. "Puerta principal"). */
@@ -268,6 +345,7 @@ export function useOpcionesDelGrupo(grupoId: string | null | undefined) {
         .select('*, items:cotizacion_items(*)')
         .eq('grupo_id', grupoId!)
         .order('opcion_etiqueta')
+        .order('posicion', { referencedTable: 'items' })
       if (error) throw error
       return data as (Cotizacion & { items: CotizacionItem[] })[]
     },

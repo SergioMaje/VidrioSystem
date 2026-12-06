@@ -166,6 +166,9 @@ export interface TipoProducto {
   activo: boolean
 }
 
+/** Carpeta de una cotización: el mismo tipo del catálogo (ver `src/lib/secciones.ts`). */
+export type Seccion = TipoProducto['nombre']
+
 export interface PlantillaProducto {
   id: string
   tipo_producto_id: string
@@ -263,7 +266,8 @@ export interface CotizacionPredeterminada {
   nombre: string
   /** Texto del ítem que verá el cliente. */
   descripcion: string
-  precio_m2: number
+  /** Null = no se cobra por m²: el vendedor escribe el precio al cotizar. */
+  precio_m2: number | null
   /** Área que se cobra como mínimo; null = el área real. */
   area_minima_m2: number | null
   ancho_sugerido_cm: number | null
@@ -272,6 +276,8 @@ export interface CotizacionPredeterminada {
   notas: string | null
   /** Notas para el cliente. */
   notas_cotizacion: string | null
+  /** Carpeta de los ítems hechos con ella; null = se adivina por la descripción del ítem. */
+  seccion: Seccion | null
   /** Archivada = false: no se ofrece al cotizar. */
   activa: boolean
   created_at: string
@@ -397,6 +403,13 @@ export interface CotizacionItem {
   notas_cotizacion: string | null
   /** Predeterminada con la que se armó el ítem; solo referencia, el precio no se recalcula. */
   predeterminada_id: string | null
+  /**
+   * Carpeta del ítem. Null al guardar = la base la llena sola (plantilla,
+   * categoría del envío o palabras de la descripción); null guardado = sin clasificar.
+   */
+  seccion: Seccion | null
+  /** Orden dentro de la cotización; lo pone la base al insertar. */
+  posicion: number
   plantilla?: PlantillaProducto
   referencia?: ReferenciaProducto
 }

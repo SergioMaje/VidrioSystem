@@ -1,16 +1,24 @@
 import { useState } from 'react'
-import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
-import { Archive, ArchiveRestore, Bookmark, Pencil } from 'lucide-react'
+import { FiltroYBusqueda, vidrio } from '@/components/shared/FiltroYBusqueda'
+import { Archive, ArchiveRestore, Bookmark, History, Pencil } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { useActualizarPredeterminada, usePredeterminadas } from '@/hooks/usePredeterminadas'
+import {
+  useActualizarPredeterminada,
+  usePredeterminadas,
+  type ItemCotizadoParaPredeterminada,
+  type PredeterminadaInput,
+} from '@/hooks/usePredeterminadas'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { formatCantidad, formatCOP } from '@/lib/utils'
+import { cn, formatCantidad, formatCOP } from '@/lib/utils'
+import { valoresDesdeItem } from '@/lib/predeterminadas'
 import { PredeterminadaDialog } from './PredeterminadaDialog'
+import { DesdeCotizacionesDialog } from './DesdeCotizacionesDialog'
+import { EtiquetasSecciones } from './CarpetasSecciones'
 import type { CotizacionPredeterminada } from '@/types/database'
 
 /**
@@ -24,7 +32,20 @@ export function PredeterminadasTab() {
   const actualizar = useActualizarPredeterminada()
   const { toast } = useToast()
   const [busqueda, setBusqueda] = useState('')
-  const [dialogo, setDialogo] = useState<{ pred: CotizacionPredeterminada | null } | null>(null)
+  // pred: la que se edita; valores y origen: al crearla desde un ítem ya cotizado.
+  const [dialogo, setDialogo] = useState<{
+    pred: CotizacionPredeterminada | null
+    valores?: Partial<PredeterminadaInput>
+    origen?: { numero: string; fecha: string }
+  } | null>(null)
+  const [desdeCotizacionesOpen, setDesdeCotizacionesOpen] = useState(false)
+
+  const elegirItem = (item: ItemCotizadoParaPredeterminada) =>
+    setDialogo({
+      pred: null,
+      valores: valoresDesdeItem(item),
+      origen: { numero: item.cotizacion.numero, fecha: item.cotizacion.fecha_emision },
+    })
 
   const q = busqueda.trim().toLowerCase()
   const filtradas = (predeterminadas ?? [])
@@ -47,12 +68,28 @@ export function PredeterminadasTab() {
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar predeterminada…"
+        extra={
+          esAdmin && (
+            <button
+              type="button"
+              onClick={() => setDesdeCotizacionesOpen(true)}
+              title="Desde cotizaciones anteriores"
+              aria-label="Desde cotizaciones anteriores"
+              className={cn(vidrio, 'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium')}
+            >
+              <History className="h-4 w-4" strokeWidth={2.25} />
+              <span className="hidden sm:inline">Desde cotizaciones anteriores</span>
+              <span className="sm:hidden">Anteriores</span>
+            </button>
+          )
+        }
         nuevo={esAdmin ? { etiqueta: 'Nueva predeterminada', onClick: () => setDialogo({ pred: null }) } : undefined}
       />
 
       <p className="text-sm text-muted-foreground">
         Productos que se cotizan seguido. Al crear una cotización, en la pestaña «Predeterminada» se
         elige uno, se escriben las medidas y el precio sale del valor del m².
+        {esAdmin && ' También puedes sacarlas de productos que ya cotizaste.'}
         {!esAdmin && ' Solo un administrador puede crearlas o cambiarlas.'}
       </p>
 
@@ -88,8 +125,11 @@ export function PredeterminadasTab() {
                       <td className="px-4 py-3">
                         <span className="font-medium">{pred.nombre}</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">{pred.descripcion}</span>
+                        {pred.seccion && <EtiquetasSecciones secciones={[pred.seccion]} className="mt-0.5" />}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCOP(pred.precio_m2)}</td>
+                      <td className="px-4 py-3 text-right font-mono">
+                        {pred.precio_m2 != null ? formatCOP(pred.precio_m2) : <span className="font-sans text-gris-400">Al cotizar</span>}
+                      </td>
                       <td className="px-4 py-3 text-right text-muted-foreground">
                         {pred.area_minima_m2 != null ? `${formatCantidad(pred.area_minima_m2)} m²` : '—'}
                       </td>
@@ -134,6 +174,13 @@ export function PredeterminadasTab() {
         open={dialogo !== null}
         onOpenChange={(abierto) => !abierto && setDialogo(null)}
         predeterminada={dialogo?.pred}
+        valoresIniciales={dialogo?.valores}
+        origen={dialogo?.origen}
+      />
+      <DesdeCotizacionesDialog
+        open={desdeCotizacionesOpen}
+        onOpenChange={setDesdeCotizacionesOpen}
+        onElegir={elegirItem}
       />
     </div>
   )

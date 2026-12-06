@@ -10,7 +10,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { useCotizaciones } from '@/hooks/useCotizaciones'
+import { useBusquedaProductos, useCotizaciones, useSeccionesCotizaciones } from '@/hooks/useCotizaciones'
+import { useRetrasado } from '@/hooks/useRetrasado'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { estaLiquidada } from '@/lib/pagos'
@@ -21,6 +22,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePestanaUrl } from '@/hooks/usePestanaUrl'
 import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
 import { PredeterminadasTab } from './PredeterminadasTab'
+import { CarpetasSecciones, EtiquetasSecciones } from './CarpetasSecciones'
+import { repartirEnCarpetas, seccionBuscada } from '@/lib/secciones'
+import { useCarpetaUrl } from '@/hooks/useCarpetaUrl'
 import { useAuth } from '@/hooks/useAuth'
 import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
 
@@ -64,6 +68,7 @@ function CotizacionesLista() {
   // El dashboard entra con ?estado=pendientes o ?estado=por_cobrar.
   const [searchParams] = useSearchParams()
   const [busqueda, setBusqueda] = useState('')
+  const [seccionFiltro, cambiarSeccion] = useCarpetaUrl()
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
   // Una cotización nueva que quedó a medias (respaldada en este navegador).
   const { usuario } = useAuth()
@@ -72,6 +77,10 @@ function CotizacionesLista() {
 
   const { data: cotizaciones, isLoading } = useCotizaciones()
   const { data: saldos } = useSaldos()
+  const { data: seccionesPorCotizacion } = useSeccionesCotizaciones()
+  // Lo que se busca en los productos de cada cotización (en la base, con 3 letras o más).
+  const busquedaProductos = useRetrasado(busqueda.trim())
+  const { data: conProducto } = useBusquedaProductos(busquedaProductos)
   // Las aprobadas con pago en $0 que aún se deben: llevan "Por cobrar · CC-…".
   const { data: cartera } = useCartera()
   const porCobrar = useMemo(
@@ -82,15 +91,22 @@ function CotizacionesLista() {
   // "18" o "cot18" buscan la COT-00018: esa va primero, antes que los números
   // anteriores (COT-1794…) que por casualidad contienen "18".
   const buscado = consecutivoBuscado(busqueda)
+  // «espejos» o «divisiones» también nombran una carpeta.
+  const seccionNombrada = seccionBuscada(busqueda)
+  const seccionesDe = (id: string) => seccionesPorCotizacion?.get(id)
 
-  const filtradas = cotizaciones?.filter((c) => {
+  // Primero la búsqueda y el estado; la carpeta se aplica después para poder
+  // contar cuántas hay en cada una.
+  const sinCarpeta = cotizaciones?.filter((c) => {
     const cliente = c.cliente as { nombre: string; apellido: string } | undefined
     const q = busqueda.toLowerCase()
     const coincide =
       (buscado != null && c.consecutivo === buscado) ||
       c.numero.toLowerCase().includes(q) ||
       (c.opcion_nombre?.toLowerCase().includes(q) ?? false) ||
-      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false)
+      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false) ||
+      (seccionNombrada != null && (seccionesDe(c.id)?.secciones.includes(seccionNombrada) ?? false)) ||
+      (busquedaProductos.length >= 3 && (conProducto?.has(c.id) ?? false))
     const saldo = saldos?.get(c.id)
     const coincideEstado =
       estadoFiltro === 'todos' ? true
@@ -105,14 +121,16 @@ function CotizacionesLista() {
     buscado == null ? 0 : Number(b.consecutivo === buscado) - Number(a.consecutivo === buscado)
   ) ?? []
 
-  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+  const { conteos, filtradas } = repartirEnCarpetas(sinCarpeta, (c) => c.id, seccionesPorCotizacion, seccionFiltro)
+
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}|${seccionFiltro}`)
 
   return (
     <div className="space-y-4">
       <FiltroYBusqueda
         busqueda={busqueda}
         onBusqueda={setBusqueda}
-        placeholder="Buscar por número o cliente"
+        placeholder="Buscar por número, cliente o producto"
         grupos={[{
           valor: estadoFiltro,
           todas: 'todos',
@@ -125,6 +143,13 @@ function CotizacionesLista() {
         }]}
         nuevo={{ etiqueta: 'Nueva cotización', onClick: () => navigate('/cotizaciones/nueva') }}
       />
+
+      {!isLoading && <CarpetasSecciones activa={seccionFiltro} onCambiar={cambiarSeccion} conteos={conteos} />}
+      {seccionFiltro === 'sin_clasificar' && usuario?.rol === 'admin' && conteos.sin_clasificar > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Abre cada una y toca «Sin clasificar» debajo del producto para elegir su carpeta.
+        </p>
+      )}
 
       {sinTerminar && (
         <div
@@ -144,7 +169,11 @@ function CotizacionesLista() {
           {isLoading ? (
             <LoadingSpinner className="py-12" />
           ) : filtradas.length === 0 ? (
-            <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
+            cotizaciones?.length ? (
+              <EmptyState title="Ninguna coincide" description="Prueba con otra búsqueda, otro estado u otra carpeta" />
+            ) : (
+              <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
+            )
           ) : (
             <>
             <ListaMovil>
@@ -155,7 +184,12 @@ function CotizacionesLista() {
                   <FilaMovil
                     key={cot.id}
                     titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
-                    subtitulo={`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                    subtitulo={
+                      <>
+                        {`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                        <EtiquetasSecciones secciones={seccionesDe(cot.id)?.secciones ?? []} className="mt-0.5" />
+                      </>
+                    }
                     valor={formatCOP(cot.total)}
                     detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
                     onClick={() => navigate(`/cotizaciones/${cot.id}`)}
@@ -196,7 +230,10 @@ function CotizacionesLista() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
+                        <td className="px-4 py-3">
+                          {cliente ? nombreCompleto(cliente) : '—'}
+                          <EtiquetasSecciones secciones={seccionesDe(cot.id)?.secciones ?? []} className="mt-0.5" />
+                        </td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums text-gris-900">{formatCOP(cot.total)}</td>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, ShoppingCart, XCircle, Printer, AlertCircle, Pencil, Wallet, CheckCircle2, Send, ClipboardList, Ban, Layers, Plus, ChevronDown, ImageDown, Loader2, Star, ListChecks, Handshake } from 'lucide-react'
+import { ArrowLeft, ShoppingCart, XCircle, Printer, AlertCircle, Pencil, Wallet, CheckCircle2, Send, ClipboardList, Ban, Layers, Plus, ChevronDown, ImageDown, Loader2, Star, ListChecks, Handshake, BookmarkPlus } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,8 @@ import { CuentaCobroPanel } from './CuentaCobroPanel'
 import { SolicitudAnticipoPanel } from './SolicitudAnticipoPanel'
 import { useCuentaCobroVigente } from '@/hooks/useCartera'
 import { ElegirOpcionesDialog } from './ElegirOpcionesDialog'
+import { PredeterminadaDialog } from './PredeterminadaDialog'
+import { SeccionItemMenu } from './SeccionItemMenu'
 import { IconoTipoCategoria } from '@/components/shared/IconoTipoCategoria'
 import { MOTIVO_OPCION_QUITADA, TIPO_ANULACION_LABEL } from '@/lib/anulacion'
 import {
@@ -33,6 +35,7 @@ import type { OrigenNavegacion } from '@/components/shared/EnlaceDocumento'
 import { formatCantidad, formatCOP, formatFecha, formatFechaHora, mensajeError, nombreCompleto } from '@/lib/utils'
 import { detalleMedidasPorLado, medidasDeItem } from '@/lib/produccion'
 import { ESTADOS_ORDEN_CONFIG } from '@/lib/estadosOrden'
+import { esItemConvertible, valoresDesdeItem } from '@/lib/predeterminadas'
 import type { Cliente, Cotizacion, Venta } from '@/types/database'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
@@ -67,6 +70,9 @@ export function CotizacionDetalle() {
   const [elegirOpen, setElegirOpen] = useState(false)
   // Recién armado desde "Cliente eligió…": se cobra su anticipo aquí mismo.
   const [pedidoCreado, setPedidoCreado] = useState<Cotizacion | null>(null)
+  // Un ítem libre de esta cotización que el admin guarda como predeterminada.
+  // Se guardan los valores, no el ítem: el diálogo se reinicia si cambia el objeto.
+  const [nuevaPredeterminada, setNuevaPredeterminada] = useState<ReturnType<typeof valoresDesdeItem> | null>(null)
   const { usuario } = useAuth()
   // Cosmético: la regla de que solo un admin anula vive en los RPC anular_venta
   // y anular_cotizacion.
@@ -481,7 +487,22 @@ export function CotizacionDetalle() {
               {cotizacion.items?.map((item) => (
                 <tr key={item.id} className="border-b">
                   <td className="px-4 py-3">
-                    <p>{item.descripcion}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p>{item.descripcion}</p>
+                      {esAdmin && esItemConvertible(item) && !!item.descripcion.trim() && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="-my-1 h-7 w-7 shrink-0 text-muted-foreground hover:text-primary"
+                          title="Guardar como predeterminada"
+                          aria-label="Guardar como predeterminada"
+                          onClick={() => setNuevaPredeterminada(valoresDesdeItem(item))}
+                        >
+                          <BookmarkPlus className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                    <SeccionItemMenu item={item} editable={esAdmin} />
                     {/* En el celular la cantidad y el precio van aquí; sus columnas se esconden. */}
                     <p className="text-xs tabular-nums text-muted-foreground sm:hidden">
                       {formatCantidad(item.cantidad)} × {formatCOP(item.precio_unitario)}
@@ -813,6 +834,12 @@ export function CotizacionDetalle() {
         </div>
       )}
       <AnularVentaDialog venta={aAnular} documento={cotizacion.numero} onClose={() => setAAnular(null)} />
+      <PredeterminadaDialog
+        open={nuevaPredeterminada !== null}
+        onOpenChange={(abierto) => !abierto && setNuevaPredeterminada(null)}
+        valoresIniciales={nuevaPredeterminada}
+        origen={{ numero: cotizacion.numero, fecha: cotizacion.fecha_emision }}
+      />
       <AnularCotizacionDialog
         cotizacion={cotizacion}
         open={anularCotizacionOpen}

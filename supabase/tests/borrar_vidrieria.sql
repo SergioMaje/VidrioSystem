@@ -1,5 +1,5 @@
 -- Pruebas de borrar una vidriería desde el panel
--- (migración 20261205130000_plataforma_borrar_vidrieria.sql).
+-- (migración 20261206150000_plataforma_borrar_vidrieria.sql).
 --
 -- Corre dentro de una transacción que termina en ROLLBACK: no deja datos en la
 -- base local. Mismas utilidades que cuentas_plataforma.sql.

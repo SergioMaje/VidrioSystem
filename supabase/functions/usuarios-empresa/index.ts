@@ -1,6 +1,6 @@
 // Gestion de los usuarios de una vidrieria por su admin: crear, cambiar rol, activar o
 // desactivar, restablecer la contrasena y borrar (con un codigo que llega al correo del
-// admin; ver 20261205140000_borrar_usuario.sql).
+// admin; ver 20261206160000_borrar_usuario.sql).
 //
 // Va en una Edge Function y no en la app porque crear usuarios y cambiarles la
 // contrasena necesita la service_role key, que salta todo el RLS y nunca debe llegar

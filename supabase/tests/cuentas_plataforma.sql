@@ -271,7 +271,7 @@ select pg_temp.afirmar(
    from (select public.plataforma_comprobante_pago(id) as c from public.plataforma_pagos_empresa(pg_temp.id('e1'))) x),
   'el comprobante trae número, periodo, vidriería y quién lo registró');
 
--- Varios meses de una vez y perdonar lo atrasado (20261206120000_pago_varios_periodos).
+-- Varios meses de una vez y perdonar lo atrasado (20261206170000_pago_varios_periodos).
 select pg_temp.afirmar(
   public.plataforma_registrar_pago(pg_temp.id('e1'), '2026-12-09', 360000, 'Nequi', null, 3) = '2027-04-10',
   'tres meses de una vez corren el cobro tres meses');

@@ -19,6 +19,11 @@ import { useAuth } from '@/hooks/useAuth'
 import { ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/estadosOrden'
 import type { CondicionPago, OrdenTrabajo } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
+import { useBusquedaProductos, useSeccionesCotizaciones } from '@/hooks/useCotizaciones'
+import { useCarpetaUrl } from '@/hooks/useCarpetaUrl'
+import { useRetrasado } from '@/hooks/useRetrasado'
+import { repartirEnCarpetas, seccionBuscada } from '@/lib/secciones'
+import { CarpetasSecciones, EtiquetasSecciones } from '@/pages/cotizaciones/CarpetasSecciones'
 
 export function OrdenesPage() {
   const navigate = useNavigate()
@@ -27,6 +32,8 @@ export function OrdenesPage() {
   const dinero = veDinero(useAuth().usuario?.rol)
   const [busqueda, setBusqueda] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
+  // Las mismas carpetas que las cotizaciones: la orden toma las de su cotización.
+  const [carpeta, cambiarCarpeta] = useCarpetaUrl()
 
   const { data: ordenes, isLoading } = useQuery({
     queryKey: ['ordenes'],
@@ -44,23 +51,36 @@ export function OrdenesPage() {
   // Los saldos vienen de una vista sin FK, así que se cruzan en memoria — igual
   // que en el listado de cotizaciones.
   const { data: saldos } = useSaldos()
+  const { data: seccionesPorCotizacion } = useSeccionesCotizaciones()
+  // Lo que se busca en los productos de la cotización de cada orden (3 letras o más).
+  const busquedaProductos = useRetrasado(busqueda.trim())
+  const { data: conProducto } = useBusquedaProductos(busquedaProductos)
+  const seccionNombrada = seccionBuscada(busqueda)
+  const seccionesDe = (o: OrdenTrabajo) => (o.cotizacion_id ? seccionesPorCotizacion?.get(o.cotizacion_id)?.secciones : undefined) ?? []
 
-  const filtradas = ordenes?.filter((o) => {
+  // Primero la búsqueda y el estado; la carpeta después, para contar cuántas hay en cada una.
+  const sinCarpeta = ordenes?.filter((o) => {
     const cliente = o.cliente as { nombre: string; apellido: string } | undefined
     const q = busqueda.toLowerCase()
-    const coincide = o.numero.toLowerCase().includes(q) || (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false)
+    const coincide =
+      o.numero.toLowerCase().includes(q) ||
+      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false) ||
+      (seccionNombrada != null && seccionesDe(o).includes(seccionNombrada)) ||
+      (busquedaProductos.length >= 3 && !!o.cotizacion_id && (conProducto?.has(o.cotizacion_id) ?? false))
     const coincideEstado = estadoFiltro === 'todos' || o.estado === estadoFiltro
     return coincide && coincideEstado
   }) ?? []
 
-  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+  const { conteos, filtradas } = repartirEnCarpetas(sinCarpeta, (o) => o.cotizacion_id, seccionesPorCotizacion, carpeta)
+
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}|${carpeta}`)
 
   return (
     <div className="space-y-4">
       <FiltroYBusqueda
         busqueda={busqueda}
         onBusqueda={setBusqueda}
-        placeholder="Buscar por número o cliente"
+        placeholder="Buscar por número, cliente o producto"
         grupos={[{
           valor: estadoFiltro,
           todas: 'todos',
@@ -72,12 +92,16 @@ export function OrdenesPage() {
         }]}
       />
 
+      {!isLoading && <CarpetasSecciones activa={carpeta} onCambiar={cambiarCarpeta} conteos={conteos} />}
+
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
             <LoadingSpinner className="py-12" />
           ) : filtradas.length === 0 ? (
-            <EmptyState title="No hay órdenes" description="Las órdenes se crean al aprobar cotizaciones" />
+            ordenes && ordenes.length > 0
+              ? <EmptyState title="Ninguna coincide" description="Prueba con otra búsqueda, otro estado u otra carpeta" />
+              : <EmptyState title="No hay órdenes" description="Las órdenes se crean al aprobar cotizaciones" />
           ) : (
             <>
             <ListaMovil>
@@ -89,7 +113,12 @@ export function OrdenesPage() {
                   <FilaMovil
                     key={orden.id}
                     titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
-                    subtitulo={`${orden.numero}${orden.fecha_entrega_estimada ? ` · entrega ${formatFecha(orden.fecha_entrega_estimada)}` : ''}`}
+                    subtitulo={
+                      <>
+                        {`${orden.numero}${orden.fecha_entrega_estimada ? ` · entrega ${formatFecha(orden.fecha_entrega_estimada)}` : ''}`}
+                        <EtiquetasSecciones secciones={seccionesDe(orden)} className="mt-0.5" />
+                      </>
+                    }
                     valor={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
                     detalle={
                       !saldo ? null
@@ -134,7 +163,10 @@ export function OrdenesPage() {
                         onClick={() => navigate(`/ordenes/${orden.id}`)}
                       >
                         <td className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-gris-900">{orden.numero}</td>
-                        <td className="max-w-[16rem] truncate px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
+                        <td className="max-w-[16rem] px-4 py-3">
+                          <span className="block truncate">{cliente ? nombreCompleto(cliente) : '—'}</span>
+                          <EtiquetasSecciones secciones={seccionesDe(orden)} className="mt-0.5" />
+                        </td>
                         <td className="px-4 py-3"><Badge variant={cfg.variant}>{cfg.label}</Badge></td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : '—'}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</td>

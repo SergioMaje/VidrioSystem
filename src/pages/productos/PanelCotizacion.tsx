@@ -11,7 +11,9 @@ import { ClienteFormDialog } from '@/pages/clientes/ClienteFormDialog'
 import { PredeterminadaDialog } from '@/pages/cotizaciones/PredeterminadaDialog'
 import type { PredeterminadaInput } from '@/hooks/usePredeterminadas'
 import { useAuth } from '@/hooks/useAuth'
-import { precioM2DesdeItem } from '@/lib/predeterminadas'
+import { esItemConvertible, valoresDesdeItem } from '@/lib/predeterminadas'
+import { seccionVisible } from '@/lib/secciones'
+import { EtiquetasSecciones } from '@/pages/cotizaciones/CarpetasSecciones'
 import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
 import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
@@ -21,7 +23,8 @@ import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/p
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
 
-export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id'>
+/** Un ítem antes de guardarse: sin id, cotización ni posición (las pone la base). */
+export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>
 
 interface PanelCotizacionProps {
   clienteId: string
@@ -117,17 +120,6 @@ export function PanelCotizacion({
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
   const [nuevaPredeterminada, setNuevaPredeterminada] = useState<Partial<PredeterminadaInput> | null>(null)
-  const predeterminadaDesde = (item: ItemCotizacion): Partial<PredeterminadaInput> | null => {
-    if (item.referencia_id || item.predeterminada_id) return null
-    const precioM2 = precioM2DesdeItem(item.precio_unitario, item.ancho_cm, item.alto_cm)
-    if (precioM2 == null) return null
-    return {
-      descripcion: item.descripcion,
-      precio_m2: precioM2,
-      notas: item.notas,
-      notas_cotizacion: item.notas_cotizacion,
-    }
-  }
 
   const { subtotal, total } = calcularTotales(items, descuentoPct, ivaPct)
 
@@ -267,6 +259,7 @@ export function PanelCotizacion({
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <p className="text-sm font-medium leading-snug">{item.descripcion}</p>
+                      <EtiquetasSecciones secciones={[seccionVisible(item)].filter((s) => s != null)} />
                       {item.predeterminada_id ? (
                         <span className="inline-block rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
                           Predeterminada — sin plantilla
@@ -278,14 +271,14 @@ export function PanelCotizacion({
                       )}
                     </div>
                     <div className="flex shrink-0 gap-0.5">
-                      {esAdmin && predeterminadaDesde(item) && (
+                      {esAdmin && esItemConvertible(item) && !!item.descripcion.trim() && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6 text-muted-foreground hover:text-primary"
                           title="Guardar como predeterminada"
                           aria-label="Guardar como predeterminada"
-                          onClick={() => setNuevaPredeterminada(predeterminadaDesde(item))}
+                          onClick={() => setNuevaPredeterminada(valoresDesdeItem(item))}
                         >
                           <BookmarkPlus className="h-3.5 w-3.5" />
                         </Button>

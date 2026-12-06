@@ -10,6 +10,9 @@ import { formatCantidad, formatCOP } from '@/lib/utils'
 import type { EdicionItem } from './ConfiguradorProducto'
 import type { ItemCotizacion } from './PanelCotizacion'
 import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
+import { adivinarSeccion, seccionElegidaDe, SECCIONES } from '@/lib/secciones'
+import type { Seccion } from '@/types/database'
+import { SelectorSeccion } from './SelectorSeccion'
 
 interface ItemLibreFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
@@ -31,7 +34,12 @@ type CamposLibre = {
   precioUnitario: string
   notas: string
   notasCotizacion: string
+  /** La sección elegida a mano; '' = automática. */
+  seccion: string
 }
+
+const comoSeccion = (v: string | undefined): Seccion | null =>
+  SECCIONES.includes(v as Seccion) ? (v as Seccion) : null
 
 /**
  * Alta de un ítem cotizado a mano, sin referencia ni plantilla detrás.
@@ -61,6 +69,8 @@ export function ItemLibreForm({
   const [precioUnitario, setPrecioUnitario] = useState(respaldo?.precioUnitario ?? '')
   const [notas, setNotas] = useState(respaldo?.notas ?? '')
   const [notasCotizacion, setNotasCotizacion] = useState(respaldo?.notasCotizacion ?? '')
+  // Null = automática: se guarda vacía y la base la saca de la descripción.
+  const [seccionElegida, setSeccionElegida] = useState<Seccion | null>(comoSeccion(respaldo?.seccion))
 
   const limpiar = () => {
     setDescripcion('')
@@ -70,6 +80,7 @@ export function ItemLibreForm({
     setPrecioUnitario('')
     setNotas('')
     setNotasCotizacion('')
+    setSeccionElegida(null)
   }
 
   // Al entrar en edición se precarga el ítem; al salir, el formulario vuelve a
@@ -91,15 +102,18 @@ export function ItemLibreForm({
     setPrecioUnitario(item.precio_unitario ? String(Math.round(item.precio_unitario)) : '')
     setNotas(item.notas ?? '')
     setNotasCotizacion(item.notas_cotizacion ?? '')
+    setSeccionElegida(seccionElegidaDe(item))
   }, [edicion])
 
   // Se respalda el ítem nuevo a medio escribir; mientras se edita uno ya
   // agregado, lo editado vive en la cotización y no se respalda aquí.
   useEffect(() => {
     if (edicion || !claveRespaldo) return
-    const campos: CamposLibre = { descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion }
+    const campos: CamposLibre = {
+      descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion, seccion: seccionElegida ?? '',
+    }
     guardarParte(claveRespaldo, Object.values(campos).some((v) => v.trim()) ? campos : null)
-  }, [edicion, claveRespaldo, descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion])
+  }, [edicion, claveRespaldo, descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion, seccionElegida])
 
   const ancho = parseFloat(anchoCm) || 0
   const alto = parseFloat(altoCm) || 0
@@ -137,6 +151,8 @@ export function ItemLibreForm({
     notas: notas.trim() || null,
     notas_cotizacion: notasCotizacion.trim() || null,
     predeterminada_id: null,
+    // Solo la elegida a mano; vacía, la base aplica su regla (plantilla, categoría, palabras).
+    seccion: seccionElegida,
   })
 
   const guardarItem = () => {
@@ -189,6 +205,13 @@ export function ItemLibreForm({
               específico: no hay referencia que complete el detalle.
             </p>
           </div>
+
+          <SelectorSeccion
+            id="seccion-libre"
+            elegida={seccionElegida}
+            sugerida={adivinarSeccion(descripcion)}
+            onCambiar={setSeccionElegida}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">

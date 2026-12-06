@@ -127,6 +127,21 @@ select pg_temp.debe_fallar(
      values ('Espejo', 'Espejo', 1000, 0)$q$,
   'cotizaciones_predeterminadas_area_minima_valida');
 
+-- Sin valor del m²: se guarda y el precio se escribe al cotizar.
+with x as (
+  insert into public.cotizaciones_predeterminadas (nombre, descripcion, notas)
+  values ('Chapa de seguridad', 'Chapa de seguridad para puerta de vidrio', 'Instalar a 1 m del piso')
+  returning id
+) select pg_temp.guardar('chapa', id) from x;
+
+select pg_temp.afirmar(
+  (select precio_m2 is null from public.cotizaciones_predeterminadas where id = pg_temp.id('chapa')),
+  'una predeterminada se guarda sin valor del m²');
+select pg_temp.debe_fallar(
+  $q$insert into public.cotizaciones_predeterminadas (nombre, descripcion, area_minima_m2)
+     values ('Espejo', 'Espejo', 0.5)$q$,
+  'cotizaciones_predeterminadas_area_minima_con_precio');
+
 reset role;
 
 -- ════════════════════════════════════════════════════════════════════════════

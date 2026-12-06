@@ -1,5 +1,5 @@
 -- Pruebas de la auditoría de cada vidriería
--- (migración 20261206130000_auditoria_vidrieria.sql).
+-- (migración 20261206180000_auditoria_vidrieria.sql).
 --
 -- Corre dentro de una transacción que termina en ROLLBACK: no deja datos en la
 -- base local. Mismas utilidades que cuentas_plataforma.sql.

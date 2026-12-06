@@ -1,5 +1,5 @@
 -- Pruebas de borrar un usuario de una vidriería
--- (migración 20261205140000_borrar_usuario.sql).
+-- (migración 20261206160000_borrar_usuario.sql).
 --
 -- Corre dentro de una transacción que termina en ROLLBACK: no deja datos en la
 -- base local. Mismas utilidades que cuentas_plataforma.sql.
