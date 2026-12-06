@@ -24,7 +24,8 @@ import { usePestanaUrl } from '@/hooks/usePestanaUrl'
 import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
 import { PredeterminadasTab } from './PredeterminadasTab'
 import { CarpetasSecciones, EtiquetasSecciones } from './CarpetasSecciones'
-import { esFiltroSeccion, seccionBuscada, SECCIONES, type FiltroSeccion } from '@/lib/secciones'
+import { repartirEnCarpetas, seccionBuscada } from '@/lib/secciones'
+import { useCarpetaUrl } from '@/hooks/useCarpetaUrl'
 import { useAuth } from '@/hooks/useAuth'
 import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
 
@@ -66,18 +67,9 @@ export function CotizacionesPage() {
 function CotizacionesLista() {
   const navigate = useNavigate()
   // El dashboard entra con ?estado=pendientes o ?estado=por_cobrar.
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const [busqueda, setBusqueda] = useState('')
-  // La carpeta va en la URL (?seccion=ventana): al volver del detalle sigue elegida.
-  const pedida = searchParams.get('seccion')
-  const seccionFiltro: FiltroSeccion = esFiltroSeccion(pedida) ? pedida : 'todas'
-  const cambiarSeccion = (filtro: FiltroSeccion) =>
-    setSearchParams((actuales) => {
-      const nuevos = new URLSearchParams(actuales)
-      if (filtro === 'todas') nuevos.delete('seccion')
-      else nuevos.set('seccion', filtro)
-      return nuevos
-    }, { replace: true })
+  const [seccionFiltro, cambiarSeccion] = useCarpetaUrl()
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
   // Una cotización nueva que quedó a medias (respaldada en este navegador).
   const { usuario } = useAuth()
@@ -130,20 +122,7 @@ function CotizacionesLista() {
     buscado == null ? 0 : Number(b.consecutivo === buscado) - Number(a.consecutivo === buscado)
   ) ?? []
 
-  // Sin ítems o con alguno que la base no reconoció: «Sin clasificar».
-  const estaEnCarpeta = (id: string, filtro: FiltroSeccion) => {
-    if (filtro === 'todas') return true
-    const info = seccionesDe(id)
-    if (filtro === 'sin_clasificar') return !info || info.sin_clasificar
-    return info?.secciones.includes(filtro) ?? false
-  }
-
-  const filtrosCarpeta: FiltroSeccion[] = ['todas', 'sin_clasificar', ...SECCIONES]
-  const conteos = Object.fromEntries(
-    filtrosCarpeta.map((f) => [f, sinCarpeta.filter((c) => estaEnCarpeta(c.id, f)).length])
-  ) as Record<FiltroSeccion, number>
-
-  const filtradas = sinCarpeta.filter((c) => estaEnCarpeta(c.id, seccionFiltro))
+  const { conteos, filtradas } = repartirEnCarpetas(sinCarpeta, (c) => c.id, seccionesPorCotizacion, seccionFiltro)
 
   const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}|${seccionFiltro}`)
 
