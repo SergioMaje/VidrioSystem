@@ -390,6 +390,8 @@ export function ConfiguradorProducto({
       notas: especificaciones.trim() || null,
       notas_cotizacion: notasCotizacion.trim() || null,
       predeterminada_id: null,
+      // La del tipo de producto de la referencia (la misma que daría su plantilla).
+      seccion: referenciaSeleccionada.tipo_producto?.nombre ?? null,
     }
   }
 

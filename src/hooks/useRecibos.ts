@@ -69,6 +69,7 @@ export async function obtenerDatosRecibo(ventaId: string): Promise<DatosRecibo> 
           'id, numero, subtotal, descuento_pct, iva_pct, total, opcion_etiqueta, opcion_nombre, mostrar_cantidad, cliente:clientes(*), categoria:envio_categorias(nombre), items:cotizacion_items(*)'
         )
         .eq('id', v.cotizacion_id)
+        .order('posicion', { referencedTable: 'items' })
         .single(),
       // Igual que useEleccionDelPedido: vacío si no es un pedido armado por categorías.
       supabase

@@ -16,7 +16,9 @@ import { cn, formatCantidad, formatCOP } from '@/lib/utils'
 import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
 import type { EdicionItem } from './ConfiguradorProducto'
 import type { ItemCotizacion } from './PanelCotizacion'
-import type { CotizacionPredeterminada } from '@/types/database'
+import { adivinarSeccion } from '@/lib/secciones'
+import type { CotizacionPredeterminada, Seccion } from '@/types/database'
+import { SelectorSeccion } from './SelectorSeccion'
 
 interface PredeterminadaFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
@@ -38,6 +40,8 @@ type CamposPredeterminada = {
   precioManual: boolean
   notas: string
   notasCotizacion: string
+  /** La de la predeterminada o la elegida; null = la que dan las palabras. */
+  seccion: Seccion | null
 }
 
 const VACIO: CamposPredeterminada = {
@@ -50,6 +54,7 @@ const VACIO: CamposPredeterminada = {
   precioManual: false,
   notas: '',
   notasCotizacion: '',
+  seccion: null,
 }
 
 const CLASE_TEXTAREA =
@@ -113,6 +118,7 @@ export function PredeterminadaForm({
       precioManual: true,
       notas: item.notas ?? '',
       notasCotizacion: item.notas_cotizacion ?? '',
+      seccion: item.seccion,
     })
     decidirManual.current = item
   }, [edicion])
@@ -139,6 +145,7 @@ export function PredeterminadaForm({
       descripcion: p.descripcion,
       notas: p.notas ?? '',
       notasCotizacion: p.notas_cotizacion ?? '',
+      seccion: p.seccion,
       // Las medidas que ya se escribieron se conservan; si no hay, las sugeridas.
       anchoCm: c.anchoCm || (p.ancho_sugerido_cm != null ? String(p.ancho_sugerido_cm) : ''),
       altoCm: c.altoCm || (p.alto_sugerido_cm != null ? String(p.alto_sugerido_cm) : ''),
@@ -170,6 +177,8 @@ export function PredeterminadaForm({
     plantilla_id: null,
     referencia_id: null,
     predeterminada_id: campos.predId || null,
+    // La de la predeterminada o la elegida; vacía, la base la adivina.
+    seccion: campos.seccion,
     descripcion: campos.descripcion.trim(),
     ancho_cm: ancho > 0 ? ancho : null,
     alto_cm: alto > 0 ? alto : null,
@@ -318,6 +327,13 @@ export function PredeterminadaForm({
               onChange={(e) => cambiar('descripcion', e.target.value)}
             />
           </div>
+
+          <SelectorSeccion
+            id="seccion-pred"
+            elegida={campos.seccion}
+            sugerida={adivinarSeccion(campos.descripcion)}
+            onCambiar={(s) => cambiar('seccion', s)}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">

@@ -140,8 +140,9 @@ function aOpcionForm(c: ConItems, categoria: number | null): OpcionForm {
     ivaPct: c.iva_pct,
     categoria,
     recomendada: c.recomendada,
+    // La posición la pone la base al volver a insertarlos, en el orden de la lista.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    items: c.items.map(({ id, cotizacion_id, ...rest }) => rest),
+    items: c.items.map(({ id, cotizacion_id, posicion, ...rest }) => rest),
   }
 }
 

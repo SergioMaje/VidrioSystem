@@ -9,6 +9,7 @@ import {
   useItemsCotizadosParaPredeterminada,
   type ItemCotizadoParaPredeterminada,
 } from '@/hooks/usePredeterminadas'
+import { useRetrasado } from '@/hooks/useRetrasado'
 import { claveDescripcion, precioM2DesdeItem } from '@/lib/predeterminadas'
 import { cn, formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
 
@@ -17,16 +18,6 @@ interface DesdeCotizacionesDialogProps {
   onOpenChange: (open: boolean) => void
   /** El admin eligió un ítem: se abre el formulario de la predeterminada. */
   onElegir: (item: ItemCotizadoParaPredeterminada) => void
-}
-
-/** Espera a que el admin deje de escribir para no consultar en cada letra. */
-function useRetrasado(valor: string, ms = 300) {
-  const [retrasado, setRetrasado] = useState(valor)
-  useEffect(() => {
-    const t = setTimeout(() => setRetrasado(valor), ms)
-    return () => clearTimeout(t)
-  }, [valor, ms])
-  return retrasado
 }
 
 /**

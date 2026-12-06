@@ -12,6 +12,8 @@ import { PredeterminadaDialog } from '@/pages/cotizaciones/PredeterminadaDialog'
 import type { PredeterminadaInput } from '@/hooks/usePredeterminadas'
 import { useAuth } from '@/hooks/useAuth'
 import { esItemConvertible, valoresDesdeItem } from '@/lib/predeterminadas'
+import { seccionVisible } from '@/lib/secciones'
+import { EtiquetasSecciones } from '@/pages/cotizaciones/CarpetasSecciones'
 import { useClientes } from '@/hooks/useClientes'
 import { resumenOpciones } from '@/lib/opciones'
 import { formatCantidad, formatCOP, cn, nombreCompleto } from '@/lib/utils'
@@ -21,7 +23,8 @@ import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/p
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
 
-export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id'>
+/** Un ítem antes de guardarse: sin id, cotización ni posición (las pone la base). */
+export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>
 
 interface PanelCotizacionProps {
   clienteId: string
@@ -256,6 +259,7 @@ export function PanelCotizacion({
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <p className="text-sm font-medium leading-snug">{item.descripcion}</p>
+                      <EtiquetasSecciones secciones={[seccionVisible(item)].filter((s) => s != null)} />
                       {item.predeterminada_id ? (
                         <span className="inline-block rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
                           Predeterminada — sin plantilla

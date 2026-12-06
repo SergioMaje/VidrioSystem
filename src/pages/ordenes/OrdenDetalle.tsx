@@ -92,6 +92,7 @@ export function OrdenDetalle() {
         .from('cotizacion_items')
         .select(SELECT_ITEMS_PRODUCCION)
         .eq('cotizacion_id', orden.cotizacion_id)
+        .order('posicion')
       if (error) throw error
       return data as unknown as CotizacionItem[]
     },

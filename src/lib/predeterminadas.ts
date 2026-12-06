@@ -1,3 +1,4 @@
+import { seccionVisible } from '@/lib/secciones'
 import type { CotizacionItem, CotizacionPredeterminada } from '@/types/database'
 
 /** Área en m² de una pieza de ancho × alto en cm; null si falta alguna medida. */
@@ -53,7 +54,8 @@ export function precioM2DesdeItem(precioUnitario: number, anchoCm: number | null
 /** Lo que hace falta de un ítem (de la base o del formulario) para volverlo predeterminada. */
 export type ItemConvertible = Pick<
   CotizacionItem,
-  'descripcion' | 'precio_unitario' | 'ancho_cm' | 'alto_cm' | 'notas' | 'notas_cotizacion' | 'referencia_id' | 'predeterminada_id'
+  | 'descripcion' | 'precio_unitario' | 'ancho_cm' | 'alto_cm' | 'notas' | 'notas_cotizacion'
+  | 'referencia_id' | 'predeterminada_id' | 'seccion'
 >
 
 /** Largo máximo del nombre de una predeterminada (check de la tabla). */
@@ -72,7 +74,7 @@ export function esItemConvertible(item: Pick<ItemConvertible, 'referencia_id' | 
  * medidas no hay valor del m²: queda vacío (es opcional).
  */
 export function valoresDesdeItem(item: ItemConvertible): Partial<
-  Pick<CotizacionPredeterminada, 'nombre' | 'descripcion' | 'precio_m2' | 'notas' | 'notas_cotizacion'>
+  Pick<CotizacionPredeterminada, 'nombre' | 'descripcion' | 'precio_m2' | 'notas' | 'notas_cotizacion' | 'seccion'>
 > {
   const descripcion = item.descripcion.trim()
   return {
@@ -81,6 +83,8 @@ export function valoresDesdeItem(item: ItemConvertible): Partial<
     precio_m2: precioM2DesdeItem(item.precio_unitario, item.ancho_cm, item.alto_cm) ?? undefined,
     notas: item.notas,
     notas_cotizacion: item.notas_cotizacion,
+    // La del ítem si ya la tiene; si no, la que dan sus palabras.
+    seccion: seccionVisible(item),
   }
 }
 

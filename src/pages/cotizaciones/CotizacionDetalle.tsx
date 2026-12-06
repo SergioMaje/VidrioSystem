@@ -15,6 +15,7 @@ import { SolicitudAnticipoPanel } from './SolicitudAnticipoPanel'
 import { useCuentaCobroVigente } from '@/hooks/useCartera'
 import { ElegirOpcionesDialog } from './ElegirOpcionesDialog'
 import { PredeterminadaDialog } from './PredeterminadaDialog'
+import { SeccionItemMenu } from './SeccionItemMenu'
 import { IconoTipoCategoria } from '@/components/shared/IconoTipoCategoria'
 import { MOTIVO_OPCION_QUITADA, TIPO_ANULACION_LABEL } from '@/lib/anulacion'
 import {
@@ -501,6 +502,7 @@ export function CotizacionDetalle() {
                         </Button>
                       )}
                     </div>
+                    <SeccionItemMenu item={item} editable={esAdmin} />
                     {/* En el celular la cantidad y el precio van aquí; sus columnas se esconden. */}
                     <p className="text-xs tabular-nums text-muted-foreground sm:hidden">
                       {formatCantidad(item.cantidad)} × {formatCOP(item.precio_unitario)}

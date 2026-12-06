@@ -9,7 +9,9 @@ import { useActualizarPredeterminada, useCrearPredeterminada, type Predeterminad
 import { useToast } from '@/hooks/useToast'
 import { MAX_NOMBRE_PREDETERMINADA as MAX_NOMBRE } from '@/lib/predeterminadas'
 import { formatFecha } from '@/lib/utils'
-import type { CotizacionPredeterminada } from '@/types/database'
+import { adivinarSeccion } from '@/lib/secciones'
+import { SelectorSeccion } from '@/pages/productos/SelectorSeccion'
+import type { CotizacionPredeterminada, Seccion } from '@/types/database'
 
 const CLASE_TEXTAREA =
   'w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
@@ -63,10 +65,16 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
   const { toast } = useToast()
   const [campos, setCampos] = useState<Campos>(() => aCampos(null))
   const [error, setError] = useState<string | null>(null)
+  // Null = la que dan las palabras de la descripción.
+  const [seccionElegida, setSeccionElegida] = useState<Seccion | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setCampos(aCampos(predeterminada ?? valoresIniciales))
+    const inicial = predeterminada ?? valoresIniciales
+    setCampos(aCampos(inicial))
+    // Si coincide con lo que dice la descripción se deja automática.
+    const guardada = inicial?.seccion ?? null
+    setSeccionElegida(guardada && guardada !== adivinarSeccion(inicial?.descripcion) ? guardada : null)
     setError(null)
   }, [open, predeterminada, valoresIniciales])
 
@@ -78,6 +86,7 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
   const guardando = crear.isPending || actualizar.isPending
   const precioM2 = positivo(campos.precioM2)
   const completo = campos.nombre.trim() !== '' && campos.descripcion.trim() !== ''
+  const seccionSugerida = adivinarSeccion(campos.descripcion)
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -94,6 +103,8 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
       alto_sugerido_cm: positivo(campos.alto),
       notas: campos.notas,
       notas_cotizacion: campos.notasCotizacion,
+      // Se guarda la que vale (elegida o sugerida): los ítems la heredan escrita.
+      seccion: seccionElegida ?? seccionSugerida,
     }
     try {
       if (predeterminada) {
@@ -155,6 +166,13 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
             />
             <p className="text-xs text-muted-foreground">Es el texto del ítem en la cotización.</p>
           </div>
+
+          <SelectorSeccion
+            id="pred-seccion"
+            elegida={seccionElegida}
+            sugerida={seccionSugerida}
+            onCambiar={setSeccionElegida}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
