@@ -1,4 +1,4 @@
-import type { CotizacionPredeterminada } from '@/types/database'
+import type { CotizacionItem, CotizacionPredeterminada } from '@/types/database'
 
 /** Área en m² de una pieza de ancho × alto en cm; null si falta alguna medida. */
 export function areaM2DeMedidas(anchoCm: number, altoCm: number): number | null {
@@ -48,4 +48,43 @@ export function precioM2DesdeItem(precioUnitario: number, anchoCm: number | null
   const area = areaM2DeMedidas(anchoCm ?? 0, altoCm ?? 0)
   if (area == null || !(precioUnitario > 0)) return null
   return Math.round(precioUnitario / area)
+}
+
+/** Lo que hace falta de un ítem (de la base o del formulario) para volverlo predeterminada. */
+export type ItemConvertible = Pick<
+  CotizacionItem,
+  'descripcion' | 'precio_unitario' | 'ancho_cm' | 'alto_cm' | 'notas' | 'notas_cotizacion' | 'referencia_id' | 'predeterminada_id'
+>
+
+/** Largo máximo del nombre de una predeterminada (check de la tabla). */
+export const MAX_NOMBRE_PREDETERMINADA = 80
+
+/**
+ * Solo los ítems libres: los del catálogo tienen plantilla de materiales, y
+ * los que salieron de una predeterminada ya lo son.
+ */
+export function esItemConvertible(item: Pick<ItemConvertible, 'referencia_id' | 'predeterminada_id'>): boolean {
+  return !item.referencia_id && !item.predeterminada_id
+}
+
+/**
+ * Valores para arrancar una predeterminada desde un ítem ya cotizado. Sin
+ * medidas no hay valor del m²: queda vacío (es opcional).
+ */
+export function valoresDesdeItem(item: ItemConvertible): Partial<
+  Pick<CotizacionPredeterminada, 'nombre' | 'descripcion' | 'precio_m2' | 'notas' | 'notas_cotizacion'>
+> {
+  const descripcion = item.descripcion.trim()
+  return {
+    nombre: descripcion.slice(0, MAX_NOMBRE_PREDETERMINADA).trim(),
+    descripcion,
+    precio_m2: precioM2DesdeItem(item.precio_unitario, item.ancho_cm, item.alto_cm) ?? undefined,
+    notas: item.notas,
+    notas_cotizacion: item.notas_cotizacion,
+  }
+}
+
+/** Para comparar descripciones sin que importen mayúsculas ni espacios de más. */
+export function claveDescripcion(texto: string): string {
+  return texto.trim().replace(/\s+/g, ' ').toLowerCase()
 }

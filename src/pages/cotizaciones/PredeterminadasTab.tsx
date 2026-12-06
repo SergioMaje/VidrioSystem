@@ -1,16 +1,23 @@
 import { useState } from 'react'
-import { Archive, ArchiveRestore, Bookmark, Pencil, Plus, Search } from 'lucide-react'
+import { Archive, ArchiveRestore, Bookmark, History, Pencil, Plus, Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { useActualizarPredeterminada, usePredeterminadas } from '@/hooks/usePredeterminadas'
+import {
+  useActualizarPredeterminada,
+  usePredeterminadas,
+  type ItemCotizadoParaPredeterminada,
+  type PredeterminadaInput,
+} from '@/hooks/usePredeterminadas'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { formatCantidad, formatCOP } from '@/lib/utils'
+import { valoresDesdeItem } from '@/lib/predeterminadas'
 import { PredeterminadaDialog } from './PredeterminadaDialog'
+import { DesdeCotizacionesDialog } from './DesdeCotizacionesDialog'
 import type { CotizacionPredeterminada } from '@/types/database'
 
 /**
@@ -24,7 +31,20 @@ export function PredeterminadasTab() {
   const actualizar = useActualizarPredeterminada()
   const { toast } = useToast()
   const [busqueda, setBusqueda] = useState('')
-  const [dialogo, setDialogo] = useState<{ pred: CotizacionPredeterminada | null } | null>(null)
+  // pred: la que se edita; valores y origen: al crearla desde un ítem ya cotizado.
+  const [dialogo, setDialogo] = useState<{
+    pred: CotizacionPredeterminada | null
+    valores?: Partial<PredeterminadaInput>
+    origen?: { numero: string; fecha: string }
+  } | null>(null)
+  const [desdeCotizacionesOpen, setDesdeCotizacionesOpen] = useState(false)
+
+  const elegirItem = (item: ItemCotizadoParaPredeterminada) =>
+    setDialogo({
+      pred: null,
+      valores: valoresDesdeItem(item),
+      origen: { numero: item.cotizacion.numero, fecha: item.cotizacion.fecha_emision },
+    })
 
   const q = busqueda.trim().toLowerCase()
   const filtradas = (predeterminadas ?? [])
@@ -55,16 +75,23 @@ export function PredeterminadasTab() {
           />
         </div>
         {esAdmin && (
-          <Button onClick={() => setDialogo({ pred: null })}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nueva predeterminada
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setDesdeCotizacionesOpen(true)}>
+              <History className="mr-2 h-4 w-4" />
+              Desde cotizaciones anteriores
+            </Button>
+            <Button onClick={() => setDialogo({ pred: null })}>
+              <Plus className="mr-2 h-4 w-4" />
+              Nueva predeterminada
+            </Button>
+          </div>
         )}
       </div>
 
       <p className="text-sm text-muted-foreground">
         Productos que se cotizan seguido. Al crear una cotización, en la pestaña «Predeterminada» se
         elige uno, se escriben las medidas y el precio sale del valor del m².
+        {esAdmin && ' También puedes sacarlas de productos que ya cotizaste.'}
         {!esAdmin && ' Solo un administrador puede crearlas o cambiarlas.'}
       </p>
 
@@ -148,6 +175,13 @@ export function PredeterminadasTab() {
         open={dialogo !== null}
         onOpenChange={(abierto) => !abierto && setDialogo(null)}
         predeterminada={dialogo?.pred}
+        valoresIniciales={dialogo?.valores}
+        origen={dialogo?.origen}
+      />
+      <DesdeCotizacionesDialog
+        open={desdeCotizacionesOpen}
+        onOpenChange={setDesdeCotizacionesOpen}
+        onElegir={elegirItem}
       />
     </div>
   )

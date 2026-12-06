@@ -7,9 +7,9 @@ import { Label } from '@/components/ui/label'
 import { InputDinero } from '@/components/shared/InputDinero'
 import { useActualizarPredeterminada, useCrearPredeterminada, type PredeterminadaInput } from '@/hooks/usePredeterminadas'
 import { useToast } from '@/hooks/useToast'
+import { MAX_NOMBRE_PREDETERMINADA as MAX_NOMBRE } from '@/lib/predeterminadas'
+import { formatFecha } from '@/lib/utils'
 import type { CotizacionPredeterminada } from '@/types/database'
-
-const MAX_NOMBRE = 80
 
 const CLASE_TEXTAREA =
   'w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
@@ -21,6 +21,8 @@ interface PredeterminadaDialogProps {
   predeterminada?: CotizacionPredeterminada | null
   /** Al crear: valores para arrancar, p. ej. desde un ítem de la cotización. */
   valoresIniciales?: Partial<PredeterminadaInput> | null
+  /** Al crear desde un ítem ya cotizado: de qué cotización sale el precio. */
+  origen?: { numero: string; fecha: string } | null
 }
 
 type Campos = {
@@ -55,7 +57,7 @@ function positivo(texto: string): number | null {
 }
 
 /** Crear o editar una cotización predeterminada. Solo admin. */
-export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valoresIniciales }: PredeterminadaDialogProps) {
+export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valoresIniciales, origen }: PredeterminadaDialogProps) {
   const crear = useCrearPredeterminada()
   const actualizar = useActualizarPredeterminada()
   const { toast } = useToast()
@@ -117,6 +119,14 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
             notas; si tiene valor del m², el precio sale de las medidas.
           </DialogDescription>
         </DialogHeader>
+        {!predeterminada && origen && (
+          <p className="rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+            Sale de {origen.numero}, del {formatFecha(origen.fecha)}.
+            {valoresIniciales?.precio_m2 != null
+              ? ' Revisa que el precio siga vigente.'
+              : ' No tiene medidas, así que no hay valor del m²: el vendedor escribirá el precio al cotizar.'}
+          </p>
+        )}
         <form onSubmit={guardar} className="space-y-4" data-campos-flechas>
           <div className="space-y-1">
             <Label htmlFor="pred-nombre">
