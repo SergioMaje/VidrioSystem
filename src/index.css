@@ -180,6 +180,11 @@
     background-color: rgb(var(--superficie));
     box-shadow: 0 0 0 1px rgb(0 113 227 / 0.7), 0 0 0 4px rgb(0 113 227 / 0.18);
   }
+  /* Lista desplegable: al cerrarla el foco vuelve al campo; el aro azul solo si se llegó con el teclado. */
+  .panel-apple button[role='combobox']:focus:not(:focus-visible):not([data-state='open']) {
+    background-color: rgb(var(--gris-900) / 0.05);
+    box-shadow: none;
+  }
   .panel-apple select {
     appearance: none;
     padding-right: 2rem;

@@ -409,7 +409,7 @@ export function Desplegable<T extends string>({
   const elegida = opciones.find((o) => o.valor === valor)
   return (
     <Select value={valor} onValueChange={(v) => onCambio(v as T)}>
-      <SelectTrigger aria-label={etiqueta} className={cn('h-10 w-auto min-w-40 gap-2 rounded-xl px-3.5 text-[14px] text-gris-900', className)}>
+      <SelectTrigger aria-label={etiqueta} className={cn('h-9 w-auto min-w-[8.5rem] gap-2 rounded-[10px] px-3 text-sm text-gris-900', className)}>
         <span className="flex min-w-0 flex-1 items-center text-left">
           <span className="truncate font-medium">
             <SelectValue />

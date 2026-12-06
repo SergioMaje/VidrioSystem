@@ -67,22 +67,21 @@ export function VidrieriasPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-2">
         {/* Filtro en lista desplegable, con cuántas hay en cada una. «Por borrar» solo si hay alguna. */}
         <Desplegable
           etiqueta="Filtrar vidrierías"
           valor={filtro}
           onCambio={setFiltro}
-          className="w-full sm:w-64"
+          className="shrink-0 sm:w-56"
           opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
             valor: f.valor,
             etiqueta: f.nombre,
             cantidad: conteos[f.valor] ?? 0,
           }))}
         />
-        <div className="flex gap-2">
-
-          <div className="relative w-full sm:w-52">
+        <div className="ml-auto flex min-w-0 flex-1 gap-2 sm:max-w-64">
+          <div className="relative w-full">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
             <input
               placeholder="Buscar" aria-label="Buscar vidriería"
