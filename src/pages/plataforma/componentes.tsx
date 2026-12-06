@@ -422,7 +422,7 @@ export function Desplegable<T extends string>({
       <SelectContent
         position="popper"
         sideOffset={6}
-        className="max-h-[min(30rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] rounded-xl p-1.5"
+        className="max-h-[min(30rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] rounded-xl [&>[data-radix-select-viewport]]:min-w-0 [&>[data-radix-select-viewport]]:p-1.5"
       >
         {opciones.map((o) => (
           <SelectItem
