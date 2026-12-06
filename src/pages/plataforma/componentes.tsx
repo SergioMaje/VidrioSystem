@@ -422,14 +422,14 @@ export function Desplegable<T extends string>({
       <SelectContent
         position="popper"
         sideOffset={6}
-        className="max-h-[min(30rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] rounded-xl [&>[data-radix-select-viewport]]:min-w-0 [&>[data-radix-select-viewport]]:p-1.5"
+        className="max-h-[min(30rem,var(--radix-select-content-available-height))] min-w-[max(var(--radix-select-trigger-width),14rem)] rounded-xl [&>[data-radix-select-viewport]]:min-w-0 [&>[data-radix-select-viewport]]:p-1.5"
       >
         {opciones.map((o) => (
           <SelectItem
             key={o.valor}
             value={o.valor}
             extra={o.cantidad}
-            className="rounded-lg py-2.5 pl-9 pr-3 text-[14px] [&>span:first-child]:left-3"
+            className="whitespace-nowrap rounded-lg py-2.5 pl-9 pr-3 text-[14px] [&>span:first-child]:left-3"
           >
             {o.etiqueta}
           </SelectItem>
