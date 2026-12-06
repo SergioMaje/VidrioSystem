@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, Menu as MenuIcono, ScrollText, Search, Shield, ShieldCheck, Store, Users, X } from 'lucide-react'
+import { ChevronsUpDown, CreditCard, KeyRound, Layers, LayoutGrid, LogOut, Menu as MenuIcono, ScrollText, Search, Shield, ShieldCheck, Store, UserPen, Users, X } from 'lucide-react'
 import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import {
   DropdownMenu,
@@ -16,6 +16,7 @@ import { PageLoader } from '@/components/shared/LoadingSpinner'
 import { cn } from '@/lib/utils'
 import { horaCorta } from './fechas'
 import { Buscador } from './Buscador'
+import { MiNombreDialog } from './MiNombreDialog'
 import { SudoProvider } from './sudo'
 import { useSudo } from './useSudo'
 import { PiezaVidrio } from './componentes'
@@ -112,6 +113,7 @@ export function PlataformaLayout() {
 function Menu({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
   const { user, usuario, vista, signOut } = useAuth()
   const [cambiarOpen, setCambiarOpen] = useState(false)
+  const [nombreOpen, setNombreOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
   const pos = useIndicador(navRef, '[aria-current="page"]')
   const navigate = useNavigate()
@@ -200,6 +202,10 @@ function Menu({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void })
               <p className="truncate text-sm">{user?.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setNombreOpen(true)}>
+              <UserPen className="mr-2 h-4 w-4 text-gris-500" />
+              Mi nombre
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate('/plataforma/seguridad')}>
               <ShieldCheck className="mr-2 h-4 w-4 text-gris-500" />
               Seguridad
@@ -219,6 +225,7 @@ function Menu({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void })
         </DropdownMenu>
       </div>
 
+      <MiNombreDialog open={nombreOpen} onOpenChange={setNombreOpen} nombre={meta.nombre ?? ''} apellido={meta.apellido ?? ''} />
       <CambiarPasswordDialog open={cambiarOpen} onOpenChange={setCambiarOpen} claseBoton="rounded-full bg-apple-azul hover:bg-apple-azul-oscuro" />
     </aside>
     </>

@@ -7,6 +7,9 @@ import { fechaCorta } from '@/pages/plataforma/fechas'
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
+const ANIO_INICIO = 2000
+const ANIO_FIN = new Date().getFullYear() + 5
+
 function aISO(a: number, m: number, d: number): string {
   return `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
@@ -38,6 +41,8 @@ export function CampoFecha({
   disabled?: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
+  // Como en iOS: tocar «Noviembre 2026» cambia a elegir mes y año sin pasar mes por mes.
+  const [eligiendoMes, setEligiendoMes] = useState(false)
   const base = valor || max || new Date().toISOString().slice(0, 10)
   const [vista, setVista] = useState(() => ({ a: Number(base.slice(0, 4)), m: Number(base.slice(5, 7)) - 1 }))
 
@@ -60,6 +65,7 @@ export function CampoFecha({
       open={abierto}
       onOpenChange={(v) => {
         if (v) setVista({ a: Number(base.slice(0, 4)), m: Number(base.slice(5, 7)) - 1 })
+        setEligiendoMes(false)
         setAbierto(v)
       }}
     >
@@ -85,18 +91,77 @@ export function CampoFecha({
           className="calendario-vidrio z-[60] w-[272px] p-3 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
           <div className="mb-2 flex items-center justify-between">
-            <p className="pl-1 text-sm font-semibold capitalize text-gris-900">
+            <button
+              type="button"
+              onClick={() => setEligiendoMes((v) => !v)}
+              aria-expanded={eligiendoMes}
+              aria-label="Elegir mes y año"
+              className={cn(
+                'flex items-center gap-1 rounded-full py-1 pl-1 pr-2 text-sm font-semibold capitalize transition-colors hover:bg-gris-900/[0.05]',
+                eligiendoMes ? 'text-apple-azul' : 'text-gris-900'
+              )}
+            >
               {MESES[vista.m]} {vista.a}
-            </p>
-            <div className="flex gap-0.5">
-              <button type="button" aria-label="Mes anterior" onClick={() => mover(-1)} className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10">
+              <ChevronRight className={cn('h-4 w-4 text-apple-azul transition-transform duration-200', eligiendoMes && 'rotate-90')} />
+            </button>
+            <div className={cn('flex gap-0.5', eligiendoMes && 'invisible')}>
+              <button
+                type="button"
+                aria-label="Mes anterior"
+                onClick={() => mover(-1)}
+                className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10"
+              >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <button type="button" aria-label="Mes siguiente" onClick={() => mover(1)} className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10">
+              <button
+                type="button"
+                aria-label="Mes siguiente"
+                onClick={() => mover(1)}
+                className="rounded-full p-1.5 text-apple-azul hover:bg-apple-azul/10"
+              >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
+          {eligiendoMes ? (
+            // Mes y año con los selectores del propio equipo: en el iPhone salen sus ruedas, en la Mac su lista.
+            <div className="space-y-2 py-1">
+              <div className="grid grid-cols-[1.5fr_1fr] gap-2">
+                <select
+                  aria-label="Mes"
+                  value={vista.m}
+                  onChange={(e) => setVista((v) => ({ ...v, m: Number(e.target.value) }))}
+                  className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40"
+                >
+                  {MESES.map((nombre, m) => (
+                    <option key={nombre} value={m}>
+                      {nombre.charAt(0).toUpperCase() + nombre.slice(1)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Año"
+                  value={vista.a}
+                  onChange={(e) => setVista((v) => ({ ...v, a: Number(e.target.value) }))}
+                  className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40 tabular-nums"
+                >
+                  {Array.from({ length: ANIO_FIN - ANIO_INICIO + 1 }, (_, i) => ANIO_FIN - i).map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEligiendoMes(false)}
+                className="h-9 w-full rounded-full bg-apple-azul text-sm font-medium text-white transition-transform active:scale-[0.98]"
+              >
+                Ver los días
+              </button>
+            </div>
+          ) : (
+          <>
           <div className="grid grid-cols-7 text-center text-[11px] font-medium text-gris-400">
             {DIAS.map((d, i) => (
               <span key={i} className="py-1">
@@ -136,6 +201,8 @@ export function CampoFecha({
               )
             })}
           </div>
+          </>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

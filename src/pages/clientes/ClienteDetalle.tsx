@@ -1,7 +1,8 @@
 import { formatearTelefono, formatearDocumento } from '@/lib/contacto'
+import { BotonVolver } from '@/components/layout/BotonVolver'
 import { forwardRef, useState, type ButtonHTMLAttributes } from 'react'
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt, Phone, Mail, MessageCircle, Check, type LucideIcon } from 'lucide-react'
+import { User, Pencil, FileText, ClipboardList, ShoppingBag, Receipt, Phone, Mail, MessageCircle, Check, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -81,12 +82,7 @@ export function ClienteDetalle() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Button data-volver variant="ghost" size="sm" onClick={() => navigate('/clientes')} title="Volver a clientes">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
-      </div>
+      <BotonVolver onClick={() => navigate('/clientes')} titulo="Volver a clientes" />
 
       {/* Ficha al estilo de Contactos: avatar, nombre, acciones rápidas y datos en lista. */}
       <Card>

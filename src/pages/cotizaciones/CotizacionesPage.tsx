@@ -1,5 +1,5 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
-import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
+import { FiltroYBusqueda, FilaPestanas } from '@/components/shared/FiltroYBusqueda'
 import { useMemo, useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -44,12 +44,14 @@ export function CotizacionesPage() {
   const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
   return (
     <Tabs value={pestana} onValueChange={cambiarPestana}>
-      <TabsList data-pestanas-flechas>
-        <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
-        {/* «de trabajo» sobra en el celular: con tres pestañas la fila no cabía en 375 px. */}
-        <TabsTrigger value="ordenes">Órdenes<span className="hidden sm:inline">&nbsp;de trabajo</span></TabsTrigger>
-        <TabsTrigger value="predeterminadas">Predeterminadas</TabsTrigger>
-      </TabsList>
+      <FilaPestanas>
+        <TabsList data-pestanas-flechas>
+          <TabsTrigger value="cotizaciones">Cotizaciones</TabsTrigger>
+          {/* «de trabajo» sobra en el celular: con tres pestañas la fila no cabía en 375 px. */}
+          <TabsTrigger value="ordenes"><span>Órdenes<span className="hidden sm:inline"> de trabajo</span></span></TabsTrigger>
+          <TabsTrigger value="predeterminadas">Predeterminadas</TabsTrigger>
+        </TabsList>
+      </FilaPestanas>
       <TabsContent value="cotizaciones" className="mt-4">
         <CotizacionesLista />
       </TabsContent>

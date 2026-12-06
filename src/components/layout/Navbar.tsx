@@ -10,6 +10,7 @@ import { CambiarPasswordDialog } from '@/components/shared/CambiarPasswordDialog
 import { SelectorApariencia } from '@/components/shared/SelectorApariencia'
 import { useAuth } from '@/hooks/useAuth'
 import { abrirAyudaAtajos } from '@/hooks/useAtajosGlobales'
+import { ID_BARRA_VOLVER } from './BotonVolver'
 
 const routeTitles: Record<string, string> = {
   '/dashboard': 'Inicio',
@@ -54,6 +55,7 @@ export function Navbar({ onAbrirMenu }: { onAbrirMenu: () => void }) {
         <Button variant="ghost" size="icon" className="-ml-2 shrink-0 lg:hidden" onClick={onAbrirMenu} aria-label="Abrir menú">
           <Menu className="h-5 w-5" />
         </Button>
+        <span id={ID_BARRA_VOLVER} className="contents" />
         <h1 className="truncate text-[17px] font-semibold tracking-[-0.01em]">{title}</h1>
       </div>
       <div className="flex items-center gap-3">

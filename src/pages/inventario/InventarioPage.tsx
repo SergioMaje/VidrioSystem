@@ -1,5 +1,5 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
-import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
+import { FiltroYBusqueda, FilaPestanas } from '@/components/shared/FiltroYBusqueda'
 import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
@@ -29,10 +29,12 @@ export function InventarioPage() {
   const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
   return (
     <Tabs value={pestana} onValueChange={cambiarPestana}>
-      <TabsList data-pestanas-flechas>
-        <TabsTrigger value="items">Materiales</TabsTrigger>
-        <TabsTrigger value="proveedores">Proveedores</TabsTrigger>
-      </TabsList>
+      <FilaPestanas>
+        <TabsList data-pestanas-flechas>
+          <TabsTrigger value="items">Materiales</TabsTrigger>
+          <TabsTrigger value="proveedores">Proveedores</TabsTrigger>
+        </TabsList>
+      </FilaPestanas>
       <TabsContent value="items" className="mt-4">
         <InventarioLista />
       </TabsContent>
