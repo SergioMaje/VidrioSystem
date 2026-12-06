@@ -363,6 +363,18 @@ export interface EstadoBorrado {
 }
 
 /** El borrado programado de una vidriería, o null si no tiene. */
+/** Vidrierías con borrado programado → fecha en que se borran (para el listado). */
+export function useBorradosProgramados() {
+  return useQuery({
+    queryKey: [...KEY, 'borrados-programados'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_borrados_programados')
+      if (error) throw error
+      return new Map(((data ?? []) as { empresa_id: string; borrar_el: string }[]).map((b) => [b.empresa_id, b.borrar_el]))
+    },
+  })
+}
+
 export function useEstadoBorrado(empresaId: string, activo = true) {
   return useQuery({
     queryKey: [...KEY, 'borrado', empresaId],

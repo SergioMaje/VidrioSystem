@@ -314,7 +314,9 @@ export function AccionRegistrada({ accion }: { accion: string }) {
   return <span className={cn('text-[13px]', a.tono === 'red' ? 'font-medium text-apple-rojo-texto' : 'text-gris-900')}>{a.nombre}</span>
 }
 
-export function EstadoEmpresa({ empresa }: { empresa: EmpresaResumen }) {
+/** `borrarEl`: si tiene borrado programado, se dice cuándo en vez de «Suspendida». */
+export function EstadoEmpresa({ empresa, borrarEl }: { empresa: EmpresaResumen; borrarEl?: string }) {
+  if (borrarEl) return <Etiqueta tono="red">Se borra el {fechaCorta(borrarEl)}</Etiqueta>
   if (!empresa.activa) return <Etiqueta tono="red">Suspendida</Etiqueta>
   if (sinUso(empresa)) return <Etiqueta tono="amber">Sin uso</Etiqueta>
   return <Etiqueta tono="emerald">Activa</Etiqueta>

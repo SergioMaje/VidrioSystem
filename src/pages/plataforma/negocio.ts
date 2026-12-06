@@ -72,7 +72,7 @@ export function textoCobro(fecha: string): string {
 }
 
 /** Para los filtros de la lista. */
-export type Filtro = 'todas' | 'activas' | 'atencion' | 'suspendidas'
+export type Filtro = 'todas' | 'activas' | 'atencion' | 'suspendidas' | 'por_borrar'
 
 export function necesitaAtencion(e: EmpresaResumen): boolean {
   const cobro = estadoCobro(e)

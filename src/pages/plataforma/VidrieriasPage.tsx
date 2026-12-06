@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { useResumenEmpresas } from '@/hooks/usePlataforma'
+import { useBorradosProgramados, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
@@ -10,12 +10,17 @@ import { MenuEmpresa } from './MenuEmpresa'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
-const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen) => boolean }[] = [
+type Borrados = Map<string, string>
+
+const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen, borrados: Borrados) => boolean }[] = [
   { valor: 'todas', nombre: 'Todas', aplica: () => true },
   { valor: 'activas', nombre: 'Activas', aplica: (e) => e.activa },
   { valor: 'atencion', nombre: 'Requieren atención', aplica: necesitaAtencion },
   { valor: 'suspendidas', nombre: 'Suspendidas', aplica: (e) => !e.activa },
+  { valor: 'por_borrar', nombre: 'Por borrar', aplica: (e, b) => b.has(e.id) },
 ]
+
+const SIN_BORRADOS: Borrados = new Map()
 
 type Campo = 'nombre' | 'cobro' | 'usuarios' | 'cotizaciones' | 'vendido' | 'actividad'
 
@@ -27,15 +32,16 @@ export function VidrieriasPage() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [orden, setOrden] = useState<Orden<Campo>>({ campo: 'nombre', dir: 'asc' })
 
+  const { data: borrados = SIN_BORRADOS } = useBorradosProgramados()
   const conteos = useMemo(
-    () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
-    [empresas]
+    () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter((e) => f.aplica(e, borrados)).length])) as Record<Filtro, number>,
+    [empresas, borrados]
   )
 
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
     const aplica = FILTROS.find((f) => f.valor === filtro)!.aplica
-    const lista = (empresas ?? []).filter((e) => aplica(e) && (!texto || e.nombre.toLowerCase().includes(texto)))
+    const lista = (empresas ?? []).filter((e) => aplica(e, borrados) && (!texto || e.nombre.toLowerCase().includes(texto)))
     // Comparación ascendente de cada columna; «desc» la invierte. Sin fecha va al final.
     const por: Record<Campo, (a: EmpresaResumen, b: EmpresaResumen) => number> = {
       nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
@@ -47,7 +53,7 @@ export function VidrieriasPage() {
     }
     const signo = orden.dir === 'asc' ? 1 : -1
     return [...lista].sort((a, b) => signo * por[orden.campo](a, b) || a.nombre.localeCompare(b.nombre, 'es'))
-  }, [empresas, busqueda, filtro, orden])
+  }, [empresas, borrados, busqueda, filtro, orden])
 
   return (
     <div className="space-y-6">
@@ -68,7 +74,8 @@ export function VidrieriasPage() {
             etiqueta="Filtrar"
             valor={filtro}
             onCambio={setFiltro}
-            opciones={FILTROS.map((f) => ({
+            // «Por borrar» solo aparece si hay alguna programada (o si está elegido).
+            opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
               valor: f.valor,
               atenuado: (conteos[f.valor] ?? 0) === 0,
               etiqueta: (
@@ -143,7 +150,7 @@ export function VidrieriasPage() {
                           <p className="text-xs text-gris-400">Desde {fechaCorta(e.created_at)}</p>
                           {/* En el celular, el estado y el plan van debajo del nombre. */}
                           <div className="mt-1 space-y-0.5 text-xs sm:hidden">
-                            <EstadoEmpresa empresa={e} />
+                            <EstadoEmpresa empresa={e} borrarEl={borrados.get(e.id)} />
                             {/* Plan y cobro son bloques: lado a lado, sin el «·» que quedaba solo en una línea. */}
                             <div className="flex items-start gap-4 text-gris-500"><PlanEmpresaTexto empresa={e} /><CobroEmpresa empresa={e} /></div>
                           </div>
@@ -151,7 +158,7 @@ export function VidrieriasPage() {
                       </div>
                     </td>
                     <td className={cn(td, 'hidden sm:table-cell')}>
-                      <EstadoEmpresa empresa={e} />
+                      <EstadoEmpresa empresa={e} borrarEl={borrados.get(e.id)} />
                     </td>
                     <td className={cn(td, 'hidden md:table-cell')}>
                       <PlanEmpresaTexto empresa={e} />
