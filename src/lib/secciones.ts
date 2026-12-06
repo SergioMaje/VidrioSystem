@@ -77,3 +77,36 @@ export function seccionElegidaDe(item: { seccion: Seccion | null; descripcion: s
 export function seccionVisible(item: { seccion: Seccion | null; descripcion: string }): Seccion | null {
   return item.seccion ?? adivinarSeccion(item.descripcion)
 }
+
+/** Carpetas de una cotización, de la vista `cotizaciones_secciones`. */
+export interface SeccionesCotizacion {
+  secciones: Seccion[]
+  /** Tiene algún ítem que no se pudo clasificar. */
+  sin_clasificar: boolean
+}
+
+/**
+ * Reparte una lista (cotizaciones u órdenes) en las carpetas: cuántas hay en
+ * cada una y cuáles quedan en la elegida. Una fila cuenta en la carpeta de
+ * cada uno de sus productos; sin cotización, sin ítems o con alguno que la base
+ * no reconoció queda en «Sin clasificar».
+ */
+export function repartirEnCarpetas<T>(
+  lista: T[],
+  cotizacionDe: (fila: T) => string | null,
+  seccionesPorCotizacion: Map<string, SeccionesCotizacion> | undefined,
+  activa: FiltroSeccion,
+) {
+  const estaEn = (fila: T, filtro: FiltroSeccion) => {
+    if (filtro === 'todas') return true
+    const id = cotizacionDe(fila)
+    const info = id ? seccionesPorCotizacion?.get(id) : undefined
+    if (filtro === 'sin_clasificar') return !info || info.sin_clasificar
+    return info?.secciones.includes(filtro) ?? false
+  }
+  const filtros: FiltroSeccion[] = ['todas', 'sin_clasificar', ...SECCIONES]
+  const conteos = Object.fromEntries(
+    filtros.map((f) => [f, lista.filter((fila) => estaEn(fila, f)).length])
+  ) as Record<FiltroSeccion, number>
+  return { conteos, filtradas: lista.filter((fila) => estaEn(fila, activa)) }
+}

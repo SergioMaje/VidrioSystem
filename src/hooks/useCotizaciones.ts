@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { uuid } from '@/lib/uuid'
 import { traerTodo } from '@/lib/traerTodo'
 import { hoyBogota } from '@/lib/utils'
+import type { SeccionesCotizacion } from '@/lib/secciones'
 import {
   calcularTotales, etiquetaDeIndice, MAX_OPCIONES, siguienteEtiqueta,
   type TipoCategoria,
@@ -44,12 +45,6 @@ export function useCotizaciones() {
   })
 }
 
-/** Carpetas de una cotización, de la vista `cotizaciones_secciones`. */
-export interface SeccionesCotizacion {
-  secciones: Seccion[]
-  /** Tiene algún ítem que no se pudo clasificar. */
-  sin_clasificar: boolean
-}
 
 /**
  * Carpetas de todas las cotizaciones, por id. Va aparte del listado para no
