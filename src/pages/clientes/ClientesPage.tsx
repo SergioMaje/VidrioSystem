@@ -6,9 +6,8 @@ import { MostrarMas } from '@/components/shared/MostrarMas'
 import { formatearTelefono, formatearDocumento } from '@/lib/contacto'
 import { AvatarCliente } from '@/components/shared/AvatarCliente'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -40,30 +39,13 @@ export function ClientesPage() {
 
   return (
     <div className="space-y-4">
-      {/* Celular: botones de vidrio (lupa y «+»). Computador: el buscador a la vista. */}
+      {/* Lupa y «+» en botones de vidrio. */}
       <FiltroYBusqueda
-        className="sm:hidden"
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar cliente…"
         nuevo={{ etiqueta: 'Nuevo cliente', onClick: () => { setEditCliente(null); setFormOpen(true) } }}
       />
-      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-busqueda
-            placeholder="Buscar cliente…"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <Button onClick={() => { setEditCliente(null); setFormOpen(true) }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo cliente
-        </Button>
-      </div>
 
       <Card>
         <CardContent className="p-0">

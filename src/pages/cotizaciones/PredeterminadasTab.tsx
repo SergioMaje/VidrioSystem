@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
-import { Archive, ArchiveRestore, Bookmark, Pencil, Plus, Search } from 'lucide-react'
+import { Archive, ArchiveRestore, Bookmark, Pencil } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
@@ -45,30 +44,11 @@ export function PredeterminadasTab() {
   return (
     <div className="space-y-4">
       <FiltroYBusqueda
-        className="sm:hidden"
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar predeterminada…"
         nuevo={esAdmin ? { etiqueta: 'Nueva predeterminada', onClick: () => setDialogo({ pred: null }) } : undefined}
       />
-      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-busqueda
-            placeholder="Buscar predeterminada..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        {esAdmin && (
-          <Button onClick={() => setDialogo({ pred: null })}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nueva predeterminada
-          </Button>
-        )}
-      </div>
 
       <p className="text-sm text-muted-foreground">
         Productos que se cotizan seguido. Al crear una cotización, en la pestaña «Predeterminada» se

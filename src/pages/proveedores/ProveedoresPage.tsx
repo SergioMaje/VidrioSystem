@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Truck } from 'lucide-react'
+import { Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
@@ -49,28 +48,11 @@ export function ProveedoresPage() {
   return (
     <div className="space-y-4">
       <FiltroYBusqueda
-        className="sm:hidden"
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar por nombre, NIT o contacto…"
         nuevo={{ etiqueta: 'Nuevo proveedor', onClick: () => { setEditProveedor(null); setFormOpen(true) } }}
       />
-      <div className="hidden gap-3 sm:flex sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-busqueda
-            placeholder="Buscar por nombre, NIT o contacto…"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <Button onClick={() => { setEditProveedor(null); setFormOpen(true) }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo proveedor
-        </Button>
-      </div>
 
       <Card>
         <CardContent className="p-0">

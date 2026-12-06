@@ -4,11 +4,7 @@ import { useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useSearchParams } from 'react-router-dom'
-import { Search, Plus, Filter } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { estadoExistencias } from '@/lib/materiales'
 import { ClaseBadge } from '@/components/shared/ClaseBadge'
@@ -80,9 +76,8 @@ function InventarioLista() {
 
   return (
     <div className="space-y-4">
-      {/* Celular: botones de vidrio (lupa, filtros, Excel y «+»). */}
+      {/* Lupa, filtros, Excel y «+» en botones de vidrio. */}
       <FiltroYBusqueda
-        className="sm:hidden"
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         placeholder="Buscar por nombre o código…"
@@ -121,63 +116,6 @@ function InventarioLista() {
         extra={<ExcelInventarioMenu items={items ?? []} redondo />}
         nuevo={{ etiqueta: 'Nuevo material', onClick: () => { setEditItem(null); setFormOpen(true) } }}
       />
-      {/* Computador: buscador y filtros a la vista. */}
-      <div className="hidden gap-3 sm:flex sm:flex-col lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid flex-1 grid-cols-3 gap-2 lg:flex">
-          <div className="relative col-span-3 lg:max-w-sm lg:flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              data-busqueda
-              placeholder="Buscar por nombre o código…"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <Select value={categoriaFiltro} onValueChange={setCategoriaFiltro}>
-            <SelectTrigger className="w-full lg:w-44">
-              <Filter className="mr-2 hidden h-4 w-4 shrink-0 sm:block" />
-              <SelectValue placeholder="Categoría">{categoriaFiltro === 'todas' ? 'Categoría' : undefined}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas las categorías</SelectItem>
-              {categorias?.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>{cat.nombre}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={stockFiltro} onValueChange={setStockFiltro}>
-            <SelectTrigger className="w-full lg:w-44">
-              <SelectValue placeholder="Existencias">{stockFiltro === 'todos' ? 'Existencias' : undefined}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Cualquier cantidad</SelectItem>
-              <SelectItem value="bajo">Por agotarse</SelectItem>
-              <SelectItem value="sin_stock">Agotado</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={claseFiltro} onValueChange={setClaseFiltro}>
-            <SelectTrigger className="w-full lg:w-44">
-              <SelectValue placeholder="Clase">{claseFiltro === 'todas' ? 'Clase' : undefined}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas las clases</SelectItem>
-              <SelectItem value="stock_normal">De bodega</SelectItem>
-              <SelectItem value="desperdicio">Recortes</SelectItem>
-              <SelectItem value="sobre_pedido">Sobre pedido</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex gap-2 [&>*]:flex-1 lg:[&>*]:flex-none">
-          {/* Recibe todos los items, no los filtrados: la plantilla de stock es del
-              inventario completo y los códigos existentes también. */}
-          <ExcelInventarioMenu items={items ?? []} />
-          <Button onClick={() => { setEditItem(null); setFormOpen(true) }}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo material
-          </Button>
-        </div>
-      </div>
 
       {isError && (
         <Alert variant="destructive">

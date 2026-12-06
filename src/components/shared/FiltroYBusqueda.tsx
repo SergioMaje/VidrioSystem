@@ -42,7 +42,7 @@ interface Props {
  *  · la lupa se estira hasta volverse la barra de búsqueda (Esc o × la cierran);
  *  · el filtro despliega su menú desde el botón, creciendo con rebote (animación en index.css);
  *  · cada filtro elegido sale como etiqueta azul para ver qué se está viendo y quitarlo.
- * En el panel se usa siempre; en la app de las vidrierías, solo en el celular.
+ * Se usa en todas las listas, en celular y en computador. La tecla «/» abre la búsqueda (data-busqueda).
  */
 export function FiltroYBusqueda({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuevo, extra, className }: Props) {
   const [buscando, setBuscando] = useState(busqueda !== '')
@@ -108,6 +108,8 @@ export function FiltroYBusqueda({ busqueda, onBusqueda, placeholder = 'Buscar', 
           </button>
           <input
             ref={campo}
+            data-busqueda
+            onFocus={() => setBuscando(true)}
             value={busqueda}
             onChange={(e) => onBusqueda(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && cerrarBusqueda()}

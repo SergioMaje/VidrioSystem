@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Ban, Boxes, Building2, ChevronRight, DollarSign, HardHat, KeyRound, Loader2, LogIn, Percent, Search, ShieldCheck,
+  Ban, Boxes, Building2, ChevronRight, DollarSign, HardHat, KeyRound, Loader2, LogIn, Percent, ShieldCheck,
   Tag, Trash2, UserCog, type LucideIcon,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CampoFecha } from '@/components/shared/CampoFecha'
 import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -129,60 +127,36 @@ export function AuditoriaTab() {
         Queda quién lo hizo y cuándo. Nadie la puede cambiar ni borrar.
       </p>
 
-      {/* Celular: lupa y filtro (usuario y tipo) en botones de vidrio; las fechas, debajo. */}
-      <FiltroYBusqueda
-        className="sm:hidden"
-        busqueda={texto}
-        onBusqueda={setTexto}
-        placeholder="Buscar (número, nombre, motivo…)"
-        grupos={[
-          {
-            titulo: 'Usuario',
-            valor: usuarioId ?? 'todos',
-            todas: 'todos',
-            onCambio: (v) => setUsuarioId(v === 'todos' ? null : v),
-            opciones: [{ valor: 'todos', etiqueta: 'Todos los usuarios' }, ...(usuarios ?? []).map((u) => ({ valor: u.id, etiqueta: nombreCompleto(u) }))],
-          },
-          {
-            titulo: 'Tipo',
-            valor: accion ?? 'todos',
-            todas: 'todos',
-            onCambio: (v) => setAccion(v === 'todos' ? null : v),
-            opciones: [{ valor: 'todos', etiqueta: 'Todo' }, ...TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.nombre }))],
-          },
-        ]}
-      />
-      <div className="grid grid-cols-2 gap-3 sm:hidden">
-        <CampoFecha id="auditoria-desde-movil" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
-        <CampoFecha id="auditoria-hasta-movil" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+      {/* Computador: fechas a la izquierda y botones a la derecha, en una fila. Celular: botones arriba. */}
+      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center">
+        <FiltroYBusqueda
+          className="sm:flex-1"
+          busqueda={texto}
+          onBusqueda={setTexto}
+          placeholder="Buscar (número, nombre, motivo…)"
+          grupos={[
+            {
+              titulo: 'Usuario',
+              valor: usuarioId ?? 'todos',
+              todas: 'todos',
+              onCambio: (v) => setUsuarioId(v === 'todos' ? null : v),
+              opciones: [{ valor: 'todos', etiqueta: 'Todos los usuarios' }, ...(usuarios ?? []).map((u) => ({ valor: u.id, etiqueta: nombreCompleto(u) }))],
+            },
+            {
+              titulo: 'Tipo',
+              valor: accion ?? 'todos',
+              todas: 'todos',
+              onCambio: (v) => setAccion(v === 'todos' ? null : v),
+              opciones: [{ valor: 'todos', etiqueta: 'Todo' }, ...TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.nombre }))],
+            },
+          ]}
+        />
+        <div className="grid grid-cols-2 gap-3 sm:w-[26rem] sm:shrink-0">
+          <CampoFecha id="auditoria-desde" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
+          <CampoFecha id="auditoria-hasta" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+        </div>
       </div>
 
-      <div className="hidden gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_0.8fr]">
-        <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar (número, nombre, motivo…)" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Buscar en la auditoría" />
-        </div>
-        <Select value={usuarioId ?? 'todos'} onValueChange={(v) => setUsuarioId(v === 'todos' ? null : v)}>
-          <SelectTrigger aria-label="Usuario"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos los usuarios</SelectItem>
-            {(usuarios ?? []).map((u) => (
-              <SelectItem key={u.id} value={u.id}>{nombreCompleto(u)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={accion ?? 'todos'} onValueChange={(v) => setAccion(v === 'todos' ? null : v)}>
-          <SelectTrigger aria-label="Tipo"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todo</SelectItem>
-            {TIPOS.map((t) => (
-              <SelectItem key={t.valor} value={t.valor}>{t.nombre}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <CampoFecha id="auditoria-desde" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
-        <CampoFecha id="auditoria-hasta" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
-      </div>
 
       {consulta.isLoading ? (
         <LoadingSpinner className="py-12" />
