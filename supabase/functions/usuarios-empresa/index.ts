@@ -1,5 +1,6 @@
 // Gestion de los usuarios de una vidrieria por su admin: crear, cambiar rol, activar o
-// desactivar y restablecer la contrasena.
+// desactivar, restablecer la contrasena y borrar (con un codigo que llega al correo del
+// admin; ver 20261205140000_borrar_usuario.sql).
 //
 // Va en una Edge Function y no en la app porque crear usuarios y cambiarles la
 // contrasena necesita la service_role key, que salta todo el RLS y nunca debe llegar
@@ -108,6 +109,7 @@ Deno.serve(async (req) => {
         .select('id, rol, activo')
         .eq('id', userId)
         .eq('empresa_id', empresaId)
+        .is('eliminado_at', null)
         .maybeSingle()
       if (!data) throw new ErrorUsuario('El usuario no existe en tu vidrieria', 404)
       return data
@@ -177,6 +179,55 @@ Deno.serve(async (req) => {
           .eq('id', actual.id)
         if (errMarca) throw errMarca
         return responder({ password })
+      }
+
+      case 'borrar': {
+        const actual = await objetivo(cuerpo.id)
+        const codigo = texto(cuerpo.codigo, 'el codigo del correo')
+
+        // El codigo se comprueba como quien llama (su JWT): es el que le llego a SU correo.
+        // consumir_codigo_correo lo gasta, asi no sirve para otra accion.
+        const comoAdmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+          global: { headers: { Authorization: `Bearer ${jwt}` } },
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+        const { data: resultado, error: errCodigo } = await comoAdmin.rpc('consumir_codigo_correo', { p_codigo: codigo })
+        if (errCodigo) throw errCodigo
+        if (resultado !== 'ok') {
+          throw new ErrorUsuario(
+            resultado === 'vencido'
+              ? 'El codigo del correo vencio. Pide uno nuevo.'
+              : resultado === 'bloqueado'
+                ? 'Demasiados intentos con ese codigo. Pide uno nuevo.'
+                : 'El codigo del correo no es correcto.',
+          )
+        }
+
+        const { data: conHistorial, error: errHist } = await admin.rpc('usuario_tiene_historial', { p_usuario_id: actual.id })
+        if (errHist) throw errHist
+
+        if (!conHistorial) {
+          // Nunca registro nada: se borra la cuenta entera (usuarios cae en cascada).
+          const { error } = await admin.auth.admin.deleteUser(actual.id)
+          if (error) throw error
+          return responder({ resultado: 'borrado' })
+        }
+
+        // Con registros: la fila se queda por el historial, pero no puede entrar y su
+        // correo queda libre para crearle otra cuenta.
+        const emailLibre = `eliminado-${actual.id}@vidriosystem.invalid`
+        const { error: errAuthUpd } = await admin.auth.admin.updateUserById(actual.id, {
+          email: emailLibre,
+          email_confirm: true,
+          ban_duration: '876000h',
+        })
+        if (errAuthUpd) throw errAuthUpd
+        const { error: errMarca } = await admin.rpc('marcar_usuario_eliminado', {
+          p_usuario_id: actual.id,
+          p_email_libre: emailLibre,
+        })
+        if (errMarca) throw errMarca
+        return responder({ resultado: 'conservado' })
       }
 
       default:

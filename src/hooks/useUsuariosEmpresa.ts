@@ -15,6 +15,8 @@ export function useUsuariosEmpresa() {
         supabase
           .from('usuarios')
           .select('*')
+          // Los borrados con historial se quedan en la tabla, pero no en la lista.
+          .is('eliminado_at', null)
           .order('activo', { ascending: false })
           .order('nombre')
           .order('id')
@@ -29,6 +31,7 @@ type Accion =
   | { accion: 'crear'; email: string; nombre: string; apellido: string; rol: Usuario['rol'] }
   | { accion: 'actualizar'; id: string; rol?: Usuario['rol']; activo?: boolean }
   | { accion: 'restablecer'; id: string }
+  | { accion: 'borrar'; id: string; codigo: string }
 
 /**
  * Llama a la Edge Function `usuarios-empresa`, que tiene la service_role key y
@@ -69,6 +72,19 @@ export function useRestablecerPassword() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => invocar<{ password: string }>({ accion: 'restablecer', id }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/**
+ * Borra un usuario. `codigo` es el que le llegó al correo al admin (enviarCodigoPassword).
+ * Sin registros se borra entero; con registros se conserva por el historial ('conservado').
+ */
+export function useBorrarUsuario() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: { id: string; codigo: string }) =>
+      invocar<{ resultado: 'borrado' | 'conservado' }>({ accion: 'borrar', ...datos }),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   })
 }
