@@ -4,7 +4,7 @@ import { Search } from 'lucide-react'
 import { useBorradosProgramados, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
+import { CobroEmpresa, Desplegable, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
 import { MenuEmpresa } from './MenuEmpresa'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
@@ -68,30 +68,21 @@ export function VidrieriasPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <Segmentos
-            etiqueta="Filtrar"
-            valor={filtro}
-            onCambio={setFiltro}
-            // «Por borrar» solo aparece si hay alguna programada (o si está elegido).
-            opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
-              valor: f.valor,
-              atenuado: (conteos[f.valor] ?? 0) === 0,
-              etiqueta: (
-                <>
-                  {f.nombre}
-                  <span className="ml-1.5 tabular-nums text-gris-400">
-                    {conteos[f.valor] ?? 0}
-                  </span>
-                </>
-              ),
-            }))}
-          />
-        </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Filtro en lista desplegable, con cuántas hay en cada una. «Por borrar» solo si hay alguna. */}
+        <Desplegable
+          etiqueta="Filtrar vidrierías"
+          valor={filtro}
+          onCambio={setFiltro}
+          className="w-full sm:w-64"
+          opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
+            valor: f.valor,
+            etiqueta: `${f.nombre} (${conteos[f.valor] ?? 0})`,
+          }))}
+        />
         <div className="flex gap-2">
 
-          <div className="relative w-full lg:w-52">
+          <div className="relative w-full sm:w-52">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
             <input
               placeholder="Buscar" aria-label="Buscar vidriería"
