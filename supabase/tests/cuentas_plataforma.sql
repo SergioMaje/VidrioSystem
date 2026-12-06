@@ -270,15 +270,38 @@ select pg_temp.afirmar(
           and c->>'empresa_nombre' is not null and c->>'registrado_por_email' is not null
    from (select public.plataforma_comprobante_pago(id) as c from public.plataforma_pagos_empresa(pg_temp.id('e1'))) x),
   'el comprobante trae número, periodo, vidriería y quién lo registró');
+
+-- Varios meses de una vez y perdonar lo atrasado (20261206120000_pago_varios_periodos).
+select pg_temp.afirmar(
+  public.plataforma_registrar_pago(pg_temp.id('e1'), '2026-12-09', 360000, 'Nequi', null, 3) = '2027-04-10',
+  'tres meses de una vez corren el cobro tres meses');
+select pg_temp.falla(
+  $q$ select public.plataforma_registrar_pago(current_setting('t.e1')::uuid, '2026-12-09', 120000, 'Nequi', null, 1, true) $q$,
+  'nada atrasado', 'al día no hay qué perdonar');
+reset role;
+update public.empresas set proximo_cobro = '2026-09-10' where id = pg_temp.id('e1');
+set local role authenticated;
+select pg_temp.afirmar(
+  public.plataforma_registrar_pago(pg_temp.id('e1'), '2026-12-09', 120000, 'Efectivo', null, 1, true) = '2027-01-09',
+  'perdonando, el mes empieza en la fecha del pago');
+reset role;
+select pg_temp.afirmar(
+  (select perdonado_desde = '2026-09-10' and cubre_desde = '2026-12-09' and periodos = 1
+   from public.empresa_pagos where empresa_id = pg_temp.id('e1') order by created_at desc, numero desc limit 1),
+  'el pago guarda desde cuándo se perdonó');
+set local role authenticated;
+select pg_temp.falla(
+  $q$ select public.plataforma_registrar_pago(current_setting('t.e1')::uuid, '2026-12-09', 120000, 'Nequi', null, 0) $q$,
+  'entre 1 y 36', 'al menos un periodo');
 select public.plataforma_agregar_nota(pg_temp.id('e1'), 'Llamar el viernes');
 select pg_temp.afirmar(
-  (select count(*) = 5 from public.plataforma_eventos_empresa(pg_temp.id('e1'))),
-  'el historial tiene suspensión, reactivación, plan, pago y nota');
+  (select count(*) = 7 from public.plataforma_eventos_empresa(pg_temp.id('e1'))),
+  'el historial tiene suspensión, reactivación, plan, tres pagos y nota');
 -- Auditoría: cada acción queda registrada con su autor, y nadie la lee por la API.
 select pg_temp.afirmar(
-  (select count(*) = 5 and bool_and(actor_email is not null)
+  (select count(*) = 7 and bool_and(actor_email is not null)
    from public.plataforma_auditoria_listar(100, pg_temp.id('e1'))),
-  'la auditoría registra suspensión, reactivación, plan, pago y nota con su autor');
+  'la auditoría registra suspensión, reactivación, plan, tres pagos y nota con su autor');
 select pg_temp.afirmar(
   (select count(*) >= 1 from public.plataforma_auditoria_listar(100) where accion = 'sudo'),
   'abrir el modo sudo queda en la auditoría');
@@ -306,7 +329,7 @@ select pg_temp.falla($q$ select * from public.plataforma_auditoria $q$,
 select pg_temp.falla($q$ delete from public.plataforma_auditoria $q$,
   'permission denied', 'la auditoría no se borra por la API');
 select pg_temp.afirmar(
-  (select count(*) = 1 from public.plataforma_pagos_todos() where empresa_id = pg_temp.id('e1')),
+  (select count(*) = 3 from public.plataforma_pagos_todos() where empresa_id = pg_temp.id('e1')),
   'el listado de pagos trae los de cada vidriería');
 select pg_temp.afirmar(
   (select count(*) >= 1 from public.plataforma_usuarios_todos() where empresa_id = pg_temp.id('e1')),

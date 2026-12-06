@@ -341,13 +341,15 @@ export function useGuardarPlan() {
 
 export function useRegistrarPago() {
   return useMutacionPlataforma(
-    (v: { id: string; fecha: string; valor: number; metodo: string; referencia: string }) =>
+    (v: { id: string; fecha: string; valor: number; metodo: string; referencia: string; periodos: number; perdonar: boolean }) =>
       rpc('plataforma_registrar_pago', {
         p_empresa_id: v.id,
         p_fecha: v.fecha,
         p_valor: v.valor,
         p_metodo: v.metodo,
         p_referencia: v.referencia,
+        p_periodos: v.periodos,
+        p_desde_fecha_pago: v.perdonar,
       })
   )
 }

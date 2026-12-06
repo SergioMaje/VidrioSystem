@@ -127,3 +127,23 @@ export function cambioIngresoDelMes(lista: EmpresaResumen[], mes: string): { cam
     bajas: bajas.length,
   }
 }
+
+/**
+ * Suma meses (o años) a una fecha 'YYYY-MM-DD' como Postgres (`fecha + interval`): si el
+ * día no existe en el mes de llegada, queda en el último (31 ene + 1 mes = 28 feb).
+ */
+export function sumarPeriodos(fecha: string, n: number, anual: boolean): string {
+  const [a, m, d] = fecha.split('-').map(Number)
+  const total = (anual ? a + n : a) * 12 + (m - 1) + (anual ? 0 : n)
+  const anio = Math.floor(total / 12)
+  const mes = (total % 12) + 1
+  const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(Math.min(d, ultimo)).padStart(2, '0')}`
+}
+
+/** Periodos que quedan vencidos (empezaron antes de `hoy`) si el cobro queda en `proximo`. */
+export function periodosVencidos(proximo: string, hoy: string, anual: boolean): number {
+  let n = 0
+  while (sumarPeriodos(proximo, n, anual) < hoy && n < 120) n++
+  return n
+}
