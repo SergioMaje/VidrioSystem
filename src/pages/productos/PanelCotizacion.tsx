@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { CampoFecha } from '@/components/shared/CampoFecha'
 import { Loader2, Trash2, Pencil, ShoppingCart, FileText, UserPlus, Star, BookmarkPlus } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -181,11 +182,12 @@ export function PanelCotizacion({
             )}
           </div>
           <div className="space-y-1.5">
-            <Label>Fecha de vencimiento <span className="text-destructive">*</span></Label>
-            <Input
-              type="date"
-              value={fechaVencimiento}
-              onChange={(e) => onFechaVencimientoChange(e.target.value)}
+            <Label htmlFor="cotizacion-vencimiento">Fecha de vencimiento <span className="text-destructive">*</span></Label>
+            <CampoFecha
+              id="cotizacion-vencimiento"
+              etiqueta="Fecha de vencimiento"
+              valor={fechaVencimiento}
+              onCambio={onFechaVencimientoChange}
               disabled={datosEnvioBloqueados}
             />
             <p className="text-xs text-muted-foreground">

@@ -9,8 +9,6 @@ import { Ban, Banknote, Download, HandCoins, Landmark, Loader2 } from 'lucide-re
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
@@ -91,7 +89,7 @@ type ResumenDia = {
 
 const TABS = ['inventario', 'ventas', 'ingresos', 'resultado', 'financieras', 'caja'] as const
 /** Pestañas que dependen del período (Desde/Hasta). */
-const CON_PERIODO: string[] = ['ventas', 'ingresos', 'resultado', 'caja']
+const CON_PERIODO: string[] = ['ventas', 'ingresos', 'resultado', 'financieras', 'caja']
 
 function exportarCSV(filas: string[][], nombreArchivo: string) {
   const contenido = filas.map((fila) => fila.map((celda) => `"${String(celda).replace(/"/g, '""')}"`).join(',')).join('\n')
@@ -815,26 +813,9 @@ export function ReportesPage() {
 
         {/* ── Tab Financieras ───────────────────────────────────── */}
         <TabsContent value="financieras" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Período de desembolsos</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Filtra el historial por fecha de llegada al banco. Lo pendiente se muestra completo, sin importar la fecha.
-              </p>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Desde</Label>
-                  <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="w-40" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Hasta</Label>
-                  <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="w-40" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <p className="text-sm text-muted-foreground">
+            El historial se filtra por la fecha de llegada al banco. Lo pendiente sale completo, sin importar la fecha.
+          </p>
           <FinancierasTab desde={desde} hasta={hasta} />
         </TabsContent>
 
