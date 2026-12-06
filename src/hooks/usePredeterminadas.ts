@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { CotizacionPredeterminada } from '@/types/database'
+import type { CotizacionPredeterminada, Seccion } from '@/types/database'
 
 const CLAVE = ['cotizaciones_predeterminadas'] as const
 
@@ -14,6 +14,7 @@ export type PredeterminadaInput = Pick<
   | 'alto_sugerido_cm'
   | 'notas'
   | 'notas_cotizacion'
+  | 'seccion'
 >
 
 /** El índice único de nombre por vidriería; se traduce a un mensaje claro. */
@@ -98,6 +99,7 @@ export interface ItemCotizadoParaPredeterminada {
   precio_unitario: number
   notas: string | null
   notas_cotizacion: string | null
+  seccion: Seccion | null
   referencia_id: null
   predeterminada_id: null
   cotizacion: {
@@ -124,7 +126,7 @@ export function useItemsCotizadosParaPredeterminada(busqueda: string, habilitado
       let consulta = supabase
         .from('cotizacion_items')
         .select(
-          'id, descripcion, ancho_cm, alto_cm, precio_unitario, notas, notas_cotizacion, referencia_id, predeterminada_id, cotizaciones!inner(id, numero, fecha_emision, estado, cliente:clientes(nombre, apellido))'
+          'id, descripcion, ancho_cm, alto_cm, precio_unitario, notas, notas_cotizacion, seccion, referencia_id, predeterminada_id, cotizaciones!inner(id, numero, fecha_emision, estado, cliente:clientes(nombre, apellido))'
         )
         .is('referencia_id', null)
         .is('predeterminada_id', null)

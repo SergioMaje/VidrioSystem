@@ -11,7 +11,8 @@ import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { useCotizaciones } from '@/hooks/useCotizaciones'
+import { useBusquedaProductos, useCotizaciones, useSeccionesCotizaciones } from '@/hooks/useCotizaciones'
+import { useRetrasado } from '@/hooks/useRetrasado'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { estaLiquidada } from '@/lib/pagos'
@@ -22,6 +23,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePestanaUrl } from '@/hooks/usePestanaUrl'
 import { OrdenesPage } from '@/pages/ordenes/OrdenesPage'
 import { PredeterminadasTab } from './PredeterminadasTab'
+import { CarpetasSecciones, EtiquetasSecciones } from './CarpetasSecciones'
+import { esFiltroSeccion, seccionBuscada, SECCIONES, type FiltroSeccion } from '@/lib/secciones'
 import { useAuth } from '@/hooks/useAuth'
 import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
 
@@ -63,8 +66,18 @@ export function CotizacionesPage() {
 function CotizacionesLista() {
   const navigate = useNavigate()
   // El dashboard entra con ?estado=pendientes o ?estado=por_cobrar.
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [busqueda, setBusqueda] = useState('')
+  // La carpeta va en la URL (?seccion=ventana): al volver del detalle sigue elegida.
+  const pedida = searchParams.get('seccion')
+  const seccionFiltro: FiltroSeccion = esFiltroSeccion(pedida) ? pedida : 'todas'
+  const cambiarSeccion = (filtro: FiltroSeccion) =>
+    setSearchParams((actuales) => {
+      const nuevos = new URLSearchParams(actuales)
+      if (filtro === 'todas') nuevos.delete('seccion')
+      else nuevos.set('seccion', filtro)
+      return nuevos
+    }, { replace: true })
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
   // Una cotización nueva que quedó a medias (respaldada en este navegador).
   const { usuario } = useAuth()
@@ -73,6 +86,10 @@ function CotizacionesLista() {
 
   const { data: cotizaciones, isLoading } = useCotizaciones()
   const { data: saldos } = useSaldos()
+  const { data: seccionesPorCotizacion } = useSeccionesCotizaciones()
+  // Lo que se busca en los productos de cada cotización (en la base, con 3 letras o más).
+  const busquedaProductos = useRetrasado(busqueda.trim())
+  const { data: conProducto } = useBusquedaProductos(busquedaProductos)
   // Las aprobadas con pago en $0 que aún se deben: llevan "Por cobrar · CC-…".
   const { data: cartera } = useCartera()
   const porCobrar = useMemo(
@@ -83,15 +100,22 @@ function CotizacionesLista() {
   // "18" o "cot18" buscan la COT-00018: esa va primero, antes que los números
   // anteriores (COT-1794…) que por casualidad contienen "18".
   const buscado = consecutivoBuscado(busqueda)
+  // «espejos» o «divisiones» también nombran una carpeta.
+  const seccionNombrada = seccionBuscada(busqueda)
+  const seccionesDe = (id: string) => seccionesPorCotizacion?.get(id)
 
-  const filtradas = cotizaciones?.filter((c) => {
+  // Primero la búsqueda y el estado; la carpeta se aplica después para poder
+  // contar cuántas hay en cada una.
+  const sinCarpeta = cotizaciones?.filter((c) => {
     const cliente = c.cliente as { nombre: string; apellido: string } | undefined
     const q = busqueda.toLowerCase()
     const coincide =
       (buscado != null && c.consecutivo === buscado) ||
       c.numero.toLowerCase().includes(q) ||
       (c.opcion_nombre?.toLowerCase().includes(q) ?? false) ||
-      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false)
+      (cliente ? nombreCompleto(cliente).toLowerCase().includes(q) : false) ||
+      (seccionNombrada != null && (seccionesDe(c.id)?.secciones.includes(seccionNombrada) ?? false)) ||
+      (busquedaProductos.length >= 3 && (conProducto?.has(c.id) ?? false))
     const saldo = saldos?.get(c.id)
     const coincideEstado =
       estadoFiltro === 'todos' ? true
@@ -106,7 +130,22 @@ function CotizacionesLista() {
     buscado == null ? 0 : Number(b.consecutivo === buscado) - Number(a.consecutivo === buscado)
   ) ?? []
 
-  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}`)
+  // Sin ítems o con alguno que la base no reconoció: «Sin clasificar».
+  const estaEnCarpeta = (id: string, filtro: FiltroSeccion) => {
+    if (filtro === 'todas') return true
+    const info = seccionesDe(id)
+    if (filtro === 'sin_clasificar') return !info || info.sin_clasificar
+    return info?.secciones.includes(filtro) ?? false
+  }
+
+  const filtrosCarpeta: FiltroSeccion[] = ['todas', 'sin_clasificar', ...SECCIONES]
+  const conteos = Object.fromEntries(
+    filtrosCarpeta.map((f) => [f, sinCarpeta.filter((c) => estaEnCarpeta(c.id, f)).length])
+  ) as Record<FiltroSeccion, number>
+
+  const filtradas = sinCarpeta.filter((c) => estaEnCarpeta(c.id, seccionFiltro))
+
+  const pagina = useMostrarMas(filtradas, `${busqueda}|${estadoFiltro}|${seccionFiltro}`)
 
   return (
     <div className="space-y-4">
@@ -116,7 +155,7 @@ function CotizacionesLista() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               data-busqueda
-              placeholder="Buscar por número o cliente"
+              placeholder="Buscar por número, cliente o producto"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="pl-9"
@@ -143,6 +182,13 @@ function CotizacionesLista() {
         </Button>
       </div>
 
+      {!isLoading && <CarpetasSecciones activa={seccionFiltro} onCambiar={cambiarSeccion} conteos={conteos} />}
+      {seccionFiltro === 'sin_clasificar' && usuario?.rol === 'admin' && conteos.sin_clasificar > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Abre cada una y toca «Sin clasificar» debajo del producto para elegir su carpeta.
+        </p>
+      )}
+
       {sinTerminar && (
         <div
           role="status"
@@ -161,7 +207,11 @@ function CotizacionesLista() {
           {isLoading ? (
             <LoadingSpinner className="py-12" />
           ) : filtradas.length === 0 ? (
-            <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
+            cotizaciones?.length ? (
+              <EmptyState title="Ninguna coincide" description="Prueba con otra búsqueda, otro estado u otra carpeta" />
+            ) : (
+              <EmptyState title="No hay cotizaciones" description="Crea tu primera cotización" />
+            )
           ) : (
             <>
             <ListaMovil>
@@ -172,7 +222,12 @@ function CotizacionesLista() {
                   <FilaMovil
                     key={cot.id}
                     titulo={cliente ? nombreCompleto(cliente) : 'Sin cliente'}
-                    subtitulo={`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                    subtitulo={
+                      <>
+                        {`${cot.numero} · ${formatFecha(cot.fecha_emision)}`}
+                        <EtiquetasSecciones secciones={seccionesDe(cot.id)?.secciones ?? []} className="mt-0.5" />
+                      </>
+                    }
                     valor={formatCOP(cot.total)}
                     detalle={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
                     onClick={() => navigate(`/cotizaciones/${cot.id}`)}
@@ -213,7 +268,10 @@ function CotizacionesLista() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3">{cliente ? nombreCompleto(cliente) : '—'}</td>
+                        <td className="px-4 py-3">
+                          {cliente ? nombreCompleto(cliente) : '—'}
+                          <EtiquetasSecciones secciones={seccionesDe(cot.id)?.secciones ?? []} className="mt-0.5" />
+                        </td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums text-gris-900">{formatCOP(cot.total)}</td>

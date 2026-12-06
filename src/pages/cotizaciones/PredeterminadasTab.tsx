@@ -18,6 +18,7 @@ import { formatCantidad, formatCOP } from '@/lib/utils'
 import { valoresDesdeItem } from '@/lib/predeterminadas'
 import { PredeterminadaDialog } from './PredeterminadaDialog'
 import { DesdeCotizacionesDialog } from './DesdeCotizacionesDialog'
+import { EtiquetasSecciones } from './CarpetasSecciones'
 import type { CotizacionPredeterminada } from '@/types/database'
 
 /**
@@ -127,6 +128,7 @@ export function PredeterminadasTab() {
                       <td className="px-4 py-3">
                         <span className="font-medium">{pred.nombre}</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">{pred.descripcion}</span>
+                        {pred.seccion && <EtiquetasSecciones secciones={[pred.seccion]} className="mt-0.5" />}
                       </td>
                       <td className="px-4 py-3 text-right font-mono">
                         {pred.precio_m2 != null ? formatCOP(pred.precio_m2) : <span className="font-sans text-gris-400">Al cotizar</span>}
