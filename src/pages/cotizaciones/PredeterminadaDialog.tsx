@@ -75,19 +75,19 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
 
   const guardando = crear.isPending || actualizar.isPending
   const precioM2 = positivo(campos.precioM2)
-  const completo = campos.nombre.trim() !== '' && campos.descripcion.trim() !== '' && precioM2 != null
+  const completo = campos.nombre.trim() !== '' && campos.descripcion.trim() !== ''
 
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault()
     e.stopPropagation()
     if (!campos.nombre.trim()) return setError('Escribe un nombre')
     if (!campos.descripcion.trim()) return setError('Escribe la descripción que verá el cliente')
-    if (precioM2 == null) return setError('Escribe el valor del m²')
     const fila: PredeterminadaInput = {
       nombre: campos.nombre,
       descripcion: campos.descripcion,
       precio_m2: precioM2,
-      area_minima_m2: positivo(campos.areaMinima),
+      // Sin valor del m² no hay nada que multiplicar por el área mínima.
+      area_minima_m2: precioM2 != null ? positivo(campos.areaMinima) : null,
       ancho_sugerido_cm: positivo(campos.ancho),
       alto_sugerido_cm: positivo(campos.alto),
       notas: campos.notas,
@@ -113,8 +113,8 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
         <DialogHeader>
           <DialogTitle>{predeterminada ? 'Editar predeterminada' : 'Nueva predeterminada'}</DialogTitle>
           <DialogDescription>
-            Un producto que se cotiza seguido. Al cotizar se elige, se escriben las medidas y el
-            precio sale del valor del m².
+            Un producto que se cotiza seguido. Al cotizar se elige y trae su descripción y sus
+            notas; si tiene valor del m², el precio sale de las medidas.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={guardar} className="space-y-4" data-campos-flechas>
@@ -148,10 +148,8 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="pred-precio">
-                Valor del m² <span className="text-destructive">*</span>
-              </Label>
-              <InputDinero id="pred-precio" value={campos.precioM2} onChange={cambiar('precioM2')} />
+              <Label htmlFor="pred-precio">Valor del m²</Label>
+              <InputDinero id="pred-precio" value={campos.precioM2} onChange={cambiar('precioM2')} placeholder="Opcional" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="pred-minimo">Área mínima (m²)</Label>
@@ -160,14 +158,17 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
                 type="number"
                 min={0}
                 step="0.01"
-                placeholder="Opcional"
-                value={campos.areaMinima}
+                placeholder={precioM2 != null ? 'Opcional' : 'Sin valor del m²'}
+                disabled={precioM2 == null}
+                value={precioM2 != null ? campos.areaMinima : ''}
                 onChange={(e) => cambiar('areaMinima')(e.target.value)}
               />
             </div>
           </div>
           <p className="-mt-2 text-xs text-muted-foreground">
-            Una pieza más pequeña que el área mínima se cobra como si tuviera el mínimo.
+            {precioM2 != null
+              ? 'Una pieza más pequeña que el área mínima se cobra como si tuviera el mínimo.'
+              : 'Sin valor del m², el vendedor escribe el precio en cada cotización.'}
           </p>
 
           <div className="grid grid-cols-2 gap-3">

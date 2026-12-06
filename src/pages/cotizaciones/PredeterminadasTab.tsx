@@ -101,7 +101,9 @@ export function PredeterminadasTab() {
                         <span className="font-medium">{pred.nombre}</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">{pred.descripcion}</span>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono">{formatCOP(pred.precio_m2)}</td>
+                      <td className="px-4 py-3 text-right font-mono">
+                        {pred.precio_m2 != null ? formatCOP(pred.precio_m2) : <span className="font-sans text-gris-400">Al cotizar</span>}
+                      </td>
                       <td className="px-4 py-3 text-right text-muted-foreground">
                         {pred.area_minima_m2 != null ? `${formatCantidad(pred.area_minima_m2)} m²` : '—'}
                       </td>

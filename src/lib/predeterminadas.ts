@@ -13,6 +13,8 @@ export interface CalculoPredeterminada {
   areaCobrada: number
   /** true si se está cobrando el área mínima. */
   aplicaMinimo: boolean
+  /** Valor del m² con que se calculó. */
+  precioM2: number
   /** Precio unitario, redondeado al peso. */
   precio: number
 }
@@ -20,13 +22,14 @@ export interface CalculoPredeterminada {
 /**
  * Precio de una unidad según la predeterminada:
  * máx(área, área mínima) × valor del m², redondeado al peso.
- * Null mientras falte ancho o alto.
+ * Null mientras falte ancho o alto, o si la predeterminada no tiene valor del m².
  */
 export function calcularPrecioPredeterminada(
   pred: Pick<CotizacionPredeterminada, 'precio_m2' | 'area_minima_m2'>,
   anchoCm: number,
   altoCm: number
 ): CalculoPredeterminada | null {
+  if (pred.precio_m2 == null) return null
   const area = areaM2DeMedidas(anchoCm, altoCm)
   if (area == null) return null
   const minimo = pred.area_minima_m2 ?? 0
@@ -35,6 +38,7 @@ export function calcularPrecioPredeterminada(
     area,
     areaCobrada,
     aplicaMinimo: minimo > area,
+    precioM2: pred.precio_m2,
     precio: Math.round(areaCobrada * pred.precio_m2),
   }
 }
