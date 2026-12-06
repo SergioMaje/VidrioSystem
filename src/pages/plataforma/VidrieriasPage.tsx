@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
 import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
+import { MenuEmpresa } from './MenuEmpresa'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
@@ -73,12 +74,7 @@ export function VidrieriasPage() {
               etiqueta: (
                 <>
                   {f.nombre}
-                  <span
-                    className={cn(
-                      'ml-1.5 tabular-nums',
-                      f.valor === 'atencion' && conteos.atencion > 0 ? 'text-apple-naranja-texto' : 'text-gris-400'
-                    )}
-                  >
+                  <span className="ml-1.5 tabular-nums text-gris-400">
                     {conteos[f.valor] ?? 0}
                   </span>
                 </>
@@ -127,7 +123,7 @@ export function VidrieriasPage() {
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
-                  <th className="w-8" aria-label="Abrir" />
+                  <th className="w-12" aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -176,8 +172,8 @@ export function VidrieriasPage() {
                     <td className={cn(td, 'hidden text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
-                    <td className="w-8 pr-4 text-gris-300">
-                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
+                    <td className="w-12 pr-3 text-right">
+                      <MenuEmpresa empresa={e} />
                     </td>
                   </tr>
                 ))}

@@ -363,9 +363,10 @@ export interface EstadoBorrado {
 }
 
 /** El borrado programado de una vidriería, o null si no tiene. */
-export function useEstadoBorrado(empresaId: string) {
+export function useEstadoBorrado(empresaId: string, activo = true) {
   return useQuery({
     queryKey: [...KEY, 'borrado', empresaId],
+    enabled: activo,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('plataforma_estado_borrado', { p_empresa_id: empresaId })
       if (error) throw error
