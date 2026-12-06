@@ -208,6 +208,22 @@
   }
 }
 
+/* Avisos de la app (AvisoApp): bajan un poco al aparecer, como una notificación. */
+.aviso-app-entrada {
+  animation: aviso-app-bajar 480ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes aviso-app-bajar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-app-entrada {
+    animation: none;
+  }
+}
+
 /* Gota de vidrio del indicador deslizante: se estira en el sentido del movimiento y rebota. */
 @keyframes gota-x {
   0% { transform: scale(1, 1); }
