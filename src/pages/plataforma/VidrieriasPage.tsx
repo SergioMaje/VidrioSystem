@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
 import { useBorradosProgramados, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { CobroEmpresa, Desplegable, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Cargando, ThOrden, type Orden } from './componentes'
+import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
+import { FiltroYBusqueda } from './FiltroYBusqueda'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
@@ -67,32 +67,20 @@ export function VidrieriasPage() {
         }
       />
 
-      <div className="flex items-center gap-2">
-        {/* Filtro en lista desplegable, con cuántas hay en cada una. «Por borrar» solo si hay alguna. */}
-        <Desplegable
-          etiqueta="Filtrar vidrierías"
-          valor={filtro}
-          onCambio={setFiltro}
-          className="shrink-0 sm:w-56"
-          opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
-            valor: f.valor,
-            etiqueta: f.nombre,
-            cantidad: conteos[f.valor] ?? 0,
-          }))}
-        />
-        <div className="ml-auto flex min-w-0 flex-1 gap-2 sm:max-w-64">
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
-            <input
-              placeholder="Buscar" aria-label="Buscar vidriería"
-              maxLength={80}
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="h-9 w-full rounded-lg pl-9 pr-3 text-sm"
-            />
-          </div>
-        </div>
-      </div>
+      {/* Filtro y búsqueda en dos botones de vidrio. «Por borrar» solo si hay alguna. */}
+      <FiltroYBusqueda
+        filtro={filtro}
+        onFiltro={setFiltro}
+        todas="todas"
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar vidriería"
+        opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
+          valor: f.valor,
+          etiqueta: f.nombre,
+          cantidad: conteos[f.valor] ?? 0,
+        }))}
+      />
 
       <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (

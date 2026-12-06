@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
 import { Link } from 'react-router-dom'
-import { Search } from 'lucide-react'
 import { useUsuariosTodos } from '@/hooks/usePlataforma'
 import { nombreRol } from '@/lib/roles'
 import { cn, nombreCompleto } from '@/lib/utils'
 import type { UsuarioGlobal } from '@/types/database'
-import { Desplegable, Cifras, Encabezado, Etiqueta, Vacio, Cargando, ThOrden, type Orden } from './componentes'
+import { Cifras, Encabezado, Etiqueta, Vacio, Cargando, ThOrden, type Orden } from './componentes'
+import { FiltroYBusqueda } from './FiltroYBusqueda'
 import { boton, td, th } from './estilos'
 import { exportarExcel } from './exportar'
 import { diasDesde, haceCuanto, fechaHoraCorta } from './fechas'
@@ -124,26 +124,16 @@ export function UsuariosPlataformaPage() {
         ]}
       />
 
-      <div className="flex items-center gap-2">
-        {/* Filtro en lista desplegable, con cuántos hay en cada uno (igual que en Vidrierías). */}
-        <Desplegable
-          etiqueta="Filtrar usuarios"
-          valor={filtro}
-          onCambio={setFiltro}
-          className="shrink-0 sm:w-60"
-          opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: f.nombre, cantidad: conteos[f.valor] ?? 0 }))}
-        />
-        <div className="relative ml-auto min-w-0 flex-1 sm:max-w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
-          <input
-            placeholder="Buscar" aria-label="Buscar por nombre, correo o vidriería"
-            maxLength={80}
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            className="h-9 w-full rounded-lg pl-9 pr-3 text-sm"
-          />
-        </div>
-      </div>
+      {/* Filtro y búsqueda en dos botones de vidrio, como en Vidrierías. */}
+      <FiltroYBusqueda
+        filtro={filtro}
+        onFiltro={setFiltro}
+        todas="todos"
+        busqueda={texto}
+        onBusqueda={setTexto}
+        placeholder="Buscar por nombre, correo o vidriería"
+        opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: f.nombre, cantidad: conteos[f.valor] ?? 0 }))}
+      />
 
       <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (
