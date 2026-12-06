@@ -103,7 +103,7 @@ export function VidrieriasPage() {
           <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm sm:[&_td]:whitespace-nowrap">
+            <table className="w-full text-sm">
               <thead className="border-b border-gris-200">
                 <tr>
                   <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
@@ -122,8 +122,7 @@ export function VidrieriasPage() {
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
-                  {/* Fija a la derecha: si la tabla no cabe y se desplaza, el «⋯» sigue a la vista. */}
-                  <th className="sticky right-0 w-12 bg-superficie/95 backdrop-blur" aria-label="Acciones" />
+                  <th className="w-12" aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -163,16 +162,16 @@ export function VidrieriasPage() {
                       {e.usuarios_activos}
                       {e.usuarios_total > e.usuarios_activos && <span className="text-gris-400"> / {e.usuarios_total}</span>}
                     </td>
-                    <td className={cn(td, 'hidden text-right tabular-nums md:table-cell')}>
+                    <td className={cn(td, 'hidden whitespace-nowrap text-right tabular-nums md:table-cell')}>
                       <span className="text-gris-900">{formatCOP(e.valor_vendido_30d)}</span>
                       <span className="block text-xs text-gris-400">
                         {e.cotizaciones_30d} cotizaci{e.cotizaciones_30d === 1 ? 'ón' : 'ones'}
                       </span>
                     </td>
-                    <td className={cn(td, 'hidden text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
+                    <td className={cn(td, 'hidden whitespace-nowrap text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
                     </td>
-                    <td className="sticky right-0 w-12 bg-superficie/95 pl-2 pr-3 text-right backdrop-blur shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.12)]">
+                    <td className="w-12 pl-1 pr-3 text-right">
                       <MenuEmpresa empresa={e} />
                     </td>
                   </tr>

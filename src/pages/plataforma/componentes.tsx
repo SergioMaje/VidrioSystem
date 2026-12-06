@@ -410,11 +410,11 @@ export function Desplegable<T extends string>({
   return (
     <Select value={valor} onValueChange={(v) => onCambio(v as T)}>
       <SelectTrigger aria-label={etiqueta} className={cn('h-10 w-auto min-w-40 gap-2 rounded-xl px-3.5 text-[14px] text-gris-900', className)}>
-        <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <span className="flex min-w-0 flex-1 items-center text-left">
           <span className="truncate font-medium">
             <SelectValue />
           </span>
-          {elegida?.cantidad != null && <span className="tabular-nums text-gris-400">{elegida.cantidad}</span>}
+          {elegida?.cantidad != null && <span className="ml-2 shrink-0 tabular-nums text-gris-400">{elegida.cantidad}</span>}
         </span>
       </SelectTrigger>
       {/* Alto según el espacio libre: con un tope fijo la flecha de desplazamiento quedaba
