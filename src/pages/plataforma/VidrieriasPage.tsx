@@ -77,7 +77,8 @@ export function VidrieriasPage() {
           className="w-full sm:w-64"
           opciones={FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
             valor: f.valor,
-            etiqueta: `${f.nombre} (${conteos[f.valor] ?? 0})`,
+            etiqueta: f.nombre,
+            cantidad: conteos[f.valor] ?? 0,
           }))}
         />
         <div className="flex gap-2">

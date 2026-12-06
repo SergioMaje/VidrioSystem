@@ -131,7 +131,7 @@ export function UsuariosPlataformaPage() {
           valor={filtro}
           onCambio={setFiltro}
           className="w-full sm:w-64"
-          opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: `${f.nombre} (${conteos[f.valor] ?? 0})` }))}
+          opciones={FILTROS.map((f) => ({ valor: f.valor, etiqueta: f.nombre, cantidad: conteos[f.valor] ?? 0 }))}
         />
         <div className="relative w-full sm:w-52">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />

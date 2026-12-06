@@ -211,7 +211,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           className="w-full sm:w-56"
           opciones={[
             { valor: 'actividad', etiqueta: 'Actividad' },
-            { valor: 'usuarios', etiqueta: `Usuarios (${usuarios?.length ?? '…'})` },
+            { valor: 'usuarios', etiqueta: 'Usuarios', cantidad: usuarios?.length },
             { valor: 'cobro', etiqueta: 'Plan y pagos' },
             { valor: 'historial', etiqueta: 'Historial' },
             { valor: 'accesos', etiqueta: 'Accesos' },

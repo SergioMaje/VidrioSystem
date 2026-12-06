@@ -401,20 +401,36 @@ export function Desplegable<T extends string>({
 }: {
   valor: T
   onCambio: (v: T) => void
-  opciones: { valor: T; etiqueta: string }[]
+  /** `cantidad` va a la derecha de la opción, en gris, y también en el campo cerrado. */
+  opciones: { valor: T; etiqueta: string; cantidad?: number }[]
   etiqueta: string
   className?: string
 }) {
+  const elegida = opciones.find((o) => o.valor === valor)
   return (
     <Select value={valor} onValueChange={(v) => onCambio(v as T)}>
-      <SelectTrigger aria-label={etiqueta} className={cn('h-9 w-auto min-w-40 gap-2 text-sm text-gris-800', className)}>
-        <SelectValue />
+      <SelectTrigger aria-label={etiqueta} className={cn('h-10 w-auto min-w-40 gap-2 rounded-xl px-3.5 text-[14px] text-gris-900', className)}>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <span className="truncate font-medium">
+            <SelectValue />
+          </span>
+          {elegida?.cantidad != null && <span className="tabular-nums text-gris-400">{elegida.cantidad}</span>}
+        </span>
       </SelectTrigger>
       {/* Alto según el espacio libre: con un tope fijo la flecha de desplazamiento quedaba
           encima de la última opción y al pasar el mouse movía la lista en vez de elegir. */}
-      <SelectContent position="popper" sideOffset={6} className="max-h-[min(30rem,var(--radix-select-content-available-height))]">
+      <SelectContent
+        position="popper"
+        sideOffset={6}
+        className="max-h-[min(30rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] rounded-xl p-1.5"
+      >
         {opciones.map((o) => (
-          <SelectItem key={o.valor} value={o.valor} className="max-w-[22rem] truncate">
+          <SelectItem
+            key={o.valor}
+            value={o.valor}
+            extra={o.cantidad}
+            className="max-w-[22rem] rounded-lg py-2.5 pl-9 pr-3 text-[14px] [&>span:first-child]:left-3"
+          >
             {o.etiqueta}
           </SelectItem>
         ))}
