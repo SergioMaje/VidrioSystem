@@ -1,14 +1,58 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, fechaISOLocal } from '@/lib/utils'
 import { fechaCorta } from '@/pages/plataforma/fechas'
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
-const ANIO_INICIO = 2000
-const ANIO_FIN = new Date().getFullYear() + 5
+/** Sin límites en el campo: diez años atrás y cinco adelante (vencimientos, entregas). */
+const ANIOS_ATRAS = 10
+const ANIOS_ADELANTE = 5
+
+/** Con dedo (celular, tablet): mes y año con el selector del propio equipo (ruedas en iPhone). */
+const conDedo = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+
+/** Lista para elegir con el mouse (mes o año): la opción elegida queda a la vista al abrir. */
+function ListaEleccion({
+  opciones,
+  valor,
+  onCambio,
+  etiqueta,
+}: {
+  opciones: { valor: number; texto: string }[]
+  valor: number
+  onCambio: (v: number) => void
+  etiqueta: string
+}) {
+  const caja = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = caja.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (el && caja.current) caja.current.scrollTop = el.offsetTop - caja.current.clientHeight / 2 + el.clientHeight / 2
+    // Solo al abrir: después cada clic deja la lista donde está.
+  }, [])
+  return (
+    <div ref={caja} role="group" aria-label={etiqueta} className="relative h-[196px] space-y-0.5 py-6 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {opciones.map((o) => (
+        <button
+          key={o.valor}
+          type="button"
+          aria-pressed={o.valor === valor}
+          onClick={() => onCambio(o.valor)}
+          className={cn(
+            'flex h-8 w-full items-center justify-center rounded-full text-sm capitalize tabular-nums transition-colors',
+            o.valor === valor
+              ? 'bg-superficie/90 font-semibold text-apple-azul shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_0.5px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.12)]'
+              : 'text-gris-600 hover:text-gris-900'
+          )}
+        >
+          {o.texto}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 function aISO(a: number, m: number, d: number): string {
   return `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
@@ -28,6 +72,7 @@ export function CampoFecha({
   placeholder = 'Elige la fecha',
   className,
   disabled,
+  vidrio = false,
 }: {
   id?: string
   valor: string
@@ -39,11 +84,15 @@ export function CampoFecha({
   placeholder?: string
   className?: string
   disabled?: boolean
+  /** Campo de vidrio (blanco translúcido) para barras sobre el fondo de la página, no dentro de formularios. */
+  vidrio?: boolean
 }) {
   const [abierto, setAbierto] = useState(false)
   // Como en iOS: tocar «Noviembre 2026» cambia a elegir mes y año sin pasar mes por mes.
   const [eligiendoMes, setEligiendoMes] = useState(false)
-  const base = valor || max || new Date().toISOString().slice(0, 10)
+  // Fecha local (la de UTC ya es «mañana» después de las 7 p. m. en Colombia).
+  const hoy = fechaISOLocal(new Date())
+  const base = valor || max || hoy
   const [vista, setVista] = useState(() => ({ a: Number(base.slice(0, 4)), m: Number(base.slice(5, 7)) - 1 }))
 
   const celdas = useMemo(() => {
@@ -58,7 +107,12 @@ export function CampoFecha({
       return { a: v.a + Math.floor(m / 12), m: ((m % 12) + 12) % 12 }
     })
 
-  const hoy = new Date().toISOString().slice(0, 10)
+  const hoyPermitido = !(min && hoy < min) && !(max && hoy > max)
+  // Los años salen de los límites del campo: si no deja fechas futuras, el último es el actual.
+  const anioHoy = Number(hoy.slice(0, 4))
+  const anioFin = Math.max(max ? Number(max.slice(0, 4)) : anioHoy + ANIOS_ADELANTE, vista.a)
+  const anioInicio = Math.min(min ? Number(min.slice(0, 4)) : anioHoy - ANIOS_ATRAS, vista.a)
+  const anios = Array.from({ length: anioFin - anioInicio + 1 }, (_, i) => anioFin - i)
 
   return (
     <Popover.Root
@@ -74,7 +128,10 @@ export function CampoFecha({
         aria-label={etiqueta}
         disabled={disabled}
         className={cn(
-          'flex h-10 w-full items-center justify-between gap-2 rounded-[10px] bg-gris-900/[0.05] px-3 text-left text-sm text-gris-900 transition-colors hover:bg-gris-900/[0.08] data-[state=open]:bg-superficie data-[state=open]:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)] disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-10 w-full items-center justify-between gap-2 rounded-[10px] px-3 text-left text-sm text-gris-900 transition-colors data-[state=open]:bg-superficie data-[state=open]:shadow-[0_0_0_1px_rgba(0,113,227,0.7),0_0_0_4px_rgba(0,113,227,0.18)] disabled:cursor-not-allowed disabled:opacity-50',
+          vidrio
+            ? 'rounded-full border border-superficie/80 bg-superficie/75 shadow-[0_1px_2px_rgba(0,0,0,0.05),0_6px_16px_-6px_rgba(0,0,0,0.14)] backdrop-blur-xl hover:bg-superficie'
+            : 'bg-gris-900/[0.05] hover:bg-gris-900/[0.08]',
           className
         )}
       >
@@ -124,38 +181,36 @@ export function CampoFecha({
             </div>
           </div>
           {eligiendoMes ? (
-            // Mes y año con los selectores del propio equipo: en el iPhone salen sus ruedas, en la Mac su lista.
             <div className="space-y-2 py-1">
-              <div className="grid grid-cols-[1.5fr_1fr] gap-2">
-                <select
-                  aria-label="Mes"
-                  value={vista.m}
-                  onChange={(e) => setVista((v) => ({ ...v, m: Number(e.target.value) }))}
-                  className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40"
-                >
-                  {MESES.map((nombre, m) => (
-                    <option key={nombre} value={m}>
-                      {nombre.charAt(0).toUpperCase() + nombre.slice(1)}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Año"
-                  value={vista.a}
-                  onChange={(e) => setVista((v) => ({ ...v, a: Number(e.target.value) }))}
-                  className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40 tabular-nums"
-                >
-                  {Array.from({ length: ANIO_FIN - ANIO_INICIO + 1 }, (_, i) => ANIO_FIN - i).map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {conDedo() ? (
+                // Con el dedo: el selector del propio equipo (en el iPhone, sus ruedas).
+                <div className="grid grid-cols-[1.5fr_1fr] gap-2">
+                  <select aria-label="Mes" value={vista.m} onChange={(e) => setVista((v) => ({ ...v, m: Number(e.target.value) }))} className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40">
+                    {MESES.map((nombre, m) => (
+                      <option key={nombre} value={m}>
+                        {nombre.charAt(0).toUpperCase() + nombre.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                  <select aria-label="Año" value={vista.a} onChange={(e) => setVista((v) => ({ ...v, a: Number(e.target.value) }))} className="h-11 w-full appearance-none rounded-[10px] bg-gris-900/[0.05] px-3 text-[15px] font-medium capitalize text-gris-900 outline-none focus-visible:ring-2 focus-visible:ring-apple-azul/40 tabular-nums">
+                    {anios.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                // Con mouse: dos listas con el estilo de la app (la del navegador en Windows se ve tosca).
+                <div className="grid grid-cols-[1.4fr_1fr] gap-1 rounded-2xl bg-gris-900/[0.04] p-1">
+                  <ListaEleccion etiqueta="Mes" valor={vista.m} onCambio={(m) => setVista((v) => ({ ...v, m }))} opciones={MESES.map((texto, m) => ({ valor: m, texto }))} />
+                  <ListaEleccion etiqueta="Año" valor={vista.a} onCambio={(a) => setVista((v) => ({ ...v, a }))} opciones={anios.map((a) => ({ valor: a, texto: String(a) }))} />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setEligiendoMes(false)}
-                className="h-9 w-full rounded-full bg-apple-azul text-sm font-medium text-white transition-transform active:scale-[0.98]"
+                className="h-9 w-full rounded-full bg-apple-azul/10 text-sm font-semibold text-apple-azul transition-[background-color,transform] hover:bg-apple-azul/15 active:scale-[0.98]"
               >
                 Ver los días
               </button>
@@ -200,6 +255,20 @@ export function CampoFecha({
                 </button>
               )
             })}
+          </div>
+          {/* Volver a hoy de un toque (Mac: «Hoy» en los calendarios). */}
+          <div className="mt-2 flex justify-center border-t border-gris-900/[0.06] pt-2">
+            <button
+              type="button"
+              disabled={!hoyPermitido}
+              onClick={() => {
+                onCambio(hoy)
+                setAbierto(false)
+              }}
+              className="rounded-full px-3 py-1 text-sm font-medium text-apple-azul hover:bg-apple-azul/10 disabled:text-gris-300"
+            >
+              Hoy
+            </button>
           </div>
           </>
           )}
