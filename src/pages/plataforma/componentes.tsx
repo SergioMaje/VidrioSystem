@@ -429,7 +429,7 @@ export function Desplegable<T extends string>({
             key={o.valor}
             value={o.valor}
             extra={o.cantidad}
-            className="max-w-[22rem] rounded-lg py-2.5 pl-9 pr-3 text-[14px] [&>span:first-child]:left-3"
+            className="rounded-lg py-2.5 pl-9 pr-3 text-[14px] [&>span:first-child]:left-3"
           >
             {o.etiqueta}
           </SelectItem>
