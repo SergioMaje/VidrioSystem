@@ -1,21 +1,21 @@
 import { ListaMovil, FilaMovil } from '@/components/shared/ListaMovil'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useState } from 'react'
 import { traerTodo } from '@/lib/traerTodo'
 import { useMostrarMas } from '@/hooks/useMostrarMas'
 import { MostrarMas } from '@/components/shared/MostrarMas'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { supabase } from '@/lib/supabase'
 import { useSaldos } from '@/hooks/useVentasCaja'
 import { esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
 import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
+import { veDinero } from '@/lib/permisos'
+import { useAuth } from '@/hooks/useAuth'
 import { ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/estadosOrden'
 import type { CondicionPago, OrdenTrabajo } from '@/types/database'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
@@ -28,6 +28,8 @@ import { CarpetasSecciones, EtiquetasSecciones } from '@/pages/cotizaciones/Carp
 export function OrdenesPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  // Bodega ve si la orden tiene el anticipo (para no empezar sin él), no cuánto se debe.
+  const dinero = veDinero(useAuth().usuario?.rol)
   const [busqueda, setBusqueda] = useState('')
   const [estadoFiltro, setEstadoFiltro] = useState(searchParams.get('estado') ?? 'todos')
   // Las mismas carpetas que las cotizaciones: la orden toma las de su cotización.
@@ -75,29 +77,20 @@ export function OrdenesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-busqueda
-            placeholder="Buscar por número, cliente o producto"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <Select value={estadoFiltro} onValueChange={setEstadoFiltro}>
-          <SelectTrigger className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos los estados</SelectItem>
-            {Object.entries(estadoConfig).map(([key, { label }]) => (
-              <SelectItem key={key} value={key}>{label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FiltroYBusqueda
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por número, cliente o producto"
+        grupos={[{
+          valor: estadoFiltro,
+          todas: 'todos',
+          onCambio: setEstadoFiltro,
+          opciones: [
+            { valor: 'todos', etiqueta: 'Todos los estados' },
+            ...Object.entries(estadoConfig).map(([valor, { label }]) => ({ valor, etiqueta: label })),
+          ],
+        }]}
+      />
 
       {!isLoading && <CarpetasSecciones activa={carpeta} onCambiar={cambiarCarpeta} conteos={conteos} />}
 
@@ -128,7 +121,12 @@ export function OrdenesPage() {
                     }
                     valor={<Badge variant={cfg.variant}>{cfg.label}</Badge>}
                     detalle={
-                      !saldo ? null : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
+                      !saldo ? null
+                      : !dinero ? (
+                        orden.estado === 'pendiente' && !esVentaCredito(orden.cotizacion) && !puedeIniciarProduccion(saldo.total_abonado, saldo.total)
+                          ? <span className="text-apple-naranja-texto">Sin anticipo</span> : null
+                      )
+                      : estaLiquidada(saldo.saldo) ? <span className="text-apple-verde-texto">Pagada</span>
                       : <span className="tabular-nums text-apple-naranja-texto">{formatCOP(saldo.saldo)}</span>
                     }
                     onClick={() => navigate(`/ordenes/${orden.id}`)}
@@ -145,7 +143,7 @@ export function OrdenesPage() {
                     <th className="px-4 py-3">Estado</th>
                     <th className="px-4 py-3">Inicio</th>
                     <th className="px-4 py-3">Entrega</th>
-                    <th className="px-4 py-3 text-right">Saldo</th>
+                    <th className="px-4 py-3 text-right">{dinero ? 'Saldo' : 'Anticipo'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -175,6 +173,10 @@ export function OrdenesPage() {
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           {!saldo ? (
                             <span className="text-muted-foreground">—</span>
+                          ) : !dinero ? (
+                            orden.estado !== 'pendiente' ? <span className="text-muted-foreground">—</span>
+                            : sinAnticipo ? <Badge variant="destructive">Sin anticipo</Badge>
+                            : <span className="text-[13px] text-apple-verde-texto">{credito ? 'Crédito' : 'Puede empezar'}</span>
                           ) : sinAnticipo ? (
                             <Badge variant="destructive">Sin anticipo</Badge>
                           ) : estaLiquidada(saldo.saldo) ? (

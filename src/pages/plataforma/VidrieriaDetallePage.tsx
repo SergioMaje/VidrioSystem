@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Loader2 } from 'lucide-react'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import {
@@ -10,6 +10,7 @@ import {
   useAgregarNota,
   useAuditoria,
   useEmpresa,
+  useEstadoBorrado,
   useEventosEmpresa,
   usePagosEmpresa,
   useUsoModulos,
@@ -19,7 +20,8 @@ import { nombreRol } from '@/lib/roles'
 import { cn, formatCOP, mensajeError, nombreCompleto } from '@/lib/utils'
 import type { EmpresaResumen, EventoEmpresa, UsoModulo } from '@/types/database'
 import { PagoDialog, PlanDialog, ReactivarDialog, SuspenderDialog } from './AccionesEmpresa'
-import { Cifras, CobroEmpresa, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
+import { BorrarDialog, CancelarBorradoDialog } from './BorrarEmpresa'
+import { Cifras, CobroEmpresa, Desplegable, Encabezado, Etiqueta, EstadoEmpresa, Iniciales, Seccion, Vacio, Cargando, Aviso } from './componentes'
 import { boton, td, th } from './estilos'
 import { haceCuanto, fechaHoraCorta, fechaCorta, etiquetaMesEje } from './fechas'
 import { GraficoEstudio } from './GraficoEstudio'
@@ -55,11 +57,12 @@ function Volver() {
   )
 }
 
-type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'pago' | null
+type SeccionFicha = 'actividad' | 'usuarios' | 'cobro' | 'historial' | 'accesos'
+type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | 'borrar' | 'cancelar-borrado' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const { verVidrieria } = useAuth()
-  const pestanas = useRef<HTMLDivElement>(null)
+  const [seccion, setSeccion] = useState<SeccionFicha>('actividad')
   const { conSudo } = useSudo()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -67,6 +70,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   const [entrando, setEntrando] = useState(false)
   const cobro = estadoCobro(empresa)
+  const { data: borrado } = useEstadoBorrado(empresa.id)
 
   const verDatos = async () => {
     setEntrando(true)
@@ -109,9 +113,21 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           <button type="button" className={boton('peligro')} onClick={abrir('suspender')}>
             Suspender
           </button>
-        ) : (
-          <button type="button" className={boton('contorno')} onClick={abrir('reactivar')}>
-            Reactivar
+        ) : borrado ? null : (
+          // Suspendida: se puede reactivar o, con más requisitos, programar el borrado.
+          <>
+            <button type="button" className={boton('peligro')} onClick={abrir('borrar')}>
+              Borrar
+            </button>
+            <button type="button" className={boton('contorno')} onClick={abrir('reactivar')}>
+              Reactivar
+            </button>
+          </>
+        )}
+        {/* Quitar el modo de prueba: pasa al plan de pago con su valor y fecha de cobro. */}
+        {empresa.plan === 'prueba' && (
+          <button type="button" className={boton('contorno')} onClick={abrir('activar')}>
+            Activar plan de pago
           </button>
         )}
         <button type="button" className={boton('tinta')} onClick={verDatos} disabled={entrando}>
@@ -119,6 +135,24 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
           Ver sus datos
         </button>
       </Encabezado>
+
+      {borrado && (
+        <Aviso
+          tono="rojo"
+          titulo={`Se borrará el ${fechaCorta(borrado.borrar_el)}`}
+          accion={
+            <button type="button" className={boton('contorno', true)} onClick={abrir('cancelar-borrado')}>
+              Cancelar borrado
+            </button>
+          }
+        >
+          <p>
+            Lo programó {borrado.solicitado_email?.split('@')[0] ?? '—'}
+            {borrado.nota && <>: «{borrado.nota}»</>}
+          </p>
+          <p className="mt-0.5">Ese día se borran todos sus datos y usuarios, sin vuelta atrás.</p>
+        </Aviso>
+      )}
 
       {!empresa.activa && (
         <Aviso
@@ -168,24 +202,21 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
 
       <UsoModulos empresaId={empresa.id} />
 
-      <Tabs defaultValue="actividad">
-        <TabsList ref={pestanas} className="relative h-auto max-w-full justify-start gap-0 overflow-x-auto rounded-xl bg-gris-900/[0.06] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {[
-            ['actividad', 'Actividad'],
-            ['usuarios', `Usuarios (${usuarios?.length ?? '…'})`],
-            ['cobro', 'Plan y pagos'],
-            ['historial', 'Historial'],
-            ['accesos', 'Accesos'],
-          ].map(([valor, nombre]) => (
-            <TabsTrigger
-              key={valor}
-              value={valor}
-              className="relative z-10 shrink-0 rounded-[10px] px-2.5 py-1.5 text-[13px] font-medium text-gris-500 shadow-none sm:px-3.5 transition-colors duration-300 hover:text-gris-800 data-[state=active]:bg-transparent data-[state=active]:text-gris-900 data-[state=active]:shadow-none"
-            >
-              {nombre}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {/* Secciones de la ficha en lista desplegable, como los filtros del panel. */}
+      <Tabs value={seccion} onValueChange={(v) => setSeccion(v as SeccionFicha)}>
+        <Desplegable
+          etiqueta="Sección de la vidriería"
+          valor={seccion}
+          onCambio={setSeccion}
+          className="w-full sm:w-56"
+          opciones={[
+            { valor: 'actividad', etiqueta: 'Actividad' },
+            { valor: 'usuarios', etiqueta: 'Usuarios', cantidad: usuarios?.length },
+            { valor: 'cobro', etiqueta: 'Plan y pagos' },
+            { valor: 'historial', etiqueta: 'Historial' },
+            { valor: 'accesos', etiqueta: 'Accesos' },
+          ]}
+        />
         <TabsContent value="actividad" className="mt-6">
           <Actividad empresaId={empresa.id} />
         </TabsContent>
@@ -206,6 +237,9 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
       <SuspenderDialog empresa={empresa} open={dialogo === 'suspender'} onOpenChange={cerrar} />
       <ReactivarDialog empresa={empresa} open={dialogo === 'reactivar'} onOpenChange={cerrar} />
       <PlanDialog empresa={empresa} open={dialogo === 'plan'} onOpenChange={cerrar} />
+      <PlanDialog empresa={empresa} open={dialogo === 'activar'} onOpenChange={cerrar} planInicial="mensual" />
+      <BorrarDialog empresa={empresa} open={dialogo === 'borrar'} onOpenChange={cerrar} />
+      <CancelarBorradoDialog empresa={empresa} open={dialogo === 'cancelar-borrado'} onOpenChange={cerrar} />
       <PagoDialog empresa={empresa} open={dialogo === 'pago'} onOpenChange={cerrar} />
     </div>
   )
@@ -417,6 +451,8 @@ const COLOR_EVENTO: Record<EventoEmpresa['tipo'], string> = {
   nota: 'bg-gris-400',
   plan: 'bg-gris-800',
   pago: 'bg-apple-verde',
+  borrado_programado: 'bg-apple-rojo',
+  borrado_cancelado: 'bg-gris-400',
 }
 
 function Historial({ empresaId }: { empresaId: string }) {

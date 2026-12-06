@@ -5,6 +5,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
+import { vidrio } from '@/components/shared/FiltroYBusqueda'
 import { ResultadoImportacionDialog } from '@/components/shared/ResultadoImportacionDialog'
 import { ClaseBadge } from '@/components/shared/ClaseBadge'
 import {
@@ -34,7 +36,7 @@ interface ExcelInventarioMenuProps {
  * Están juntas porque es el orden natural de trabajo cuando llega un pedido:
  * primero se dan de alta las referencias nuevas, después se carga lo que llegó.
  */
-export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
+export function ExcelInventarioMenu({ items, redondo = false }: ExcelInventarioMenuProps & { redondo?: boolean }) {
   const { data: categorias } = useCategorias()
   const { data: unidades } = useUnidadesMedida()
   const { data: proveedores } = useProveedores()
@@ -168,10 +170,22 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={procesando || !catalogosListos}>
-            {procesando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}
-            Excel
-          </Button>
+          {redondo ? (
+            // En el celular: botón redondo de vidrio, junto a la lupa y el filtro.
+            <button
+              type="button"
+              aria-label="Excel"
+              disabled={procesando || !catalogosListos}
+              className={cn(vidrio, 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full disabled:opacity-50')}
+            >
+              {procesando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" strokeWidth={2.25} />}
+            </button>
+          ) : (
+            <Button variant="outline" disabled={procesando || !catalogosListos}>
+              {procesando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}
+              Excel
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel>Productos</DropdownMenuLabel>

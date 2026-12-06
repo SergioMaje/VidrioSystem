@@ -1,20 +1,25 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Search } from 'lucide-react'
-import { useResumenEmpresas } from '@/hooks/usePlataforma'
+import { useBorradosProgramados, useResumenEmpresas } from '@/hooks/usePlataforma'
 import { cn, formatCOP } from '@/lib/utils'
 import type { EmpresaResumen } from '@/types/database'
-import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Segmentos, Cargando, ThOrden, type Orden } from './componentes'
+import { CobroEmpresa, Encabezado, EstadoEmpresa, Iniciales, PlanEmpresaTexto, Vacio, Cargando, ThOrden, type Orden } from './componentes'
 import { td, th } from './estilos'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { haceCuanto, fechaHoraCorta, fechaCorta } from './fechas'
 import { necesitaAtencion, type Filtro } from './negocio'
 
-const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen) => boolean }[] = [
+type Borrados = Map<string, string>
+
+const FILTROS: { valor: Filtro; nombre: string; aplica: (e: EmpresaResumen, borrados: Borrados) => boolean }[] = [
   { valor: 'todas', nombre: 'Todas', aplica: () => true },
   { valor: 'activas', nombre: 'Activas', aplica: (e) => e.activa },
   { valor: 'atencion', nombre: 'Requieren atención', aplica: necesitaAtencion },
   { valor: 'suspendidas', nombre: 'Suspendidas', aplica: (e) => !e.activa },
+  { valor: 'por_borrar', nombre: 'Por borrar', aplica: (e, b) => b.has(e.id) },
 ]
+
+const SIN_BORRADOS: Borrados = new Map()
 
 type Campo = 'nombre' | 'cobro' | 'usuarios' | 'cotizaciones' | 'vendido' | 'actividad'
 
@@ -26,15 +31,16 @@ export function VidrieriasPage() {
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [orden, setOrden] = useState<Orden<Campo>>({ campo: 'nombre', dir: 'asc' })
 
+  const { data: borrados = SIN_BORRADOS } = useBorradosProgramados()
   const conteos = useMemo(
-    () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter(f.aplica).length])) as Record<Filtro, number>,
-    [empresas]
+    () => Object.fromEntries(FILTROS.map((f) => [f.valor, (empresas ?? []).filter((e) => f.aplica(e, borrados)).length])) as Record<Filtro, number>,
+    [empresas, borrados]
   )
 
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
     const aplica = FILTROS.find((f) => f.valor === filtro)!.aplica
-    const lista = (empresas ?? []).filter((e) => aplica(e) && (!texto || e.nombre.toLowerCase().includes(texto)))
+    const lista = (empresas ?? []).filter((e) => aplica(e, borrados) && (!texto || e.nombre.toLowerCase().includes(texto)))
     // Comparación ascendente de cada columna; «desc» la invierte. Sin fecha va al final.
     const por: Record<Campo, (a: EmpresaResumen, b: EmpresaResumen) => number> = {
       nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'),
@@ -46,7 +52,7 @@ export function VidrieriasPage() {
     }
     const signo = orden.dir === 'asc' ? 1 : -1
     return [...lista].sort((a, b) => signo * por[orden.campo](a, b) || a.nombre.localeCompare(b.nombre, 'es'))
-  }, [empresas, busqueda, filtro, orden])
+  }, [empresas, borrados, busqueda, filtro, orden])
 
   return (
     <div className="space-y-6">
@@ -61,45 +67,17 @@ export function VidrieriasPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <Segmentos
-            etiqueta="Filtrar"
-            valor={filtro}
-            onCambio={setFiltro}
-            opciones={FILTROS.map((f) => ({
-              valor: f.valor,
-              atenuado: (conteos[f.valor] ?? 0) === 0,
-              etiqueta: (
-                <>
-                  {f.nombre}
-                  <span
-                    className={cn(
-                      'ml-1.5 tabular-nums',
-                      f.valor === 'atencion' && conteos.atencion > 0 ? 'text-apple-naranja-texto' : 'text-gris-400'
-                    )}
-                  >
-                    {conteos[f.valor] ?? 0}
-                  </span>
-                </>
-              ),
-            }))}
-          />
-        </div>
-        <div className="flex gap-2">
-
-          <div className="relative w-full lg:w-52">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-400" />
-            <input
-              placeholder="Buscar" aria-label="Buscar vidriería"
-              maxLength={80}
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="h-9 w-full rounded-lg pl-9 pr-3 text-sm"
-            />
-          </div>
-        </div>
-      </div>
+      {/* Filtro y búsqueda en dos botones de vidrio. «Por borrar» solo si hay alguna. */}
+      <FiltroYBusqueda
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar vidriería"
+        grupos={[{ valor: filtro, todas: 'todas', onCambio: (v) => setFiltro(v as Filtro), opciones: FILTROS.filter((f) => f.valor !== 'por_borrar' || conteos.por_borrar > 0 || filtro === 'por_borrar').map((f) => ({
+          valor: f.valor,
+          etiqueta: f.nombre,
+          cantidad: conteos[f.valor] ?? 0,
+        })) }]}
+      />
 
       <div className="overflow-hidden rounded-2xl border border-superficie/80 bg-superficie/70 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl">
         {isLoading ? (
@@ -108,7 +86,7 @@ export function VidrieriasPage() {
           <Vacio>{empresas?.length ? 'Ninguna coincide con el filtro.' : 'Todavía no hay vidrierías.'}</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm sm:[&_td]:whitespace-nowrap">
+            <table className="w-full text-sm">
               <thead className="border-b border-gris-200">
                 <tr>
                   <ThOrden campo="nombre" orden={orden} onOrden={setOrden}>
@@ -127,7 +105,6 @@ export function VidrieriasPage() {
                   <ThOrden campo="actividad" orden={orden} onOrden={setOrden} primero="desc" className="hidden lg:table-cell">
                     Actividad
                   </ThOrden>
-                  <th className="w-8" aria-label="Abrir" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gris-100">
@@ -147,14 +124,15 @@ export function VidrieriasPage() {
                           <p className="text-xs text-gris-400">Desde {fechaCorta(e.created_at)}</p>
                           {/* En el celular, el estado y el plan van debajo del nombre. */}
                           <div className="mt-1 space-y-0.5 text-xs sm:hidden">
-                            <EstadoEmpresa empresa={e} />
-                            <div className="truncate text-gris-500"><PlanEmpresaTexto empresa={e} /> · <CobroEmpresa empresa={e} /></div>
+                            <EstadoEmpresa empresa={e} borrarEl={borrados.get(e.id)} />
+                            {/* Plan y cobro son bloques: lado a lado, sin el «·» que quedaba solo en una línea. */}
+                            <div className="flex items-start gap-4 text-gris-500"><PlanEmpresaTexto empresa={e} /><CobroEmpresa empresa={e} /></div>
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className={cn(td, 'hidden sm:table-cell')}>
-                      <EstadoEmpresa empresa={e} />
+                      <EstadoEmpresa empresa={e} borrarEl={borrados.get(e.id)} />
                     </td>
                     <td className={cn(td, 'hidden md:table-cell')}>
                       <PlanEmpresaTexto empresa={e} />
@@ -166,17 +144,14 @@ export function VidrieriasPage() {
                       {e.usuarios_activos}
                       {e.usuarios_total > e.usuarios_activos && <span className="text-gris-400"> / {e.usuarios_total}</span>}
                     </td>
-                    <td className={cn(td, 'hidden text-right tabular-nums md:table-cell')}>
+                    <td className={cn(td, 'hidden whitespace-nowrap text-right tabular-nums md:table-cell')}>
                       <span className="text-gris-900">{formatCOP(e.valor_vendido_30d)}</span>
                       <span className="block text-xs text-gris-400">
                         {e.cotizaciones_30d} cotizaci{e.cotizaciones_30d === 1 ? 'ón' : 'ones'}
                       </span>
                     </td>
-                    <td className={cn(td, 'hidden text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
+                    <td className={cn(td, 'hidden whitespace-nowrap text-gris-500 lg:table-cell')} title={e.ultima_actividad ? fechaHoraCorta(e.ultima_actividad) : undefined}>
                       {haceCuanto(e.ultima_actividad)}
-                    </td>
-                    <td className="w-8 pr-4 text-gris-300">
-                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:text-gris-500" />
                     </td>
                   </tr>
                 ))}

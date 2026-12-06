@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Check, Copy, KeyRound, Loader2, MoreHorizontal, Plus, UserCog, UserCheck, UserX } from 'lucide-react'
+import { Check, Copy, KeyRound, Loader2, MoreHorizontal, Plus, Trash2, UserCog, UserCheck, UserX } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +24,7 @@ import {
 import { mensajeError, nombreCompleto } from '@/lib/utils'
 import { ROLES, nombreRol, type Rol } from '@/lib/roles'
 import type { Usuario } from '@/types/database'
+import { BorrarUsuarioDialog } from './BorrarUsuarioDialog'
 
 /**
  * Quién entra al sistema y con qué rol. No confundir con Trabajadores (nómina):
@@ -39,6 +40,7 @@ export function UsuariosCard() {
   const [crearOpen, setCrearOpen] = useState(false)
   const [confirmarDesactivar, setConfirmarDesactivar] = useState<Usuario | null>(null)
   const [confirmarRestablecer, setConfirmarRestablecer] = useState<Usuario | null>(null)
+  const [borrando, setBorrando] = useState<Usuario | null>(null)
   const [credencial, setCredencial] = useState<{ email: string; password: string; nueva: boolean } | null>(null)
 
   const cambiarRol = async (u: Usuario, rol: Rol) => {
@@ -165,6 +167,11 @@ export function UsuariosCard() {
                                   Reactivar
                                 </DropdownMenuItem>
                               )}
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive" onSelect={() => setBorrando(u)}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Borrar usuario
+                              </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         )}
@@ -185,6 +192,8 @@ export function UsuariosCard() {
       />
 
       <PasswordTemporalDialog credencial={credencial} onClose={() => setCredencial(null)} />
+
+      <BorrarUsuarioDialog usuario={borrando} onClose={() => setBorrando(null)} />
 
       <ConfirmDialog
         open={confirmarDesactivar !== null}

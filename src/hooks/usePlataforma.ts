@@ -341,13 +341,65 @@ export function useGuardarPlan() {
 
 export function useRegistrarPago() {
   return useMutacionPlataforma(
-    (v: { id: string; fecha: string; valor: number; metodo: string; referencia: string }) =>
+    (v: { id: string; fecha: string; valor: number; metodo: string; referencia: string; periodos: number; perdonar: boolean }) =>
       rpc('plataforma_registrar_pago', {
         p_empresa_id: v.id,
         p_fecha: v.fecha,
         p_valor: v.valor,
         p_metodo: v.metodo,
         p_referencia: v.referencia,
+        p_periodos: v.periodos,
+        p_desde_fecha_pago: v.perdonar,
       })
+  )
+}
+
+// ── Borrar una vidriería (programado a 30 días) ─────────────────────────────
+
+export interface EstadoBorrado {
+  borrar_el: string
+  solicitado_email: string | null
+  nota: string | null
+}
+
+/** El borrado programado de una vidriería, o null si no tiene. */
+/** Vidrierías con borrado programado → fecha en que se borran (para el listado). */
+export function useBorradosProgramados() {
+  return useQuery({
+    queryKey: [...KEY, 'borrados-programados'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_borrados_programados')
+      if (error) throw error
+      return new Map(((data ?? []) as { empresa_id: string; borrar_el: string }[]).map((b) => [b.empresa_id, b.borrar_el]))
+    },
+  })
+}
+
+export function useEstadoBorrado(empresaId: string) {
+  return useQuery({
+    queryKey: [...KEY, 'borrado', empresaId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('plataforma_estado_borrado', { p_empresa_id: empresaId })
+      if (error) throw error
+      return ((data as EstadoBorrado[] | null) ?? [])[0] ?? null
+    },
+  })
+}
+
+/** Primer código: empieza el borrado (la vidriería tiene que estar suspendida). */
+export function usePrepararBorrado() {
+  return useMutacionPlataforma((v: { id: string }) => rpc('plataforma_preparar_borrado', { p_empresa_id: v.id }))
+}
+
+/** Segundo código: lo programa a 30 días. */
+export function useProgramarBorrado() {
+  return useMutacionPlataforma((v: { id: string; nota: string; nombre: string; frase: string }) =>
+    rpc('plataforma_programar_borrado', { p_empresa_id: v.id, p_nota: v.nota, p_nombre: v.nombre, p_frase: v.frase })
+  )
+}
+
+export function useCancelarBorrado() {
+  return useMutacionPlataforma((v: { id: string; nota: string }) =>
+    rpc('plataforma_cancelar_borrado', { p_empresa_id: v.id, p_nota: v.nota })
   )
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Archive, ArchiveRestore, Bookmark, History, Pencil, Plus, Search } from 'lucide-react'
+import { FiltroYBusqueda, vidrio } from '@/components/shared/FiltroYBusqueda'
+import { Archive, ArchiveRestore, Bookmark, History, Pencil } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
@@ -14,7 +14,7 @@ import {
 } from '@/hooks/usePredeterminadas'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { formatCantidad, formatCOP } from '@/lib/utils'
+import { cn, formatCantidad, formatCOP } from '@/lib/utils'
 import { valoresDesdeItem } from '@/lib/predeterminadas'
 import { PredeterminadaDialog } from './PredeterminadaDialog'
 import { DesdeCotizacionesDialog } from './DesdeCotizacionesDialog'
@@ -64,30 +64,27 @@ export function PredeterminadasTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-busqueda
-            placeholder="Buscar predeterminada..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        {esAdmin && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setDesdeCotizacionesOpen(true)}>
-              <History className="mr-2 h-4 w-4" />
-              Desde cotizaciones anteriores
-            </Button>
-            <Button onClick={() => setDialogo({ pred: null })}>
-              <Plus className="mr-2 h-4 w-4" />
-              Nueva predeterminada
-            </Button>
-          </div>
-        )}
-      </div>
+      <FiltroYBusqueda
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar predeterminada…"
+        extra={
+          esAdmin && (
+            <button
+              type="button"
+              onClick={() => setDesdeCotizacionesOpen(true)}
+              title="Desde cotizaciones anteriores"
+              aria-label="Desde cotizaciones anteriores"
+              className={cn(vidrio, 'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium')}
+            >
+              <History className="h-4 w-4" strokeWidth={2.25} />
+              <span className="hidden sm:inline">Desde cotizaciones anteriores</span>
+              <span className="sm:hidden">Anteriores</span>
+            </button>
+          )
+        }
+        nuevo={esAdmin ? { etiqueta: 'Nueva predeterminada', onClick: () => setDialogo({ pred: null }) } : undefined}
+      />
 
       <p className="text-sm text-muted-foreground">
         Productos que se cotizan seguido. Al crear una cotización, en la pestaña «Predeterminada» se

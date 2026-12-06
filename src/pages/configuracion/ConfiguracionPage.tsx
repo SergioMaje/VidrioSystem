@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AuditoriaTab } from './AuditoriaTab'
 import { Landmark, Plus, Pencil, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,6 +23,9 @@ import type { CuentaPagoEmpresa } from '@/types/database'
 export function ConfiguracionPage() {
   const { usuario } = useAuth()
   const esAdmin = usuario?.rol === 'admin'
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = esAdmin && searchParams.get('tab') === 'auditoria' ? 'auditoria' : 'general'
+  const cambiarTab = (v: string) => setSearchParams(v === 'general' ? {} : { tab: v }, { replace: true })
   const { data: cuentas, isLoading } = useCuentasPagoEmpresa()
   const eliminarCuenta = useEliminarCuentaPagoEmpresa()
   const { toast } = useToast()
@@ -43,8 +49,22 @@ export function ConfiguracionPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold">Configuración</h2>
-        <p className="text-sm text-muted-foreground">Datos de la vidriería que aparecen en los documentos</p>
+        <p className="text-sm text-muted-foreground">
+          {tab === 'auditoria' ? 'Quién hizo qué y cuándo en la vidriería' : 'Datos de la vidriería que aparecen en los documentos'}
+        </p>
       </div>
+
+      <Tabs value={tab} onValueChange={cambiarTab}>
+        <TabsList>
+          <TabsTrigger value="general">General</TabsTrigger>
+          {esAdmin && <TabsTrigger value="auditoria">Auditoría</TabsTrigger>}
+        </TabsList>
+        {esAdmin && (
+          <TabsContent value="auditoria" className="mt-4">
+            <AuditoriaTab />
+          </TabsContent>
+        )}
+        <TabsContent value="general" className="mt-4 space-y-6">
 
       <DatosEmpresaCard esAdmin={esAdmin} />
 
@@ -135,6 +155,8 @@ export function ConfiguracionPage() {
       <TiposCategoriaCard esAdmin={esAdmin} />
 
       <AtajosCard />
+        </TabsContent>
+      </Tabs>
 
       <CuentaEmpresaFormDialog open={formOpen} onOpenChange={setFormOpen} cuenta={editCuenta} />
 

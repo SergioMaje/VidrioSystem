@@ -198,6 +198,10 @@ export function useAuthState() {
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw new Error(traducirError(error.message))
+    // Queda en la auditoría de su vidriería (sin IP). Si falla, igual entra.
+    void supabase.rpc('auditoria_registrar_entrada').then(({ error: e }) => {
+      if (e) console.warn('No se registró la entrada en la auditoría', e.message)
+    })
   }
 
   const signOut = async () => {

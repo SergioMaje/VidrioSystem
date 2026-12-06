@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 import { ShieldAlert } from 'lucide-react'
 import { useSolicitudesPendientes } from '@/hooks/useSolicitudesAnticipo'
 import { formatCOP } from '@/lib/utils'
+import { AccionAviso, AvisoApp } from './AvisoApp'
 
 /**
  * Aviso al admin en todas las pantallas: hay vendedores esperando que autorice
@@ -14,18 +14,20 @@ export function SolicitudesAnticipoBanner() {
   if (!pendientes?.length) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-apple-naranja/20 bg-apple-naranja/[0.09] px-4 py-2 text-[13px] text-apple-naranja-texto backdrop-blur-xl lg:px-6">
-      <ShieldAlert className="h-4 w-4 shrink-0" />
-      <span>
-        {pendientes.length === 1
-          ? 'Hay una solicitud para autorizar un anticipo menor al 50%:'
-          : `Hay ${pendientes.length} solicitudes para autorizar anticipos menores al 50%:`}
-      </span>
-      {pendientes.map((s) => (
-        <Link key={s.id} to={`/cotizaciones/${s.cotizacion_id}`} className="font-semibold underline-offset-2 hover:underline">
-          {s.cotizacion?.numero ?? 'Cotización'} · <span className="font-mono">{formatCOP(s.monto_minimo)}</span>
-        </Link>
+    <AvisoApp
+      icono={ShieldAlert}
+      titulo={
+        pendientes.length === 1
+          ? 'Un anticipo menor al 50% espera tu autorización'
+          : `${pendientes.length} anticipos menores al 50% esperan tu autorización`
+      }
+      accion={pendientes.map((s) => (
+        <AccionAviso key={s.id} to={`/cotizaciones/${s.cotizacion_id}`}>
+          {s.cotizacion?.numero ?? 'Cotización'} · <span className="ml-1 tabular-nums">{formatCOP(s.monto_minimo)}</span>
+        </AccionAviso>
       ))}
-    </div>
+    >
+      {pendientes.length === 1 ? 'Ábrela para aprobarla o rechazarla.' : 'Ábrelas para aprobarlas o rechazarlas.'}
+    </AvisoApp>
   )
 }

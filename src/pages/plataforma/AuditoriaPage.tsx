@@ -171,19 +171,16 @@ export function AuditoriaPage() {
           <Vacio>No hay registros con esos filtros ({nombrePeriodo}).</Vacio>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm lg:min-w-[760px]">
-              <colgroup>
-                <col className="w-[4.5rem] sm:w-28" />
-                <col />
-                <col className="hidden w-56 md:table-column" />
-                <col className="hidden w-28 lg:table-column" />
-              </colgroup>
+            <table className="w-full table-auto text-sm md:table-fixed lg:min-w-[760px]">
               <thead className="border-b border-gris-200">
                 <tr>
-                  <th className={th}>Hora</th>
+                  {/* En el celular la tabla va en ancho automático: con table-fixed, la fila del
+                      día (colSpan 4) repartía el ancho con las columnas escondidas y «Qué pasó»
+                      quedaba de 100 px. */}
+                  <th className={cn(th, 'w-[4.75rem] sm:w-28')}>Hora</th>
                   <th className={th}>Qué pasó</th>
-                  <th className={cn(th, 'hidden md:table-cell')}>Quién</th>
-                  <th className={cn(th, 'hidden lg:table-cell')}>IP</th>
+                  <th className={cn(th, 'hidden w-56 md:table-cell')}>Quién</th>
+                  <th className={cn(th, 'hidden w-28 lg:table-cell')}>IP</th>
                 </tr>
               </thead>
               {dias.map((d) => (
@@ -196,7 +193,8 @@ export function AuditoriaPage() {
                   {d.filas.map((f) => (
                     <tr key={f.id} className="align-top">
                       <td className={cn(td, 'align-top whitespace-nowrap tabular-nums text-gris-500')}>{horaCorta(f.created_at)}</td>
-                      <td className={cn(td, 'align-top')}>
+                      {/* w-full + max-w-0: en ancho automático toma lo que queda y el texto se parte. */}
+                      <td className={cn(td, 'w-full max-w-0 align-top md:w-auto md:max-w-none')}>
                         <div className="flex min-w-0 items-center gap-2">
                           <AccionRegistrada accion={f.accion} />
                           {f.empresa_id && (

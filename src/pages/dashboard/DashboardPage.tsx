@@ -6,6 +6,7 @@ import { AlertTriangle, TrendingUp, Users, Factory, Truck, Wallet, ChevronRight,
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { puedeAbrir, puedeVer, veDinero } from '@/lib/permisos'
 import { useAuth } from '@/hooks/useAuth'
 import { expirarCotizacionesVencidas } from '@/hooks/useCotizaciones'
 import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
@@ -241,6 +242,13 @@ export function DashboardPage() {
     },
   ]
 
+  // Cada rol ve las cifras de las secciones que puede abrir (src/lib/permisos.ts).
+  const rol = usuario?.rol
+  const metricasVisibles = metricas.filter((m) => puedeAbrir(rol, m.to))
+  const verInventario = puedeVer(rol, 'inventario')
+  const verCobros = puedeVer(rol, 'cotizaciones') && veDinero(rol)
+  const verClientes = puedeVer(rol, 'clientes')
+
   return (
     <div className="space-y-6">
       <div>
@@ -250,7 +258,7 @@ export function DashboardPage() {
 
       {/* Cifras en una sola franja de vidrio con líneas finas, como en el panel. */}
       <div className="grid gap-px overflow-hidden rounded-2xl bg-gris-900/[0.06] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_-14px_rgba(0,0,0,0.12)] grid-cols-2 lg:grid-cols-3">
-        {metricas.map(({ label, value, to, alerta }) => (
+        {metricasVisibles.map(({ label, value, to, alerta }) => (
           <button
             key={label}
             type="button"
@@ -303,7 +311,7 @@ export function DashboardPage() {
                       <button
                         key={estado}
                         type="button"
-                        onClick={() => navigate(`/cotizaciones?tab=ordenes&estado=${estado}`)}
+                        onClick={() => navigate(`/ordenes?estado=${estado}`)}
                         className="group flex items-center gap-1 px-2.5 py-2.5 text-left first:pl-0 sm:gap-2 sm:px-4 sm:first:pl-0"
                       >
                         <div className="min-w-0 flex-1">
@@ -378,6 +386,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
+        {verInventario && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -442,9 +451,11 @@ export function DashboardPage() {
             )}
           </CardContent>
         </Card>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
+      {verCobros && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -505,7 +516,9 @@ export function DashboardPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
+      {verClientes && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -543,6 +556,7 @@ export function DashboardPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       </div>
 

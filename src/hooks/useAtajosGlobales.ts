@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { NAV_ITEMS, enSeccion, rutaPadre } from '@/components/layout/navegacion'
+import { itemsDelRol, enSeccion, rutaPadre } from '@/components/layout/navegacion'
+import type { Rol } from '@/lib/roles'
 import { ACCIONES_ATAJO, atajosActuales, comboDeEvento, mismoCombo, type AccionAtajo } from '@/lib/atajos'
 import { useNavegarSeguro } from '@/providers/cambiosSinGuardar'
 import {
@@ -32,19 +33,19 @@ export function abrirAyudaAtajos() {
  * Radix cierre un diálogo con ese mismo Escape: así un Escape cierra el
  * diálogo y no navega además.
  */
-export function useAtajosGlobales(esAdmin: boolean) {
+export function useAtajosGlobales(rol: Rol | null | undefined) {
   const navegarSeguro = useNavegarSeguro()
   const { pathname } = useLocation()
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
 
   // Los valores que cambian se leen de una ref: el listener se registra una vez.
-  const contexto = useRef({ pathname, esAdmin, navegarSeguro })
-  contexto.current = { pathname, esAdmin, navegarSeguro }
+  const contexto = useRef({ pathname, rol, navegarSeguro })
+  contexto.current = { pathname, rol, navegarSeguro }
 
   useEffect(() => {
     const irASeccionVecina = (delta: 1 | -1) => {
-      const { pathname, esAdmin, navegarSeguro } = contexto.current
-      const secciones = NAV_ITEMS.filter((i) => !i.soloAdmin || esAdmin)
+      const { pathname, rol, navegarSeguro } = contexto.current
+      const secciones = itemsDelRol(rol)
       const actual = secciones.findIndex((i) => enSeccion(pathname, i))
       // Fuera de una sección conocida, ↓ va a la primera y ↑ a la última.
       const destino = actual === -1 ? (delta === 1 ? 0 : secciones.length - 1) : actual + delta

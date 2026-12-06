@@ -8,6 +8,8 @@ export interface Usuario {
   empresa_id: string
   /** Entró con una contraseña temporal: la app le pide cambiarla antes de seguir. */
   debe_cambiar_password: boolean
+  /** Borrado por el admin pero con registros a su nombre: se guarda por el historial. */
+  eliminado_at?: string | null
   created_at: string
   updated_at: string
 }
@@ -918,7 +920,7 @@ export interface ActividadMensual {
 
 export interface EventoEmpresa {
   id: string
-  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago'
+  tipo: 'suspendida' | 'reactivada' | 'nota' | 'plan' | 'pago' | 'borrado_programado' | 'borrado_cancelado'
   titulo: string
   detalle: string | null
   autor_email: string | null

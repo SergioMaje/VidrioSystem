@@ -9,11 +9,11 @@ import { useToast } from '@/hooks/useToast'
 import { useGuardarPlan, useReactivarEmpresa, useRegistrarPago, useSuspenderEmpresa } from '@/hooks/usePlataforma'
 import { cn, formatCOP, hoyBogota, mensajeError } from '@/lib/utils'
 import type { EmpresaResumen, MotivoSuspension, PlanEmpresa } from '@/types/database'
-import { diasDesde, haceCuanto } from './fechas'
+import { diasDesde, fechaCorta, haceCuanto } from './fechas'
 import { boton } from './estilos'
 import { CampoFecha } from '@/components/shared/CampoFecha'
 import { Aviso } from './componentes'
-import { MEDIOS_PAGO, MOTIVOS, PLANES, sinCodigo } from './negocio'
+import { MEDIOS_PAGO, MOTIVOS, PLANES, periodosVencidos, sinCodigo, sumarPeriodos } from './negocio'
 import { useSudo } from './useSudo'
 
 const claseTextarea =
@@ -252,7 +252,8 @@ export function ReactivarDialog({ empresa, open, onOpenChange }: DialogoProps) {
 
 // ── Plan ─────────────────────────────────────────────────────────────────────
 
-export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
+/** `planInicial`: con qué plan abre (el botón «Activar plan de pago» lo abre en mensual). */
+export function PlanDialog({ empresa, open, onOpenChange, planInicial }: DialogoProps & { planInicial?: PlanEmpresa }) {
   const guardar = useGuardarPlan()
   const ejecutar = useAccionDelicada()
   const { pidiendoCodigo } = useSudo()
@@ -262,11 +263,11 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
 
   useEffect(() => {
     if (open) {
-      setPlan(empresa.plan)
+      setPlan(planInicial ?? empresa.plan)
       setValor(empresa.valor_plan > 0 ? String(empresa.valor_plan) : '')
       setProximo(empresa.proximo_cobro ?? '')
     }
-  }, [open, empresa])
+  }, [open, empresa, planInicial])
 
   const dePago = plan === 'mensual' || plan === 'anual'
   const listo = !dePago || (Number(valor) > 0 && proximo !== '')
@@ -344,35 +345,72 @@ export function PlanDialog({ empresa, open, onOpenChange }: DialogoProps) {
 
 // ── Pago ─────────────────────────────────────────────────────────────────────
 
+/**
+ * Registrar un pago. Cubre uno o varios periodos contados desde la fecha en que vencía
+ * (así lo atrasado no se pierde). Si estaba atrasada, se puede perdonar lo atrasado y
+ * contar desde la fecha del pago. Antes de guardar se ve qué cubre y cómo queda.
+ */
 export function PagoDialog({ empresa, open, onOpenChange }: DialogoProps) {
   const registrar = useRegistrarPago()
   const ejecutar = useAccionDelicada()
   const { pidiendoCodigo } = useSudo()
   const [fecha, setFecha] = useState(hoyBogota())
+  const [periodos, setPeriodos] = useState(1)
   const [valor, setValor] = useState('')
+  const [valorEditado, setValorEditado] = useState(false)
   const [metodo, setMetodo] = useState('')
   const [referencia, setReferencia] = useState('')
+  const [perdonar, setPerdonar] = useState(false)
+
+  const anual = empresa.plan === 'anual'
+  const unidad = (n: number) => (anual ? (n === 1 ? 'año' : 'años') : n === 1 ? 'mes' : 'meses')
+  const hoy = hoyBogota()
 
   useEffect(() => {
     if (open) {
       setFecha(hoyBogota())
+      setPeriodos(1)
       setValor(empresa.valor_plan > 0 ? String(empresa.valor_plan) : '')
+      setValorEditado(false)
       setMetodo('')
       setReferencia('')
+      setPerdonar(false)
     }
   }, [open, empresa])
+
+  // El valor sigue a los periodos hasta que lo editen a mano (un descuento, un abono).
+  const elegirPeriodos = (n: number) => {
+    setPeriodos(n)
+    if (!valorEditado && empresa.valor_plan > 0) setValor(String(empresa.valor_plan * n))
+  }
+
+  const atrasados = empresa.proximo_cobro && fecha ? periodosVencidos(empresa.proximo_cobro, fecha, anual) : 0
+  const desde = perdonar || !empresa.proximo_cobro ? fecha : empresa.proximo_cobro
+  const hasta = desde ? sumarPeriodos(desde, periodos, anual) : ''
+  const quedanVencidos = hasta ? periodosVencidos(hasta, hoy, anual) : 0
 
   const listo = fecha !== '' && Number(valor) > 0 && metodo !== ''
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
     const hecho = await ejecutar(
-      () => registrar.mutateAsync({ id: empresa.id, fecha, valor: Number(valor), metodo, referencia }),
+      () =>
+        registrar.mutateAsync({
+          id: empresa.id,
+          fecha,
+          valor: Number(valor),
+          metodo,
+          referencia,
+          periodos,
+          perdonar: perdonar && atrasados > 0,
+        }),
       `Pago de ${formatCOP(Number(valor))} registrado`,
       'No se pudo registrar el pago'
     )
     if (hecho) onOpenChange(false)
   }
+
+  const opcionesPeriodos = anual ? [1, 2, 3] : [1, 2, 3, 4, 5, 6, 12]
 
   return (
     <Dialog open={open && !pidiendoCodigo} onOpenChange={onOpenChange}>
@@ -380,19 +418,79 @@ export function PagoDialog({ empresa, open, onOpenChange }: DialogoProps) {
         <DialogHeader>
           <DialogTitle>Registrar pago</DialogTitle>
           <DialogDescription>
-            <span className="font-medium text-gris-900">{empresa.nombre}</span> · El próximo cobro se corre un{' '}
-            {empresa.plan === 'anual' ? 'año' : 'mes'} desde la fecha en que vencía.
+            <span className="font-medium text-gris-900">{empresa.nombre}</span> · Plan {anual ? 'anual' : 'mensual'} de{' '}
+            {formatCOP(empresa.valor_plan)}.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="space-y-4">
+          {atrasados > 0 && empresa.proximo_cobro && (
+            <Aviso compacto tono="aviso" icono={AlertTriangle} titulo={`Debe ${atrasados} ${unidad(atrasados)}`}>
+              Venció el {fechaCorta(empresa.proximo_cobro)}: {formatCOP(empresa.valor_plan * atrasados)} pendientes.
+            </Aviso>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <Campo id="fecha-pago" label="Fecha">
               <CampoFecha id="fecha-pago" etiqueta="Fecha del pago" valor={fecha} max={hoyBogota()} onCambio={setFecha} />
             </Campo>
-            <Campo id="valor-pago" label="Valor">
-              <InputDinero id="valor-pago" value={valor} onChange={setValor} />
+            <Campo id="periodos-pago" label="Cubre">
+              <Select value={String(periodos)} onValueChange={(v) => elegirPeriodos(Number(v))}>
+                <SelectTrigger id="periodos-pago">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {opcionesPeriodos.map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {n} {unidad(n)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Campo>
           </div>
+
+          <Campo id="valor-pago" label="Valor recibido">
+            <InputDinero
+              id="valor-pago"
+              value={valor}
+              onChange={(v) => {
+                setValor(v)
+                setValorEditado(true)
+              }}
+            />
+          </Campo>
+
+          {atrasados > 0 && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-gris-200 p-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[rgb(var(--apple-azul))]"
+                checked={perdonar}
+                onChange={(e) => setPerdonar(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium text-gris-900">Perdonar lo atrasado</span>
+                <span className="block text-xs text-muted-foreground">
+                  No cobrar {atrasados === 1 ? 'el periodo vencido' : `los ${atrasados} ${unidad(atrasados)} vencidos`}: el pago cuenta desde la
+                  fecha del pago. Queda en la auditoría.
+                </span>
+              </span>
+            </label>
+          )}
+
+          {hasta && (
+            <div className="rounded-lg bg-gris-900/[0.04] p-3 text-sm">
+              <p className="text-gris-900">
+                Cubre del <span className="font-medium">{fechaCorta(desde)}</span> al <span className="font-medium">{fechaCorta(hasta)}</span>
+              </p>
+              <p className={cn('mt-0.5 text-xs', quedanVencidos > 0 ? 'text-apple-naranja-texto' : 'text-gris-500')}>
+                {quedanVencidos > 0
+                  ? `Sigue debiendo ${quedanVencidos} ${unidad(quedanVencidos)} (${formatCOP(empresa.valor_plan * quedanVencidos)}).`
+                  : `Queda al día. Próximo cobro: ${fechaCorta(hasta)}.`}
+              </p>
+            </div>
+          )}
+
           <Campo id="medio-pago" label="Medio de pago">
             <Select value={metodo} onValueChange={setMetodo}>
               <SelectTrigger id="medio-pago">

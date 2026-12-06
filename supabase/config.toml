@@ -53,7 +53,7 @@ secure_password_change = true
 
 # Correo con el código de 6 dígitos para cambiar la contraseña (supabase.auth.reauthenticate()).
 [auth.email.template.reauthentication]
-subject = "Tu código de VidrioSystem para cambiar la contraseña"
+subject = "Tu código de verificación de VidrioSystem"
 content_path = "./supabase/templates/codigo_password.html"
 
 # Avisos de seguridad por correo (en producción: Authentication → Emails → Security notifications).

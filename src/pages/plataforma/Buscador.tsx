@@ -63,7 +63,7 @@ export function Buscador({ abierto, onCerrar }: { abierto: boolean; onCerrar: ()
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCerrar()}>
       <DialogContent
-        className="top-[20%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl [&>button]:hidden"
+        className="top-[8%] w-[calc(100%-1.5rem)] max-w-none translate-y-0 gap-0 overflow-hidden p-0 sm:top-[12%] sm:max-w-2xl [&>button]:hidden"
         onOpenAutoFocus={(e) => {
           // El foco va al campo aunque otro menú se esté cerrando (si no, Enter no llega).
           e.preventDefault()
@@ -91,14 +91,14 @@ export function Buscador({ abierto, onCerrar }: { abierto: boolean; onCerrar: ()
                 ir(resultados[elegido])
               }
             }}
-            placeholder="Nombre de la vidriería, de un usuario o su correo"
+            placeholder="Vidriería, usuario o correo"
             aria-label="Buscar vidriería o usuario"
             maxLength={80}
             className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gris-400"
           />
-          <kbd className="shrink-0 rounded border border-gris-200 px-1.5 font-mono text-[11px] text-gris-400">Esc</kbd>
+          <kbd className="hidden shrink-0 sm:inline-block rounded border border-gris-200 px-1.5 font-mono text-[11px] text-gris-400">Esc</kbd>
         </div>
-        <ul className="max-h-80 overflow-y-auto overflow-x-hidden py-2">
+        <ul className="max-h-[min(70dvh,36rem)] overflow-y-auto overflow-x-hidden py-2">
           {resultados.length === 0 && <li className="truncate px-6 py-8 text-center text-sm text-gris-400">Nada con «{texto.trim()}»</li>}
           {!texto && resultados.length > 0 && (
             <li className="px-4 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-gris-400">Vidrierías</li>
