@@ -136,6 +136,7 @@ export function useCotizacion(id: string) {
           '*, cliente:clientes(*), items:cotizacion_items(*), anulado_por_usuario:usuarios!cotizaciones_anulado_por_fkey(nombre, apellido)'
         )
         .eq('id', id)
+        .order('posicion', { referencedTable: 'items' })
         .single()
       if (error) throw error
       return data as Cotizacion & {
@@ -177,7 +178,7 @@ export type OpcionInput = {
   /** Índice en `CotizacionInput.categorias`; solo en un envío por categorías. */
   categoria?: number
   recomendada?: boolean
-  items: Omit<CotizacionItem, 'id' | 'cotizacion_id'>[]
+  items: Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>[]
 }
 
 /** Una parte del envío (p. ej. "Puerta principal"). */
@@ -349,6 +350,7 @@ export function useOpcionesDelGrupo(grupoId: string | null | undefined) {
         .select('*, items:cotizacion_items(*)')
         .eq('grupo_id', grupoId!)
         .order('opcion_etiqueta')
+        .order('posicion', { referencedTable: 'items' })
       if (error) throw error
       return data as (Cotizacion & { items: CotizacionItem[] })[]
     },

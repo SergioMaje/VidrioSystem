@@ -23,7 +23,8 @@ import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/p
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
 
-export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id'>
+/** Un ítem antes de guardarse: sin id, cotización ni posición (las pone la base). */
+export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>
 
 interface PanelCotizacionProps {
   clienteId: string

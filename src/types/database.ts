@@ -406,6 +406,8 @@ export interface CotizacionItem {
    * categoría del envío o palabras de la descripción); null guardado = sin clasificar.
    */
   seccion: Seccion | null
+  /** Orden dentro de la cotización; lo pone la base al insertar. */
+  posicion: number
   plantilla?: PlantillaProducto
   referencia?: ReferenciaProducto
 }

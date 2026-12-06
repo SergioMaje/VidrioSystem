@@ -38,6 +38,7 @@ export async function obtenerDatosCuentaCobro(cuentaId: string): Promise<DatosCu
       .from('cotizaciones')
       .select('id, numero, subtotal, descuento_pct, iva_pct, total, mostrar_cantidad, cliente:clientes(*), items:cotizacion_items(*)')
       .eq('id', cc.cotizacion_id)
+      .order('posicion', { referencedTable: 'items' })
       .single(),
     cc.orden_id
       ? supabase.from('ordenes_trabajo').select('numero').eq('id', cc.orden_id).single()
