@@ -4,16 +4,23 @@
 //
 // Va en una Edge Function y no en la app porque crear usuarios y cambiarles la
 // contrasena necesita la service_role key, que salta todo el RLS y nunca debe llegar
-// al navegador. Aqui se verifica quien llama (su JWT) y que sea admin activo de una
-// vidrieria activa; todo se limita a los usuarios de SU vidrieria.
+// al navegador. Aqui se verifica quien llama (su JWT) y que sea admin o dueno activo de
+// una vidrieria activa; todo se limita a los usuarios de SU vidrieria.
+//
+// Las cuentas de administracion (admin y dueno) solo las maneja el dueno: un admin no
+// puede crearlas, cambiarlas, restablecerlas ni borrarlas, ni dar esos roles. La base
+// aplica la misma regla a quien entre por la API (20261207120100_rol_dueno.sql).
 //
 // La contrasena temporal se devuelve una sola vez para que el admin se la entregue a
 // la persona; al entrar, la app la obliga a cambiarla (usuarios.debe_cambiar_password).
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const ROLES = ['admin', 'vendedor', 'bodega'] as const
+const ROLES = ['dueno', 'admin', 'vendedor', 'bodega'] as const
 type Rol = (typeof ROLES)[number]
+
+const ROLES_ADMINISTRACION: readonly string[] = ['dueno', 'admin']
+const SOLO_DUENO = 'Solo el dueño de la vidriería puede manejar administradores'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -88,17 +95,26 @@ Deno.serve(async (req) => {
     // El join a empresas llega como objeto o como arreglo segun como lo infiera supabase-js.
     const empresa = (yo as { empresas?: { activa: boolean } | { activa: boolean }[] } | null)?.empresas
     const empresaActiva = (Array.isArray(empresa) ? empresa[0] : empresa)?.activa === true
-    if (!yo || !yo.activo || !empresaActiva || yo.rol !== 'admin') {
+    if (!yo || !yo.activo || !empresaActiva || !ROLES_ADMINISTRACION.includes(yo.rol)) {
       throw new ErrorUsuario('Solo el administrador de la vidrieria puede gestionar usuarios', 403)
     }
     const empresaId: string = yo.empresa_id
+    const soyDueno = yo.rol === 'dueno'
+
+    // Dar el rol de admin o dueno es cosa del dueno.
+    function rolPermitido(rol: Rol): Rol {
+      if (ROLES_ADMINISTRACION.includes(rol) && !soyDueno) throw new ErrorUsuario(SOLO_DUENO, 403)
+      return rol
+    }
 
     const cuerpo = await req.json().catch(() => {
       throw new ErrorUsuario('Cuerpo invalido')
     })
 
     // Usuario de la misma vidrieria, y nunca uno mismo: el admin no puede quitarse el
-    // rol, desactivarse ni restablecerse (dejaria la vidrieria sin administrador).
+    // rol, desactivarse ni restablecerse (dejaria la vidrieria sin administrador). Por lo
+    // mismo nunca queda sin dueno: quien cambia a un dueno es otro dueno activo.
+    // Las cuentas de admin y dueno solo las toca el dueno.
     async function objetivo(id: unknown) {
       const userId = texto(id, 'el usuario')
       if (userId === yo!.id) {
@@ -112,6 +128,7 @@ Deno.serve(async (req) => {
         .is('eliminado_at', null)
         .maybeSingle()
       if (!data) throw new ErrorUsuario('El usuario no existe en tu vidrieria', 404)
+      if (ROLES_ADMINISTRACION.includes(data.rol) && !soyDueno) throw new ErrorUsuario(SOLO_DUENO, 403)
       return data
     }
 
@@ -121,7 +138,7 @@ Deno.serve(async (req) => {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErrorUsuario('El correo no es valido')
         const nombre = texto(cuerpo.nombre, 'el nombre')
         const apellido = texto(cuerpo.apellido, 'el apellido', { opcional: true })
-        const rol = rolValido(cuerpo.rol)
+        const rol = rolPermitido(rolValido(cuerpo.rol))
         const password = passwordTemporal()
 
         // handle_new_user() lee empresa y rol de app_metadata y crea la fila en
@@ -145,7 +162,7 @@ Deno.serve(async (req) => {
       case 'actualizar': {
         const actual = await objetivo(cuerpo.id)
         const cambios: { rol?: Rol; activo?: boolean } = {}
-        if (cuerpo.rol !== undefined) cambios.rol = rolValido(cuerpo.rol)
+        if (cuerpo.rol !== undefined) cambios.rol = rolPermitido(rolValido(cuerpo.rol))
         if (cuerpo.activo !== undefined) {
           if (typeof cuerpo.activo !== 'boolean') throw new ErrorUsuario('activo no es valido')
           cambios.activo = cuerpo.activo
