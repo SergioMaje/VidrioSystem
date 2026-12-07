@@ -74,11 +74,11 @@ select pg_temp.guardar('vend', gen_random_uuid());
 select pg_temp.guardar('admin2', gen_random_uuid());
 insert into auth.users (id, email, aud, role, raw_app_meta_data, raw_user_meta_data) values
   (pg_temp.id('admin'), 'admin.audit@test.local', 'authenticated', 'authenticated',
-   json_build_object('provider', 'email', 'empresa_id', pg_temp.id('e1'), 'rol', 'admin')::jsonb, '{"nombre":"Ada"}'),
+   json_build_object('provider', 'email', 'empresa_id', pg_temp.id('e1'), 'rol', 'dueno')::jsonb, '{"nombre":"Ada"}'),
   (pg_temp.id('vend'), 'vend.audit@test.local', 'authenticated', 'authenticated',
    json_build_object('provider', 'email', 'empresa_id', pg_temp.id('e1'), 'rol', 'vendedor')::jsonb, '{"nombre":"Vero"}'),
   (pg_temp.id('admin2'), 'admin2.audit@test.local', 'authenticated', 'authenticated',
-   json_build_object('provider', 'email', 'empresa_id', pg_temp.id('e2'), 'rol', 'admin')::jsonb, '{"nombre":"Otro"}');
+   json_build_object('provider', 'email', 'empresa_id', pg_temp.id('e2'), 'rol', 'dueno')::jsonb, '{"nombre":"Otro"}');
 
 select pg_temp.afirmar(
   (select count(*) = 2 from public.empresa_auditoria where empresa_id = pg_temp.id('e1') and accion = 'usuario_creado'),
@@ -142,7 +142,7 @@ select pg_temp.afirmar(
 set local role authenticated;
 select pg_temp.como('vend');
 select pg_temp.falla($q$ select * from public.auditoria_vidrieria_buscar() $q$,
-  'Solo el administrador', 'un vendedor no ve la auditoría');
+  'Solo el dueño', 'un vendedor no ve la auditoría');
 select pg_temp.falla($q$ select * from public.empresa_auditoria $q$,
   'permission denied', 'la tabla no se lee por la API');
 select pg_temp.falla($q$ insert into public.empresa_auditoria (empresa_id, accion, detalle) values (current_setting('t.e1')::uuid, 'x', 'x') $q$,
@@ -153,7 +153,7 @@ select pg_temp.falla($q$ select public.auditar_empresa(current_setting('t.e1')::
 select pg_temp.como('admin');
 select pg_temp.afirmar(
   (select count(*) >= 8 and bool_and(total >= 8) from public.auditoria_vidrieria_buscar()),
-  'el admin ve la auditoría de su vidriería');
+  'el dueño ve la auditoría de su vidriería');
 select pg_temp.afirmar(
   (select count(*) = 1 from public.auditoria_vidrieria_buscar(p_accion => 'caja_diferencia')),
   'filtra por acción');

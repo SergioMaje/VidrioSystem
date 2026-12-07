@@ -181,6 +181,7 @@ select pg_temp.en_sesion('super', 'cel', 30);
 set local role authenticated;
 select pg_temp.afirmar(public.current_empresa_id() = pg_temp.id('e1'), 'el celular ve la vidriería elegida');
 select pg_temp.afirmar(public.get_user_rol() = 'admin', 'el celular la ve como admin');
+select pg_temp.afirmar((select count(*) >= 0 from public.auditoria_vidrieria_buscar()), 'el celular lee la auditoría de la vidriería');
 reset role;
 select pg_temp.en_sesion('super', 'pc');
 set local role authenticated;
