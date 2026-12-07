@@ -26,6 +26,7 @@ import type { DesembolsoConDetalle } from '@/hooks/useFinancieras'
 import { fechaISOLocal, formatCOP, formatFecha, mensajeError } from '@/lib/utils'
 import type { VentaPorDesembolsar } from '@/types/database'
 import { EnlaceDocumento } from '@/components/shared/EnlaceDocumento'
+import { esAdministrador } from '@/lib/roles'
 
 const SIN_CUENTA = 'sin-cuenta'
 
@@ -36,7 +37,7 @@ const SIN_CUENTA = 'sin-cuenta'
  */
 export function FinancierasTab({ desde, hasta }: { desde: string; hasta: string }) {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const { data: financieras } = useFinancieras()
   const { data: pendientes, isLoading: cargandoPendientes } = useVentasPorDesembolsar()
   const { data: desembolsos, isLoading: cargandoDesembolsos } = useDesembolsos(desde, hasta)

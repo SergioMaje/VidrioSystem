@@ -19,12 +19,15 @@ import { useCuentasPagoEmpresa, useEliminarCuentaPagoEmpresa } from '@/hooks/use
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { CuentaPagoEmpresa } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 export function ConfiguracionPage() {
-  const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const { usuario, vista } = useAuth()
+  const esAdmin = esAdministrador(usuario?.rol)
+  // La auditoría es del dueño (y del superadmin en «ver como»); la base lo exige igual.
+  const veAuditoria = usuario?.rol === 'dueno' || vista !== null
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = esAdmin && searchParams.get('tab') === 'auditoria' ? 'auditoria' : 'general'
+  const tab = veAuditoria && searchParams.get('tab') === 'auditoria' ? 'auditoria' : 'general'
   const cambiarTab = (v: string) => setSearchParams(v === 'general' ? {} : { tab: v }, { replace: true })
   const { data: cuentas, isLoading } = useCuentasPagoEmpresa()
   const eliminarCuenta = useEliminarCuentaPagoEmpresa()
@@ -55,11 +58,13 @@ export function ConfiguracionPage() {
       </div>
 
       <Tabs value={tab} onValueChange={cambiarTab}>
-        <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
-          {esAdmin && <TabsTrigger value="auditoria">Auditoría</TabsTrigger>}
-        </TabsList>
-        {esAdmin && (
+        {veAuditoria && (
+          <TabsList>
+            <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="auditoria">Auditoría</TabsTrigger>
+          </TabsList>
+        )}
+        {veAuditoria && (
           <TabsContent value="auditoria" className="mt-4">
             <AuditoriaTab />
           </TabsContent>

@@ -24,6 +24,7 @@ import {
 import { formatCOP, formatHora, mensajeError } from '@/lib/utils'
 import type { CashRegisterSession, MovimientoCajaConUsuario } from '@/types/database'
 import { RegistrarGastoDialog } from './RegistrarGastoDialog'
+import { esAdministrador } from '@/lib/roles'
 
 /**
  * Las salidas de dinero del turno. Los gastos en efectivo descuentan del arqueo
@@ -37,7 +38,7 @@ export function MovimientosTab({ sesion }: { sesion: CashRegisterSession }) {
   const [registrarOpen, setRegistrarOpen] = useState(false)
   const [aAnular, setAAnular] = useState<MovimientoCajaConUsuario | null>(null)
 
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const vivos = (movimientos ?? []).filter(esGastoVivo)
   // Gastos y reversos de ventas anuladas: los dos sacan efectivo del cajón.
   const gastosEfectivo = totalGastosEfectivo(movimientos)
