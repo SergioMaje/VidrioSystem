@@ -8,6 +8,7 @@
 -- publicas: solo sirven para entrar a la app en la maquina de cada desarrollador.
 --
 --   Admin de la vidrieria:  admin@vidriosystem.local       / admin123
+--   Dueno de la vidrieria:  dueno@vidriosystem.local       / dueno123
 --   Superadmin (panel):     superadmin@vidriosystem.local  / superadmin123
 --
 -- Todos los inserts son idempotentes, asi que correr el seed dos veces no falla.
@@ -79,6 +80,51 @@ begin
         activo = true,
         debe_cambiar_password = false;
 
+end $$;
+
+-- ==========================================================================
+-- Dueño de la vidriería de pruebas (único que maneja a los administradores)
+-- ==========================================================================
+do $$
+declare
+  v_user_id uuid := '00000000-0000-4000-8000-000000000003';
+  v_empresa uuid := (select id from public.empresas order by created_at limit 1);
+begin
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, created_at, updated_at,
+    raw_app_meta_data, raw_user_meta_data,
+    confirmation_token, recovery_token, email_change, email_change_token_new
+  ) values (
+    '00000000-0000-0000-0000-000000000000',
+    v_user_id,
+    'authenticated',
+    'authenticated',
+    'dueno@vidriosystem.local',
+    extensions.crypt('dueno123', extensions.gen_salt('bf')),
+    now(), now(), now(),
+    jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'),
+                       'empresa_id', v_empresa, 'rol', 'dueno'),
+    '{"nombre":"Dueño","apellido":"Local"}'::jsonb,
+    '', '', '', ''
+  )
+  on conflict (id) do nothing;
+
+  insert into auth.identities (
+    id, user_id, provider_id, provider, identity_data, created_at, updated_at
+  ) values (
+    gen_random_uuid(),
+    v_user_id,
+    v_user_id::text,
+    'email',
+    format('{"sub":"%s","email":"dueno@vidriosystem.local","email_verified":true}', v_user_id)::jsonb,
+    now(), now()
+  )
+  on conflict (provider, provider_id) do nothing;
+
+  update public.usuarios
+  set rol = 'dueno'::public.rol_usuario, activo = true, debe_cambiar_password = false
+  where id = v_user_id;
 end $$;
 
 -- El resto del seed corre como el admin local: asi current_empresa_id() resuelve y el
