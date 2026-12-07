@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
 import { mensajeError } from '@/lib/utils'
 import type { Cliente } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 const schema = z.object({
   nombre: z.string().trim().min(1, 'Requerido').max(120, 'Máximo 120 caracteres'),
@@ -50,7 +51,7 @@ export function ClienteFormDialog({ open, onOpenChange, cliente, onCreado }: Cli
   const { toast } = useToast()
   const { usuario } = useAuth()
   // Cosmético: el trigger clientes_proteger_credito rechaza el cambio si no es admin.
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
 
   const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),

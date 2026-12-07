@@ -28,6 +28,7 @@ import { cajaVencida } from '@/lib/caja'
 import { METODO_PAGO_LABEL, anticipoMinimo, anticipoSolicitado, cumpleAnticipoMinimo, esVentaCredito, excedeSaldo } from '@/lib/pagos'
 import { formatCOP, formatFecha, mensajeError } from '@/lib/utils'
 import type { Cotizacion, MetodoPago, SolicitudAnticipoDetalle, Venta } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 type Props = {
   cotizacion: Cotizacion
@@ -66,7 +67,7 @@ export function RegistrarPagoDialog({ cotizacion, open, onOpenChange, opcionesAD
   const { data: empresa } = useConfiguracionEmpresa()
   const pctSolicitado = cotizacion.anticipo_solicitado_pct
   const sugeridoAnticipo = pctSolicitado ? Math.max(minimo, anticipoSolicitado(pctSolicitado, total)) : minimo
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   // Mientras el saldo no ha cargado se asume anticipo: es el lado que exige el
   // mínimo, así nunca se ofrece un cobro más laxo del que corresponde. Una venta
   // a crédito ya está vendida y produciendo: todo lo que paga es abono.

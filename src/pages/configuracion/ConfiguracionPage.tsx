@@ -19,10 +19,11 @@ import { useCuentasPagoEmpresa, useEliminarCuentaPagoEmpresa } from '@/hooks/use
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { CuentaPagoEmpresa } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 export function ConfiguracionPage() {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = esAdmin && searchParams.get('tab') === 'auditoria' ? 'auditoria' : 'general'
   const cambiarTab = (v: string) => setSearchParams(v === 'general' ? {} : { tab: v }, { replace: true })

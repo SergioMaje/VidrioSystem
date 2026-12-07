@@ -31,6 +31,7 @@ import { ResultadoTab } from './ResultadoTab'
 import { useAuth } from '@/hooks/useAuth'
 import { METODO_PAGO_LABEL, TIPO_PAGO_LABEL, destinoDePago, esPagoFinanciera, esVentaAnulada, origenDeVenta } from '@/lib/pagos'
 import type { Venta } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 type ItemValorizado = {
   id: string
@@ -135,7 +136,7 @@ export function ReportesPage() {
   const tabParam = searchParams.get('tab')
   const { usuario } = useAuth()
   // Resultado muestra nómina y lo que quedó: es del admin.
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const tabValida = (TABS as readonly string[]).includes(tabParam ?? '') && (tabParam !== 'resultado' || esAdmin)
   const tab = tabValida ? (tabParam as string) : 'inventario'
   const cambiarTab = (valor: string) => setSearchParams({ tab: valor }, { replace: true })

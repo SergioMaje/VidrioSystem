@@ -18,6 +18,7 @@ import { formatCOP } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { PlantillaProducto, ReferenciaProducto } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 export function ProductosPage() {
   const [pestana, setPestana] = useState('plantillas')
@@ -36,7 +37,7 @@ export function ProductosPage() {
   const eliminarReferencia = useEliminarReferencia()
   const { data: itemsLibres } = useItemsLibres()
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const { toast } = useToast()
 
   const handleEliminar = async () => {

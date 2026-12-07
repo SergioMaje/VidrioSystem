@@ -19,6 +19,7 @@ import type { ItemCotizacion } from './PanelCotizacion'
 import { adivinarSeccion } from '@/lib/secciones'
 import type { CotizacionPredeterminada, Seccion } from '@/types/database'
 import { SelectorSeccion } from './SelectorSeccion'
+import { esAdministrador } from '@/lib/roles'
 
 interface PredeterminadaFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
@@ -75,7 +76,7 @@ export function PredeterminadaForm({
   claveRespaldo,
 }: PredeterminadaFormProps) {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const { data: predeterminadas, isLoading } = usePredeterminadas()
   const [campos, setCampos] = useState<CamposPredeterminada>(
     () => ({ ...VACIO, ...(leerParte<CamposPredeterminada>(claveRespaldo ?? null)?.valor ?? {}) }))

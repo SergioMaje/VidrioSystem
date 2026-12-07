@@ -27,6 +27,7 @@ import { repartirEnCarpetas, seccionBuscada } from '@/lib/secciones'
 import { useCarpetaUrl } from '@/hooks/useCarpetaUrl'
 import { useAuth } from '@/hooks/useAuth'
 import { claveBorrador, haceCuanto, ultimoGuardado } from '@/lib/borradorCotizacion'
+import { esAdministrador } from '@/lib/roles'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
 
@@ -147,7 +148,7 @@ function CotizacionesLista() {
       />
 
       {!isLoading && <CarpetasSecciones activa={seccionFiltro} onCambiar={cambiarSeccion} conteos={conteos} />}
-      {seccionFiltro === 'sin_clasificar' && usuario?.rol === 'admin' && conteos.sin_clasificar > 0 && (
+      {seccionFiltro === 'sin_clasificar' && esAdministrador(usuario?.rol) && conteos.sin_clasificar > 0 && (
         <p className="text-sm text-muted-foreground">
           Abre cada una y toca «Sin clasificar» debajo del producto para elegir su carpeta.
         </p>

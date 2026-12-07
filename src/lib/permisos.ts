@@ -3,7 +3,7 @@ import type { Rol } from './roles'
 /**
  * Qué secciones ve cada rol. Es la única lista: el menú, las rutas y el Inicio la usan.
  *
- *   Administrador: todo (es el dueño de la vidriería).
+ *   Dueño y administrador: todo (el dueño además maneja a los administradores).
  *   Vendedor: cotizaciones y órdenes, clientes, caja y productos para cotizar.
  *   Bodega: inventario y proveedores, productos y la producción, sin plata.
  *
@@ -22,15 +22,15 @@ export type Seccion =
   | 'configuracion'
 
 const ACCESO: Record<Seccion, readonly Rol[]> = {
-  inventario: ['admin', 'bodega'],
-  productos: ['admin', 'vendedor', 'bodega'],
-  cotizaciones: ['admin', 'vendedor'],
-  ordenes: ['admin', 'vendedor', 'bodega'],
-  clientes: ['admin', 'vendedor'],
-  caja: ['admin', 'vendedor'],
-  trabajadores: ['admin'],
-  reportes: ['admin'],
-  configuracion: ['admin'],
+  inventario: ['dueno', 'admin', 'bodega'],
+  productos: ['dueno', 'admin', 'vendedor', 'bodega'],
+  cotizaciones: ['dueno', 'admin', 'vendedor'],
+  ordenes: ['dueno', 'admin', 'vendedor', 'bodega'],
+  clientes: ['dueno', 'admin', 'vendedor'],
+  caja: ['dueno', 'admin', 'vendedor'],
+  trabajadores: ['dueno', 'admin'],
+  reportes: ['dueno', 'admin'],
+  configuracion: ['dueno', 'admin'],
 }
 
 export function puedeVer(rol: Rol | null | undefined, seccion: Seccion): boolean {

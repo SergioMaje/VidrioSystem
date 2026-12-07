@@ -23,6 +23,7 @@ import { ANTICIPO_SOLICITADO_MIN, leerAnticipoSolicitado, textoAnticipoSolicitad
 import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/produccion'
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 /** Un ítem antes de guardarse: sin id, cotización ni posición (las pone la base). */
 export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>
@@ -119,7 +120,7 @@ export function PanelCotizacion({
   const sinClientes = !!clientes && clientes.length === 0
   // Atajo del admin: un ítem libre con medidas se guarda como predeterminada.
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const [nuevaPredeterminada, setNuevaPredeterminada] = useState<Partial<PredeterminadaInput> | null>(null)
 
   const { subtotal, total } = calcularTotales(items, descuentoPct, ivaPct)

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { traerTodo } from '@/lib/traerTodo'
 import { useAuth } from '@/hooks/useAuth'
 import type { SolicitudAnticipoDetalle } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 // Dos FK a `usuarios` (solicitado_por y resuelto_por): sin el hint PostgREST
 // responde 300 (PGRST201).
@@ -54,7 +55,7 @@ export function useSolicitudesPendientes() {
       )
       return data as unknown as SolicitudAnticipoDetalle[]
     },
-    enabled: usuario?.rol === 'admin',
+    enabled: esAdministrador(usuario?.rol),
     refetchInterval: REFRESCO_MS * 2,
   })
 }

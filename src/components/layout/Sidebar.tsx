@@ -11,6 +11,7 @@ import { abrirAyudaAtajos } from '@/hooks/useAtajosGlobales'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { itemsDelRol, enSeccion } from './navegacion'
+import { nombreRol } from '@/lib/roles'
 
 /**
  * «⌥ ↑↓ secciones» si los dos atajos de sección solo difieren en la flecha (lo normal);
@@ -107,7 +108,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{usuario.nombre} {usuario.apellido}</p>
-              <p className="text-xs capitalize text-gris-500">{usuario.rol}</p>
+              <p className="text-xs text-gris-500">{nombreRol(usuario.rol)}</p>
             </div>
           </div>
         )}

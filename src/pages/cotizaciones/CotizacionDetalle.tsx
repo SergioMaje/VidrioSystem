@@ -37,6 +37,7 @@ import { detalleMedidasPorLado, medidasDeItem } from '@/lib/produccion'
 import { ESTADOS_ORDEN_CONFIG } from '@/lib/estadosOrden'
 import { esItemConvertible, valoresDesdeItem } from '@/lib/predeterminadas'
 import type { Cliente, Cotizacion, Venta } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
 
@@ -76,7 +77,7 @@ export function CotizacionDetalle() {
   const { usuario } = useAuth()
   // Cosmético: la regla de que solo un admin anula vive en los RPC anular_venta
   // y anular_cotizacion.
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
 
   const handleMarcarEnviada = async () => {
     if (!id) return

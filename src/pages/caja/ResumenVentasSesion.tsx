@@ -12,6 +12,7 @@ import { DesgloseMetodos } from './cierre/DesgloseMetodos'
 import { DetalleMovimientos } from './cierre/DetalleMovimientos'
 import { EstadoArqueo } from './cierre/EstadoArqueo'
 import { FormulaEfectivo, type Destino, type SeccionDetalle } from './cierre/FormulaEfectivo'
+import { esAdministrador } from '@/lib/roles'
 
 /** Cifras del cierre, ya guardadas. Solo existen en un turno cerrado. */
 export type Arqueo = {
@@ -48,7 +49,7 @@ export function ResumenVentasSesion({
   const [metodo, setMetodo] = useState<MetodoPago | 'todos'>('todos')
   const detalleRef = useRef<HTMLDivElement>(null)
   // Cosmético: la regla de que solo un admin anula vive en el RPC anular_venta.
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
 
   if (isLoading) return <LoadingSpinner className="py-8" />
 

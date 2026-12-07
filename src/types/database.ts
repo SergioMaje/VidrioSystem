@@ -3,7 +3,7 @@ export interface Usuario {
   nombre: string
   apellido: string
   email: string
-  rol: 'admin' | 'vendedor' | 'bodega'
+  rol: 'dueno' | 'admin' | 'vendedor' | 'bodega'
   activo: boolean
   empresa_id: string
   /** Entró con una contraseña temporal: la app le pide cambiarla antes de seguir. */

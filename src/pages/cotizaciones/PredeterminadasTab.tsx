@@ -20,6 +20,7 @@ import { PredeterminadaDialog } from './PredeterminadaDialog'
 import { DesdeCotizacionesDialog } from './DesdeCotizacionesDialog'
 import { EtiquetasSecciones } from './CarpetasSecciones'
 import type { CotizacionPredeterminada } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 /**
  * Cotizaciones predeterminadas: los productos que se cotizan seguido. El admin
@@ -27,7 +28,7 @@ import type { CotizacionPredeterminada } from '@/types/database'
  */
 export function PredeterminadasTab() {
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const { data: predeterminadas, isLoading } = usePredeterminadas()
   const actualizar = useActualizarPredeterminada()
   const { toast } = useToast()

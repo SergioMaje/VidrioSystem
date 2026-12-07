@@ -22,16 +22,21 @@ import {
   useActualizarUsuario, useCrearUsuario, useRestablecerPassword, useUsuariosEmpresa,
 } from '@/hooks/useUsuariosEmpresa'
 import { mensajeError, nombreCompleto } from '@/lib/utils'
-import { ROLES, nombreRol, type Rol } from '@/lib/roles'
+import { ROLES, esRolAdministracion, nombreRol, type Rol } from '@/lib/roles'
 import type { Usuario } from '@/types/database'
 import { BorrarUsuarioDialog } from './BorrarUsuarioDialog'
 
 /**
  * Quién entra al sistema y con qué rol. No confundir con Trabajadores (nómina):
  * un trabajador puede no tener usuario y un usuario puede no estar en nómina.
+ *
+ * Las cuentas de administración (dueño y admin) solo las maneja el dueño; la Edge
+ * Function y la base lo exigen igual, aquí solo se esconde lo que no puede hacer.
  */
 export function UsuariosCard() {
   const { usuario: yo } = useAuth()
+  const soyDueno = yo?.rol === 'dueno'
+  const rolesAsignables = ROLES.filter((r) => soyDueno || !esRolAdministracion(r.valor))
   const { data: usuarios, isLoading } = useUsuariosEmpresa()
   const actualizar = useActualizarUsuario()
   const restablecer = useRestablecerPassword()
@@ -84,6 +89,7 @@ export function UsuariosCard() {
           </CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             Quién puede entrar a VidrioSystem y qué puede hacer.
+            {!soyDueno && ' Las cuentas de administración solo las maneja el dueño.'}
           </p>
         </div>
         <Button size="sm" onClick={() => setCrearOpen(true)}>
@@ -109,6 +115,7 @@ export function UsuariosCard() {
               <tbody>
                 {(usuarios ?? []).map((u) => {
                   const esYo = u.id === yo?.id
+                  const puedoManejar = !esYo && (soyDueno || !esRolAdministracion(u.rol))
                   return (
                     <tr key={u.id} className={`border-b last:border-0 ${u.activo ? '' : 'text-muted-foreground'}`}>
                       <td className="px-4 py-3 font-medium">
@@ -129,7 +136,7 @@ export function UsuariosCard() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {!esYo && (
+                        {puedoManejar && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="sm" aria-label={`Acciones de ${u.nombre}`}>
@@ -140,7 +147,7 @@ export function UsuariosCard() {
                               {u.activo && (
                                 <>
                                   <DropdownMenuLabel>Cambiar rol</DropdownMenuLabel>
-                                  {ROLES.map((r) => (
+                                  {rolesAsignables.map((r) => (
                                     <DropdownMenuItem
                                       key={r.valor}
                                       disabled={r.valor === u.rol}
@@ -188,6 +195,7 @@ export function UsuariosCard() {
       <CrearUsuarioDialog
         open={crearOpen}
         onOpenChange={setCrearOpen}
+        roles={rolesAsignables}
         onCreado={(email, password) => setCredencial({ email, password, nueva: true })}
       />
 
@@ -223,17 +231,19 @@ const schema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es requerido'),
   apellido: z.string().trim(),
   email: z.string().trim().toLowerCase().email('Ingresa un correo válido'),
-  rol: z.enum(['admin', 'vendedor', 'bodega']),
+  rol: z.enum(['dueno', 'admin', 'vendedor', 'bodega']),
 })
 type FormData = z.infer<typeof schema>
 
 function CrearUsuarioDialog({
   open,
   onOpenChange,
+  roles,
   onCreado,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  roles: typeof ROLES
   onCreado: (email: string, password: string) => void
 }) {
   const crear = useCrearUsuario()
@@ -305,7 +315,7 @@ function CrearUsuarioDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ROLES.map((r) => (
+                    {roles.map((r) => (
                       <SelectItem key={r.valor} value={r.valor}>
                         <span className="font-medium">{r.nombre}</span>
                         <span className="ml-2 text-xs text-muted-foreground">{r.descripcion}</span>
