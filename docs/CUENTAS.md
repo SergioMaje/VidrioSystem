@@ -1,15 +1,36 @@
 # Cuentas, usuarios y panel de la plataforma
 
-No hay registro público: las vidrierías y su primer admin los dan de alta los dueños del
-sistema. Después, el admin de cada vidriería maneja a su gente desde la app.
+No hay registro público: las vidrierías y su dueño los dan de alta los dueños del
+sistema. Después, el dueño y los admin de cada vidriería manejan a su gente desde la app.
+
+## Roles de una vidriería
+
+| Rol | Ve y hace | Maneja usuarios |
+|---|---|---|
+| **Dueño** (`dueno`) | Todo, incluida la Auditoría | Todos, incluidos los admin y otros dueños |
+| **Administrador** (`admin`) | Todo menos la Auditoría | Solo vendedores y bodega |
+| **Vendedor** (`vendedor`) | Cotizaciones, clientes, caja y productos | No |
+| **Bodega** (`bodega`) | Inventario, productos y producción, sin plata | No |
+
+Qué sección ve cada rol está en `src/lib/permisos.ts`. En la base, `get_user_rol()` devuelve
+`admin` para el dueño (todas las reglas de admin le valen) y `es_dueno()` marca lo exclusivo.
+Un admin no puede cambiar, desactivar, restablecer ni borrar a un admin o dueño, ni dar esos
+roles: lo impiden la Edge Function y un disparador en `usuarios`
+(`20261207120100_rol_dueno.sql`). Así nadie le quita el acceso al dueño.
+
+La **Auditoría** (Configuración → Auditoría) es solo del dueño: es como vigila a todos,
+también a los admin (`20261207120200_auditoria_solo_dueno.sql`). El superadmin la sigue
+viendo en «ver como». Una vidriería sin dueño la sigue llenando; se ve al asignarle uno.
 
 ## Quién hace qué
 
 | Tarea | Quién | Dónde |
 |---|---|---|
-| Dar de alta una vidriería y su primer admin | Dueños del sistema | `scripts/alta-vidrieria.mjs empresa ...` |
-| Crear vendedores, bodega u otros admin | Admin de la vidriería | **Configuración → Usuarios del sistema** |
-| Cambiar rol, desactivar o restablecer contraseña | Admin de la vidriería | Mismo lugar, menú `⋯` de cada fila |
+| Dar de alta una vidriería y su dueño | Dueños del sistema | `scripts/alta-vidrieria.mjs empresa ...` |
+| Pasar a dueño una cuenta que ya existe | Dueños del sistema | `scripts/alta-vidrieria.mjs rol <email> dueno` |
+| Crear vendedores y bodega | Dueño o admin de la vidriería | **Configuración → Usuarios del sistema** |
+| Crear, cambiar o quitar admin y dueños | Solo el dueño | Mismo lugar |
+| Cambiar rol, desactivar o restablecer contraseña | Dueño o admin (admin solo a vendedores y bodega) | Mismo lugar, menú `⋯` de cada fila |
 | Cambiar su propia contraseña | Cualquiera | Menú del avatar (arriba a la derecha) |
 | Olvidó la contraseña | Cualquiera | «¿La olvidaste?» en el login (correo con enlace) |
 | Ver cifras y todas las vidrierías, suspenderlas | Superadmin | **Panel superadmin** (`/plataforma`) |
