@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { CampoFecha } from '@/components/shared/CampoFecha'
-import { Loader2, Trash2, Pencil, ShoppingCart, FileText, UserPlus, Star, BookmarkPlus } from 'lucide-react'
+import { Loader2, Trash2, Pencil, ShoppingCart, FileText, UserPlus, Star, BookmarkPlus, Wallet } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -461,13 +461,21 @@ export function PanelCotizacion({
                 className="h-7 w-24 text-right font-mono text-sm"
               />
             </div>
-            <p className={cn('text-xs', anticipo === undefined ? 'text-destructive' : 'text-muted-foreground')}>
-              {anticipo === undefined
-                ? `Escribe un número entero entre ${ANTICIPO_SOLICITADO_MIN} y 100, o déjalo vacío.`
-                : anticipo === null
-                  ? 'Vacío: la cotización no dice cuánto anticipo pide.'
-                  : `${textoAnticipoSolicitado(anticipo, total)}.${datosEnvioBloqueados ? ' Es el del envío.' : variasOpciones ? ' Aplica a todo el envío.' : ''}`}
-            </p>
+            {anticipo === undefined ? (
+              <p className="text-xs text-destructive">
+                {`Escribe un número entero entre ${ANTICIPO_SOLICITADO_MIN} y 100, o déjalo vacío.`}
+              </p>
+            ) : anticipo === null ? (
+              <p className="text-xs text-muted-foreground">Vacío: la cotización no dice cuánto anticipo pide.</p>
+            ) : (
+              // Mismo recuadro azul que en el detalle de la cotización.
+              <p className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary">
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {`${textoAnticipoSolicitado(anticipo, total)}.${datosEnvioBloqueados ? ' Es el del envío.' : variasOpciones ? ' Aplica a todo el envío.' : ''}`}
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="space-y-1">
