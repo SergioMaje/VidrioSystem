@@ -1,4 +1,5 @@
 import type { ConfiguracionEmpresa, Cotizacion, CotizacionItem, EnvioCategoria } from '@/types/database'
+import { hoyBogota } from './utils'
 
 type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'warning' | 'success' | 'outline'
 
@@ -13,6 +14,15 @@ export const ESTADOS_COTIZACION_CONFIG: Record<Cotizacion['estado'], { label: st
   // El cliente eligió otra opción del mismo envío. No es un rechazo.
   descartada: { label: 'Descartada', variant: 'outline' },
 }
+
+/**
+ * La fecha de vencimiento ya pasó en una cotización que sigue abierta. Solo es un
+ * aviso: la fecha es para el cliente y la cotización no se cierra, se puede editar
+ * y cobrar igual (conviene revisar los precios antes).
+ */
+export const pasoVencimiento = (cot: Pick<Cotizacion, 'estado' | 'fecha_vencimiento'>) =>
+  (cot.estado === 'borrador' || cot.estado === 'enviada') &&
+  !!cot.fecha_vencimiento && cot.fecha_vencimiento < hoyBogota()
 
 /** IVA de antes de que se pudiera configurar; también mientras carga la configuración. */
 export const IVA_PCT_DEFECTO = 19
