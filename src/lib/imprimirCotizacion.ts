@@ -125,17 +125,11 @@ ${tablaItemsCss}
     .eleccion h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
     .eleccion .rango{font-size:15px;font-weight:700}
     .eleccion .nota{font-size:9.5px;color:#6e6e73;margin-top:2px}
-    .eleccion .marcar{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:10.5px;
-      border-top:1px solid #e8e8ed;padding-top:7px}
-    .aceptacion{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;page-break-inside:avoid}
-    .aceptacion h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+    .condiciones-pie{margin-top:22px;page-break-inside:avoid}
+    .condiciones-pie h2{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
       padding-bottom:4px;border-bottom:1px solid #d2d2d7;margin-bottom:7px}
     .condiciones ul{padding-left:13px;color:#424245;font-size:10px}
     .condiciones li+li{margin-top:3px}
-    .acepto p{font-size:10px;color:#424245}
-    .acepto .lineas{display:grid;grid-template-columns:1.6fr 1fr 0.8fr;gap:12px;margin-top:30px}
-    .acepto .firma{border-top:1px solid #86868b;padding-top:3px;font-size:9px;color:#6e6e73}
-    .eleccion .marcar b{display:inline-block;min-width:40px;border-bottom:1px solid #86868b;margin-left:4px}
 `
 
 function documento(titulo: string, cuerpo: string) {
@@ -259,27 +253,17 @@ function pieHtml(notas: string | null, cuentas: CuentaPagoEmpresa[]) {
 }
 
 /**
- * Condiciones de la vidriería (Configuración) y el espacio para que el cliente la
- * acepte con su firma. Una anulada o descartada ya no se acepta: no lleva ninguno.
+ * Condiciones de la vidriería (Configuración) al pie, a todo el ancho. Sin espacio
+ * de firma: la cotización se maneja virtual y el cliente responde por mensaje.
+ * Una anulada o descartada ya no está vigente: no lleva condiciones.
  */
-function aceptacionHtml(empresa: ContextoImpresion['empresa'], vigente = true) {
+function condicionesHtml(empresa: ContextoImpresion['empresa'], vigente = true) {
   if (!vigente) return ''
   const condiciones = condicionesCotizacion(empresa)
   return `
-  <div class="aceptacion">
-    <div class="condiciones">
-      <h2>Condiciones</h2>
-      <ul>${condiciones.map((c) => `<li>${escapar(c)}</li>`).join('')}</ul>
-    </div>
-    <div class="acepto">
-      <h2>Aceptación del cliente</h2>
-      <p>Acepto esta cotización y sus condiciones.</p>
-      <div class="lineas">
-        <div class="firma">Firma y nombre</div>
-        <div class="firma">C.C. o NIT</div>
-        <div class="firma">Fecha</div>
-      </div>
-    </div>
+  <div class="condiciones-pie condiciones">
+    <h2>Condiciones</h2>
+    <ul>${condiciones.map((c) => `<li>${escapar(c)}</li>`).join('')}</ul>
   </div>`
 }
 
@@ -323,7 +307,7 @@ export function htmlCotizacion(
   ${cierreHtml(cot, cot.anticipo_solicitado_pct, cobros.abonado, cobros.saldo)}
 
   ${pieHtml(cot.notas, ctx.cuentas)}
-  ${aceptacionHtml(ctx.empresa, cot.estado !== 'anulada' && cot.estado !== 'descartada')}`
+  ${condicionesHtml(ctx.empresa, cot.estado !== 'anulada' && cot.estado !== 'descartada')}`
   return documento(`Cotización ${cot.numero}`, cuerpo)
 }
 
@@ -454,12 +438,6 @@ function htmlEnvioEnTarjetas(
       ${pctAnticipo ? `<h2>Anticipo</h2><div><strong>${pctAnticipo}%</strong> del pedido elegido</div>` : ''}
       ${primera.fecha_vencimiento ? `<p class="nota">Precios válidos hasta el ${formatFecha(primera.fecha_vencimiento)}</p>` : ''}
     </div>
-    <div class="marcar">
-      <span>Indíquenos su elección:</span>
-      ${conPartes
-        ? partes.map(({ cat }) => `<span>${escapar(cat?.nombre ?? '')}<b></b></span>`).join('')
-        : '<span>Opción<b></b></span>'}
-    </div>
   </div>`
 
   const titulo = conPartes
@@ -494,7 +472,7 @@ function htmlEnvioEnTarjetas(
   ${eleccion}
 
   ${pieHtml(primera.notas, ctx.cuentas)}
-  ${aceptacionHtml(ctx.empresa)}`
+  ${condicionesHtml(ctx.empresa)}`
   return documento(`Cotización ${numeroEnvio}`, cuerpo)
 }
 
