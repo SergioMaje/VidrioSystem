@@ -81,12 +81,13 @@ ${tablaItemsCss}
     .cuenta-banco{font-weight:600}
     .cuenta-num{font-family:Consolas,'SF Mono',Menlo,monospace}
     .cuenta-tit{font-size:10px;color:#6e6e73}
-    /* El único color del documento, para que el cliente lo vea sin buscarlo. */
     /* Anticipo a la izquierda de los totales, a la altura de la fila del Total. */
     .cierre{display:flex;justify-content:flex-end;align-items:flex-end;gap:14px;margin-top:8px}
     .cierre .totales{margin-top:0;margin-left:0}
-    .anticipo{width:fit-content;max-width:100%;border:1px solid #d2d2d7;border-radius:6px;
-      background:#f5f5f7;color:#1d1d1f;font-weight:600;font-size:11px;padding:4px 10px;page-break-inside:avoid}
+    /* El único color del documento, para que el cliente lo vea sin buscarlo: el mismo
+       azul de la pantalla (--primary). En blanco y negro el texto sale gris oscuro. */
+    .anticipo{width:fit-content;max-width:100%;border:1px solid #0073e6;border-radius:6px;
+      background:#eaf3fd;color:#005bb5;font-weight:600;font-size:11px;padding:4px 10px;page-break-inside:avoid}
     .anulada{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:6px;margin-bottom:12px;font-size:13px;letter-spacing:.1em}
     .anulada span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
