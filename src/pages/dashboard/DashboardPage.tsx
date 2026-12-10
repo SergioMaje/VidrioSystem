@@ -8,7 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { puedeAbrir, puedeVer, veDinero } from '@/lib/permisos'
 import { useAuth } from '@/hooks/useAuth'
-import { expirarCotizacionesVencidas } from '@/hooks/useCotizaciones'
 import { useCotizacionesMorosas } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { useVentasPorDesembolsar } from '@/hooks/useFinancieras'
@@ -68,7 +67,6 @@ export function DashboardPage() {
   const { data: cotizacionesPendientes } = useQuery({
     queryKey: ['dashboard_cotizaciones'],
     queryFn: async () => {
-      await expirarCotizacionesVencidas()
       // Se cuentan envíos, no filas: un envío con tres opciones es una sola
       // cotización pendiente para el cliente.
       const data = await traerTodo((d, h) => supabase

@@ -10,26 +10,10 @@ import {
 } from '@/lib/cotizaciones'
 import type { Cotizacion, CotizacionItem, EnvioCategoria, OrdenTrabajo, Seccion } from '@/types/database'
 
-/**
- * Marca como 'vencida' toda cotización en borrador/enviada cuya fecha_vencimiento
- * ya pasó. No hay cron en este proyecto, así que se ejecuta de forma oportunista
- * cada vez que se listan o abren cotizaciones — es idempotente y barata (el WHERE
- * no encuentra filas la mayoría de las veces).
- */
-export async function expirarCotizacionesVencidas() {
-  const hoy = hoyBogota()
-  await supabase
-    .from('cotizaciones')
-    .update({ estado: 'vencida' })
-    .in('estado', ['borrador', 'enviada'])
-    .lt('fecha_vencimiento', hoy)
-}
-
 export function useCotizaciones() {
   return useQuery({
     queryKey: ['cotizaciones'],
     queryFn: async () => {
-      await expirarCotizacionesVencidas()
       const data = await traerTodo((desde, hasta) =>
         supabase
           .from('cotizaciones')
@@ -124,7 +108,6 @@ export function useCotizacion(id: string) {
   return useQuery({
     queryKey: ['cotizacion', id],
     queryFn: async () => {
-      await expirarCotizacionesVencidas()
       const { data, error } = await supabase
         .from('cotizaciones')
         .select(
