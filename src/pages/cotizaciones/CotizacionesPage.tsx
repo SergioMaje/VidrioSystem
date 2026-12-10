@@ -16,7 +16,7 @@ import { useSaldos } from '@/hooks/useVentasCaja'
 import { useCartera } from '@/hooks/useCartera'
 import { estaLiquidada } from '@/lib/pagos'
 import { formatCOP, formatFecha, nombreCompleto } from '@/lib/utils'
-import { consecutivoBuscado, ESTADOS_COTIZACION_CONFIG } from '@/lib/cotizaciones'
+import { consecutivoBuscado, ESTADOS_COTIZACION_CONFIG, pasoVencimiento } from '@/lib/cotizaciones'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePestanaUrl } from '@/hooks/usePestanaUrl'
@@ -238,7 +238,13 @@ function CotizacionesLista() {
                           <EtiquetasSecciones secciones={seccionesDe(cot.id)?.secciones ?? []} className="mt-0.5" />
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatFecha(cot.fecha_emision)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}</td>
+                        {/* La fecha es solo para el cliente: si ya pasó, se resalta pero la cotización sigue abierta. */}
+                        <td
+                          className={`whitespace-nowrap px-4 py-3 ${pasoVencimiento(cot) ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+                          title={pasoVencimiento(cot) ? 'Ya pasó la fecha de vencimiento. Revisa los precios antes de cobrar.' : undefined}
+                        >
+                          {cot.fecha_vencimiento ? formatFecha(cot.fecha_vencimiento) : <span className="text-gris-300">—</span>}
+                        </td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums text-gris-900">{formatCOP(cot.total)}</td>
                         <td className="px-4 py-3 text-right">
                           {cot.estado !== 'vendida' || !saldo ? (

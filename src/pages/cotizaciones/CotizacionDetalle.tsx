@@ -28,7 +28,7 @@ import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfi
 import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
 import { esVentaAnulada, esVentaCredito, estaLiquidada, textoAnticipoSolicitado, textoVenceTrasEntrega, METODO_PAGO_LABEL, TIPO_PAGO_LABEL } from '@/lib/pagos'
-import { codigoOpcion, ESTADOS_COTIZACION_CONFIG, estiloCategoria, numeroBaseEnvio, textoOpcion } from '@/lib/cotizaciones'
+import { codigoOpcion, ESTADOS_COTIZACION_CONFIG, estiloCategoria, numeroBaseEnvio, pasoVencimiento, textoOpcion } from '@/lib/cotizaciones'
 import { abrirYImprimir, descargarImagen, etiquetaDocumento, htmlCotizacion, htmlEnvio } from '@/lib/imprimirCotizacion'
 import { AccionesRecibo } from '@/components/shared/AccionesRecibo'
 import type { OrigenNavegacion } from '@/components/shared/EnlaceDocumento'
@@ -716,12 +716,14 @@ export function CotizacionDetalle() {
         </Card>
       )}
 
-      {cotizacion.estado === 'vencida' && (
-        <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+      {/* La fecha de vencimiento es solo para el cliente: la cotización sigue abierta,
+          solo se avisa que los precios pudieron cambiar. */}
+      {pasoVencimiento(cotizacion) && (
+        <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            Esta cotización venció el {cotizacion.fecha_vencimiento ? formatFecha(cotizacion.fecha_vencimiento) : '—'} sin ser aprobada.
-            Los precios pudieron cambiar — crea una nueva cotización para este cliente en lugar de venderla.
+            La fecha de vencimiento ({formatFecha(cotizacion.fecha_vencimiento!)}) ya pasó. La cotización sigue abierta:
+            puedes editarla y cobrarla, pero revisa los precios antes.
           </div>
         </div>
       )}
