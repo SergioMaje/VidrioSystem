@@ -46,6 +46,12 @@ Resultados de las pruebas contra la API: `docs/DBFACTUS-PRUEBAS.md`.
 13. Eventos de la DIAN (acuse y aceptación), para usar la factura como título valor.
 14. Unir «Anular cotización» con la nota crédito.
 15. Despliegue en producción: función, migración y llave real (la carga Roman).
+16. ⚠️ Ventas que no llevan factura electrónica. Según guías de 2026 (falta confirmarlo con el
+    contador), cada venta necesita factura electrónica o documento equivalente POS electrónico,
+    y los dos se reportan a la DIAN. DB Factus no ofrece POS. Hay que preguntarle a DB Factus el
+    precio para unos 4.500 documentos al mes (150 al día) y si tendrá POS electrónico; al
+    contador, si aplica el tope de 5 UVT. También falta el botón de factura en las ventas de
+    mostrador.
 
 ---
 
