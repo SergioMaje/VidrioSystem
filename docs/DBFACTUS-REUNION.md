@@ -56,9 +56,6 @@ R:
 2.7. ¿La API avisa cuando una resolución está por vencerse o se está acabando su rango?
 R:
 
-2.8. ¿Cada vidriería puede tener una llave de pruebas además de la real?
-R:
-
 ## 3. Llaves
 
 3.1. ¿Cómo se anula o se cambia una llave?
