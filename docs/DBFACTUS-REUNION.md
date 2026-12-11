@@ -207,9 +207,6 @@ R:
 
 R:
 
-10.2. ¿Nos avisas cuando estén listos para volver a probarlos?
-R:
-
 ## 11. Soporte técnico
 
 11.1. ¿Cuál es el canal de soporte técnico cuando algo falla en producción?
