@@ -35,3 +35,6 @@ Thumbs.db
 
 # Cloudflare Wrangler
 .wrangler/
+
+# Salida de la regresión de DB Factus (sandbox)
+scripts/dbfactus/salida/
