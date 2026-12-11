@@ -11,6 +11,7 @@ import { RegistrarPagoDialog } from './RegistrarPagoDialog'
 import { AnularVentaDialog, BadgeAnulada } from '@/pages/caja/AnularVentaDialog'
 import { AnularCotizacionDialog } from './AnularCotizacionDialog'
 import { CuentaCobroPanel } from './CuentaCobroPanel'
+import { FacturaElectronicaPanel } from './FacturaElectronicaPanel'
 import { SolicitudAnticipoPanel } from './SolicitudAnticipoPanel'
 import { useCuentaCobroVigente } from '@/hooks/useCartera'
 import { ElegirOpcionesDialog } from './ElegirOpcionesDialog'
@@ -429,6 +430,8 @@ export function CotizacionDetalle() {
       )}
 
       {esAdmin && <SolicitudAnticipoPanel cotizacion={cotizacion} />}
+
+      <FacturaElectronicaPanel cotizacion={cotizacion} cliente={cliente ?? null} />
 
 
       <div className="grid gap-4 sm:grid-cols-2">

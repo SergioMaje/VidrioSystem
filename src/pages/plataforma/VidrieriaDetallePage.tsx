@@ -28,6 +28,7 @@ import { GraficoEstudio } from './GraficoEstudio'
 import { ComprobantePagoDialog } from './ComprobantePagoDialog'
 import { COLOR_TINTA, estadoCobro, nombreMotivo, nombrePlan, sinCodigo, textoCobro } from './negocio'
 import { useSudo } from './useSudo'
+import { FacturacionVidrieria } from './FacturacionVidrieria'
 
 const ejes = { tick: { fontSize: 11, fill: '#737378' }, axisLine: false, tickLine: false } as const
 const tooltip = { contentStyle: { borderRadius: 6, borderColor: '#e8e8ed', fontSize: 12 } }
@@ -57,7 +58,7 @@ function Volver() {
   )
 }
 
-type SeccionFicha = 'actividad' | 'usuarios' | 'cobro' | 'historial' | 'accesos'
+type SeccionFicha = 'actividad' | 'usuarios' | 'cobro' | 'facturacion' | 'historial' | 'accesos'
 type Dialogo = 'suspender' | 'reactivar' | 'plan' | 'activar' | 'pago' | 'borrar' | 'cancelar-borrado' | null
 
 function Detalle({ empresa }: { empresa: EmpresaResumen }) {
@@ -213,6 +214,7 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
             { valor: 'actividad', etiqueta: 'Actividad' },
             { valor: 'usuarios', etiqueta: 'Usuarios', cantidad: usuarios?.length },
             { valor: 'cobro', etiqueta: 'Plan y pagos' },
+            { valor: 'facturacion', etiqueta: 'Facturación electrónica' },
             { valor: 'historial', etiqueta: 'Historial' },
             { valor: 'accesos', etiqueta: 'Accesos' },
           ]}
@@ -225,6 +227,9 @@ function Detalle({ empresa }: { empresa: EmpresaResumen }) {
         </TabsContent>
         <TabsContent value="cobro" className="mt-6">
           <PlanYPagos empresa={empresa} onPlan={abrir('plan')} onPago={abrir('pago')} />
+        </TabsContent>
+        <TabsContent value="facturacion" className="mt-6">
+          <FacturacionVidrieria empresaId={empresa.id} />
         </TabsContent>
         <TabsContent value="historial" className="mt-6">
           <Historial empresaId={empresa.id} />
@@ -453,6 +458,7 @@ const COLOR_EVENTO: Record<EventoEmpresa['tipo'], string> = {
   pago: 'bg-apple-verde',
   borrado_programado: 'bg-apple-rojo',
   borrado_cancelado: 'bg-gris-400',
+  facturacion: 'bg-apple-azul',
 }
 
 function Historial({ empresaId }: { empresaId: string }) {

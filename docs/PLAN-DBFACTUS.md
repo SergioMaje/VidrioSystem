@@ -10,6 +10,45 @@ aterriza en un proveedor concreto y en nuestro código.
 
 ---
 
+## Estado (11-dic-2026)
+
+Primera versión funcionando en local contra el sandbox, en la rama `feat/facturacion-dbfactus`.
+Resultados de las pruebas contra la API: `docs/DBFACTUS-PRUEBAS.md`.
+
+**Hecho**
+- `fe_config` y `fe_documentos` (migración `20261211154942`): llave en Vault, numeración con
+  candado, una factura viva por cotización, RLS. Pruebas en `supabase/tests/facturacion_electronica.sql`.
+- Edge Function `facturacion`: probar la llave (superadmin), emitir factura, anular con nota
+  crédito total, verificar documentos en duda y descargar PDF, XML y AttachedDocument.
+- `armar.ts` con el cuadre por línea (FAU14), el DV del NIT y el consumidor final (11 pruebas).
+- Panel de la vidriería en el detalle de la cotización; sección «Facturación electrónica» en la
+  ficha de la vidriería del superadmin.
+- Auditoría de la vidriería: emisión, rechazo, anulación y cambios de configuración.
+
+**Falta antes de producción**
+1. Habilitación de cada vidriería ante la DIAN, con su resolución y su cuenta de DB Factus:
+   definir quién hace el trámite y cuánto cuesta.
+2. Datos fiscales en la ficha del cliente: persona, tipo de documento, régimen, municipio y
+   correo. Hoy se deducen.
+3. ⚠️ IVA y régimen de cada vidriería. Hoy se asume 19 % y que los precios no lo incluyen.
+4. ⚠️ Retenciones (retefuente, reteIVA, reteICA).
+5. El código de la unidad m² (DB Factus no lo documenta).
+6. Envío de la factura al cliente por correo (PDF y XML en un .zip).
+7. Copias propias del PDF y el XML en Storage.
+
+**Falta para el día a día**
+8. ⚠️ Notas crédito parciales (devoluciones, descuentos después de facturar).
+9. ⚠️ Anticipos y abonos: cuándo se factura.
+10. Tarea programada que resuelva solos los documentos «en verificación». En el sandbox no se
+    pueden confirmar por número, porque DB Factus pone el suyo; en producción sí.
+11. Avisos: paquete por acabarse (402) y rechazos seguidos.
+12. Qué hacer si la DIAN o DB Factus no responden (contingencia).
+13. Eventos de la DIAN (acuse y aceptación), para usar la factura como título valor.
+14. Unir «Anular cotización» con la nota crédito.
+15. Despliegue en producción: función, migración y llave real (la carga Roman).
+
+---
+
 ## 1. Qué es DB Factus y qué ofrece
 
 **No es el mismo proveedor que «Factus»** (factus.com.co), que es el que evalúa la guía.
