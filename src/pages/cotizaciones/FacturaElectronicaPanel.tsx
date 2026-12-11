@@ -240,12 +240,18 @@ function EmitirDialog({ cotizacion, cliente, sandbox, onClose }: {
             <div className="flex justify-between py-2"><span className="text-gris-500">Total</span><span className="font-medium tabular-nums">{formatCOP(cotizacion.total)}</span></div>
           </div>
           {!sinDatos && (
-            <Label className="flex cursor-pointer items-center gap-2 font-normal">
-              <input type="checkbox" className="h-4 w-4" checked={consumidorFinal} onChange={(e) => setConsumidorFinal(e.target.checked)} />
-              Facturar a consumidor final (sin datos del cliente)
+            <Label className="flex cursor-pointer items-start gap-2 font-normal">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={consumidorFinal} onChange={(e) => setConsumidorFinal(e.target.checked)} />
+              <span>
+                Factura sin nombre del cliente («consumidor final»)
+                <span className="mt-0.5 block text-xs text-gris-500">
+                  Para quien no pide factura a su nombre. Si el cliente la necesita para su contabilidad o su
+                  empresa, déjalo sin marcar: la factura sale con su nombre, documento y correo.
+                </span>
+              </span>
             </Label>
           )}
-          {sinDatos && <p className="text-gris-500">El cliente no tiene documento: se factura a consumidor final.</p>}
+          {sinDatos && <p className="text-gris-500">El cliente no tiene cédula ni NIT guardados: la factura sale como «consumidor final», sin su nombre. Si la necesita a su nombre, completa sus datos en Clientes.</p>}
           <p className="text-gris-500">
             {sandbox
               ? 'Ambiente de pruebas: la DIAN la valida, pero no tiene validez fiscal ni se cobra.'
