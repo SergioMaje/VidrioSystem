@@ -50,11 +50,8 @@ ${tablaItemsCss}
     /* Lo que falta por pagar va en rojo; el trabajo ya pagado, en verde. */
     .saldo .final.pendiente{color:#b91c1c}
     .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#15803d}
-    /* El agradecimiento cierra el recibo, centrado. */
-    .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px;page-break-inside:avoid}
-    .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px;color:#6e6e73}
-    .firma b{display:block;color:#1d1d1f;font-size:10.5px;font-weight:600}
-    .gracias{margin-top:16px;text-align:center;font-size:12px;font-weight:600;color:#1d1d1f}
+    /* El agradecimiento cierra el recibo, centrado. Sin firmas: entregado, ya vale. */
+    .gracias{margin-top:24px;text-align:center;font-size:12px;font-weight:600;color:#1d1d1f}
     .anulado{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:5px;margin-bottom:10px;font-size:13px;letter-spacing:.1em}
     .anulado span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
@@ -190,16 +187,14 @@ export function htmlRecibo(datos: DatosRecibo, ctx: ContextoRecibo) {
     <dt>La suma de</dt><dd><span class="monto">${formatCOP(venta.monto)}</span>
       <span class="letras">(${escapar(numeroALetras(venta.monto))})</span></dd>
     <dt>Por concepto de</dt><dd>${conceptoHtml(datos)}</dd>
-    <dt>Forma de pago</dt><dd>${formaDePago(datos)}</dd>
+    <dt>Forma de pago</dt><dd>${formaDePago(datos)}</dd>${venta.cajero ? `
+    <dt>Recibido por</dt><dd>${escapar(nombrePersona(venta.cajero))}<span class="dim">${
+      ctx.empresa?.nombre ? ` · ${escapar(ctx.empresa.nombre)}` : ''
+    }</span></dd>` : ''}
   </dl>
 
   ${detalleHtml(datos)}
   ${saldoHtml(datos)}
-
-  <div class="firmas">
-    <div class="firma"><b>${venta.cajero ? escapar(nombrePersona(venta.cajero)) : '&nbsp;'}</b>Recibido por · ${escapar(ctx.empresa?.nombre ?? '')}</div>
-    <div class="firma"><b>&nbsp;</b>Firma de quien paga</div>
-  </div>
 
   <div class="gracias">${escapar(textoAgradecimiento(ctx.empresa))}</div>`
 
