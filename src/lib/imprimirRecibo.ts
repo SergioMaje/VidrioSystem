@@ -47,8 +47,10 @@ ${tablaItemsCss}
     .saldo .row{display:flex;justify-content:space-between;padding:2.5px 0}
     .saldo .este{font-weight:700}
     .saldo .final{border-top:1px solid #d2d2d7;margin-top:5px;padding-top:6px;font-weight:700;font-size:12px}
-    .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#1d1d1f}
-    /* El agradecimiento cierra el recibo: centrado y con el único color del documento. */
+    /* Lo que falta por pagar va en rojo; el trabajo ya pagado, en verde. */
+    .saldo .final.pendiente{color:#b91c1c}
+    .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#15803d}
+    /* El agradecimiento cierra el recibo, centrado. */
     .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px;page-break-inside:avoid}
     .firma{border-top:1px solid #86868b;padding-top:4px;font-size:9.5px;color:#6e6e73}
     .firma b{display:block;color:#1d1d1f;font-size:10.5px;font-weight:600}
@@ -152,6 +154,7 @@ function saldoHtml({ venta, cotizacion }: DatosRecibo) {
   const anteriores = cotizacion.pagosAnteriores
   const abonado = anteriores + venta.monto
   const saldo = Math.max(0, total - abonado)
+  const liquidada = estaLiquidada(total - abonado)
   return `
   <div class="pie">
     <div class="saldo">
@@ -159,8 +162,8 @@ function saldoHtml({ venta, cotizacion }: DatosRecibo) {
       <div class="row"><span>Pagos anteriores</span><span>${formatCOP(anteriores)}</span></div>
       <div class="row este"><span>Este pago</span><span>${formatCOP(venta.monto)}</span></div>
       <div class="row"><span>Total abonado</span><span>${formatCOP(abonado)}</span></div>
-      <div class="row final"><span>Saldo pendiente</span><span>${formatCOP(saldo)}</span></div>
-      ${estaLiquidada(total - abonado) ? '<div class="pagado">Trabajo pagado en su totalidad</div>' : ''}
+      <div class="row final${liquidada ? '' : ' pendiente'}"><span>Saldo pendiente</span><span>${formatCOP(saldo)}</span></div>
+      ${liquidada ? '<div class="pagado">Trabajo pagado en su totalidad</div>' : ''}
     </div>
   </div>`
 }

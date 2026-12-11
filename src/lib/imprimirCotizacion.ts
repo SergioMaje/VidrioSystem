@@ -1,7 +1,7 @@
 import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { condicionesCotizacion } from '@/lib/condiciones'
 import { ANCHO_CARTA_PX, descargarBlob, htmlAPng } from '@/lib/htmlAImagen'
-import { textoAnticipoSolicitado } from '@/lib/pagos'
+import { estaLiquidada, textoAnticipoSolicitado } from '@/lib/pagos'
 import {
   codigoOpcion, ESTADOS_COTIZACION_CONFIG, numeroBaseEnvio, estiloCategoria, rangoTotales, textoOpcion,
   type TipoCategoria,
@@ -70,6 +70,7 @@ ${tablaItemsCss}
     .nota-item{margin-top:3px;font-size:10px;color:#424245;border-left:2px solid #d2d2d7;padding-left:6px}
     .totales .abonado{margin-top:3px}
     .totales .saldo{border-top:1px solid #d2d2d7;margin-top:2px;padding-top:3px;font-weight:700}
+    .totales .saldo.pendiente{color:#b91c1c}
     /* Notas y cuentas comparten fila: ahorra un bloque completo de alto. */
     .pie{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;align-items:start}
     .pie.una{grid-template-columns:1fr}
@@ -229,7 +230,7 @@ function cierreHtml(cot: Cotizacion, pctAnticipo: number | null | undefined, abo
     ${totalesFilasHtml(cot)}
     ${abonado > 0 ? `
     <div class="row abonado"><span>Abonado</span><span>-${formatCOP(abonado)}</span></div>
-    <div class="row saldo"><span>Saldo pendiente</span><span>${formatCOP(saldo)}</span></div>` : ''}
+    <div class="row saldo${estaLiquidada(saldo) ? '' : ' pendiente'}"><span>Saldo pendiente</span><span>${formatCOP(saldo)}</span></div>` : ''}
   </div>
   </div>`
 }
