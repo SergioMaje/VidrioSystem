@@ -207,10 +207,7 @@ R:
 
 R:
 
-## 11. Soporte técnico
+## 11. Caídas
 
-11.1. ¿Cuál es el canal de soporte técnico cuando algo falla en producción?
-R:
-
-11.2. ¿Hay una página o un aviso cuando la API está caída o en mantenimiento?
+11.1. ¿Hay una página o un aviso cuando la API está caída o en mantenimiento?
 R:
