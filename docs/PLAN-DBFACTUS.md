@@ -15,6 +15,14 @@ aterriza en un proveedor concreto y en nuestro código.
 Primera versión funcionando en local contra el sandbox, en la rama `feat/facturacion-dbfactus`.
 Resultados de las pruebas contra la API: `docs/DBFACTUS-PRUEBAS.md`.
 
+**Acordado con Emanuel (DB Factus), 11-dic-2026**
+- Licencia de reventa: 5.000 folios por $400.000 ($80 por folio). Los folios se reparten y se
+  negocian con cada vidriería.
+- Cada vidriería factura como emisora con su propio NIT. Los folios salen de nuestro paquete.
+- Vigencia de los folios: un año, que se puede extender hasta 18 meses.
+- El POS se habilita en producción; el sandbox de la DIAN no lo permite probar.
+- Lo que falta por confirmar va en `docs/DBFACTUS-REUNION.md` (reunión del 12-dic).
+
 **Hecho**
 - `fe_config` y `fe_documentos` (migración `20261211154942`): llave en Vault, numeración con
   candado, una factura viva por cotización, RLS. Pruebas en `supabase/tests/facturacion_electronica.sql`.
