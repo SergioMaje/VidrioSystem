@@ -14,37 +14,34 @@ basta con decirlo.
 
 ## 1. Licencia de reventa
 
-1.1. ¿Confirmas que la licencia es de 5.000 folios por $400.000?
+1.1. Los folios duran un año y se pueden extender hasta 18 meses: ¿el año cuenta desde la
+compra o desde el primer uso? ¿La extensión tiene costo o hay que pedirla?
 R:
 
-1.2. ¿Los folios duran un año desde la compra y se pueden extender hasta 18 meses? ¿La extensión
-tiene costo o hay que pedirla?
-R:
-
-1.3. ¿Qué cuenta como un folio? ¿Gastan lo mismo la factura, la nota crédito, la nota débito, el
+1.2. ¿Qué cuenta como un folio? ¿Gastan lo mismo la factura, la nota crédito, la nota débito, el
 POS electrónico, el documento soporte y la nota de ajuste?
 R:
 
-1.4. ¿Gasta folio un documento rechazado por la DIAN? ¿Y uno que la API rechaza por datos
+1.3. ¿Gasta folio un documento rechazado por la DIAN? ¿Y uno que la API rechaza por datos
 inválidos, sin llegar a la DIAN?
 R:
 
-1.5. ¿Cuánto cuesta el siguiente paquete? ¿Hay paquetes más grandes con mejor precio?
+1.4. ¿Cuánto cuesta el siguiente paquete? ¿Hay paquetes más grandes con mejor precio?
 Referencia: una vidriería grande hace unas 150 ventas al día, unos 4.500 documentos al mes.
 R:
 
-1.6. ¿Podemos comprar folios nuevos antes de que se acaben los actuales? ¿Los que sobran se
+1.5. ¿Podemos comprar folios nuevos antes de que se acaben los actuales? ¿Los que sobran se
 suman al paquete nuevo?
 R:
 
-1.7. ¿Nosotros fijamos libremente el precio que le cobramos a cada vidriería?
+1.6. ¿Nosotros fijamos libremente el precio que le cobramos a cada vidriería?
 R:
 
-1.8. ¿Hay contrato o términos de la reventa por escrito? ¿Nos facturas la licencia con factura
+1.7. ¿Hay contrato o términos de la reventa por escrito? ¿Nos facturas la licencia con factura
 electrónica?
 R:
 
-1.9. ¿Hay algún mínimo de compra o de vidrierías para mantener la licencia?
+1.8. ¿Hay algún mínimo de compra o de vidrierías para mantener la licencia?
 R:
 
 ## 2. Reparto de folios entre vidrierías
@@ -78,46 +75,42 @@ R:
 
 ## 3. Alta de una vidriería nueva
 
-3.1. ¿Confirmas que cada vidriería factura como emisora, con su propio NIT, y que los folios
-salen de nuestro paquete?
-R:
-
-3.2. ¿Cada vidriería tiene su propia cuenta y su propia llave de API? ¿Quién crea la cuenta: tú,
+3.1. ¿Cada vidriería tiene su propia cuenta y su propia llave de API? ¿Quién crea la cuenta: tú,
 nosotros desde un panel, o por API?
 R:
 
-3.3. ¿Qué documentos o datos hay que pedirle a la vidriería (RUT, cámara de comercio, cédula del
+3.2. ¿Qué documentos o datos hay que pedirle a la vidriería (RUT, cámara de comercio, cédula del
 representante, logo…)?
 R:
 
-3.4. ¿Quién hace la habilitación de la vidriería ante la DIAN como facturador electrónico: tú,
+3.3. ¿Quién hace la habilitación de la vidriería ante la DIAN como facturador electrónico: tú,
 nosotros o la vidriería? ¿Cuánto tarda en total?
 R:
 
-3.5. En el portal de la DIAN, ¿la vidriería tiene que registrar a DB Factus como su proveedor
+3.4. En el portal de la DIAN, ¿la vidriería tiene que registrar a DB Factus como su proveedor
 tecnológico o como software propio? ¿Quién lo hace?
 R:
 
-3.6. ¿El certificado de firma digital de cada vidriería lo pone DB Factus o lo compra cada una?
+3.5. ¿El certificado de firma digital de cada vidriería lo pone DB Factus o lo compra cada una?
 ¿Va incluido en la licencia? ¿Cuánto dura y quién lo renueva?
 R:
 
-3.7. ¿La resolución de numeración la tramita cada vidriería ante la DIAN o la tramitas tú? ¿Qué
+3.6. ¿La resolución de numeración la tramita cada vidriería ante la DIAN o la tramitas tú? ¿Qué
 datos de la resolución tenemos que guardar nosotros (prefijo, rango, fechas, clave técnica)?
 R:
 
-3.8. ¿Una vidriería puede tener varias resoluciones o prefijos, por ejemplo una por sede o punto
+3.7. ¿Una vidriería puede tener varias resoluciones o prefijos, por ejemplo una por sede o punto
 de venta?
 R:
 
-3.9. ¿La API avisa cuando una resolución está por vencerse o se está acabando su rango?
+3.8. ¿La API avisa cuando una resolución está por vencerse o se está acabando su rango?
 R:
 
-3.10. ¿Cada vidriería puede tener también una llave de pruebas, para probar antes de salir en
+3.9. ¿Cada vidriería puede tener también una llave de pruebas, para probar antes de salir en
 vivo?
 R:
 
-3.11. Si una vidriería ya factura con otro proveedor, ¿cómo se hace el cambio a DB Factus sin
+3.10. Si una vidriería ya factura con otro proveedor, ¿cómo se hace el cambio a DB Factus sin
 cortar su facturación?
 R:
 
