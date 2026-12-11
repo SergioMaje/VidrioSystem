@@ -1,291 +1,208 @@
-# Preguntas para DB Factus
+# Preguntas técnicas para DB Factus
 
 **De:** VidrioSystem (Roman)
 **Fecha:** 12-dic-2026
 
-VidrioSystem es un sistema para vidrierías: cotizaciones, ventas, caja, inventario y
-producción. Queremos que cada vidriería facture electrónicamente con DB Factus desde
-VidrioSystem, por la API y con la licencia de reventa.
-
-Escribe tu respuesta en la línea **R:** de cada pregunta. Si una no aplica o todavía no se sabe,
-basta con decirlo.
+Son preguntas técnicas para integrar VidrioSystem con la API de DB Factus, de modo que cada
+vidriería facture desde VidrioSystem. Escribe la respuesta en la línea **R:** de cada pregunta.
+Si una no aplica o todavía no se sabe, basta con decirlo.
 
 ---
 
-## 1. Licencia de reventa
+## 1. Folios por vidriería
 
-1.1. Los folios duran un año y se pueden extender hasta 18 meses: ¿el año cuenta desde la
-compra o desde el primer uso? ¿La extensión tiene costo o hay que pedirla?
+1.1. ¿Qué tipos de documento gastan folio (factura, notas, POS, documento soporte, nota de
+ajuste)? ¿Gasta folio un documento rechazado por la DIAN o por datos inválidos?
 R:
 
-1.2. ¿Qué cuenta como un folio? ¿Gastan lo mismo la factura, la nota crédito, la nota débito, el
-POS electrónico, el documento soporte y la nota de ajuste?
+1.2. ¿Los folios se asignan a cada vidriería o son un saldo común? Si se asignan, ¿cómo lo
+hacemos: por API, por un panel o te lo pedimos a ti?
 R:
 
-1.3. ¿Gasta folio un documento rechazado por la DIAN? ¿Y uno que la API rechaza por datos
-inválidos, sin llegar a la DIAN?
+1.3. ¿Qué ruta de la API devuelve los folios asignados, gastados y disponibles de una vidriería?
+¿`GET /cuenta`?
 R:
 
-1.4. ¿Cuánto cuesta el siguiente paquete? ¿Hay paquetes más grandes con mejor precio?
-Referencia: una vidriería grande hace unas 150 ventas al día, unos 4.500 documentos al mes.
+1.4. ¿Hay una ruta para consultar el consumo de folios por fechas?
 R:
 
-1.5. ¿Podemos comprar folios nuevos antes de que se acaben los actuales? ¿Los que sobran se
-suman al paquete nuevo?
+1.5. Cuando una vidriería se queda sin folios, ¿la API responde siempre `402 sin_documentos`?
 R:
 
-1.6. ¿Nosotros fijamos libremente el precio que le cobramos a cada vidriería?
+## 2. Alta de una vidriería
+
+2.1. ¿Cada vidriería tiene su propia llave de API? ¿Cómo se crea su cuenta: por API, por un panel
+o te la pedimos?
 R:
 
-1.7. ¿Hay contrato o términos de la reventa por escrito? ¿Nos facturas la licencia con factura
-electrónica?
+2.2. ¿Qué datos de la vidriería hay que tener para crear su cuenta?
 R:
 
-1.8. ¿Hay algún mínimo de compra o de vidrierías para mantener la licencia?
+2.3. ¿Cuáles son los pasos de la habilitación ante la DIAN y cuáles nos tocan a nosotros?
 R:
 
-## 2. Reparto de folios entre vidrierías
-
-2.1. ¿Los folios son un solo saldo de VidrioSystem que gastan todas las vidrierías, o se le
-asigna a cada una una cantidad?
+2.4. ¿El certificado de firma digital va en la cuenta de DB Factus de cada vidriería, o hay que
+cargarlo por API?
 R:
 
-2.2. Si se asignan: ¿cómo lo hacemos? ¿Desde un panel, por API o te lo pedimos a ti? ¿Cuánto
-tarda en quedar disponible?
+2.5. ¿Qué datos de la resolución de numeración tenemos que guardar nosotros (prefijo, rango,
+fechas, clave técnica)? ¿Se mandan en cada documento o quedan en su cuenta?
 R:
 
-2.3. ¿Se pueden pasar folios de una vidriería a otra, o quitarle los que no use?
+2.6. ¿Una vidriería puede tener varias resoluciones o prefijos, por ejemplo una por sede?
+¿Cómo se elige cuál usar en cada documento?
 R:
 
-2.4. ¿Cómo consultamos por API cuántos folios le quedan a cada vidriería y cuántos ha gastado?
-¿`GET /cuenta` lo devuelve?
+2.7. ¿La API avisa cuando una resolución está por vencerse o se está acabando su rango?
 R:
 
-2.5. ¿Hay un historial de consumo por vidriería (fecha, documento, folios) que podamos
-consultar para cobrarle a cada una?
+2.8. ¿Cada vidriería puede tener una llave de pruebas además de la real?
 R:
 
-2.6. Cuando una vidriería se queda sin folios, ¿se corta de inmediato (`402 sin_documentos`) o
-hay un margen? ¿Nos avisan antes?
+## 3. Llaves
+
+3.1. ¿Cómo se anula o se cambia una llave?
 R:
 
-2.7. Si una vidriería deja VidrioSystem, ¿qué pasa con sus folios sin usar, con su cuenta y con
-sus facturas emitidas?
+3.2. ¿Nos das una llave de sandbox nueva para anular la actual?
 R:
 
-## 3. Alta de una vidriería nueva
-
-3.1. ¿Cada vidriería tiene su propia cuenta y su propia llave de API? ¿Quién crea la cuenta: tú,
-nosotros desde un panel, o por API?
+3.3. ¿Las llaves vencen?
 R:
 
-3.2. ¿Qué documentos o datos hay que pedirle a la vidriería (RUT, cámara de comercio, cédula del
-representante, logo…)?
+## 4. PDF y envío al cliente
+
+4.1. ¿El PDF lleva el logo y los datos de cada vidriería? ¿El logo se carga una vez en su cuenta
+o se manda por API?
 R:
 
-3.3. ¿Quién hace la habilitación de la vidriería ante la DIAN como facturador electrónico: tú,
-nosotros o la vidriería? ¿Cuánto tarda en total?
+4.2. ¿Se puede personalizar el PDF por API (notas al pie, garantía, cuentas bancarias, tamaño
+carta o tirilla)?
 R:
 
-3.4. En el portal de la DIAN, ¿la vidriería tiene que registrar a DB Factus como su proveedor
-tecnológico o como software propio? ¿Quién lo hace?
+4.3. ¿DB Factus envía la factura al cliente por correo? Si lo hace, ¿se puede desactivar,
+reenviar a otro correo o consultar si llegó?
 R:
 
-3.5. ¿El certificado de firma digital de cada vidriería lo pone DB Factus o lo compra cada una?
-¿Va incluido en la licencia? ¿Cuánto dura y quién lo renueva?
+4.4. ¿La API entrega el ZIP con el PDF y el AttachedDocument que pide la DIAN para el cliente?
 R:
 
-3.6. ¿La resolución de numeración la tramita cada vidriería ante la DIAN o la tramitas tú? ¿Qué
-datos de la resolución tenemos que guardar nosotros (prefijo, rango, fechas, clave técnica)?
+## 5. POS electrónico
+
+5.1. ¿Es el documento equivalente POS electrónico de la DIAN?
 R:
 
-3.7. ¿Una vidriería puede tener varias resoluciones o prefijos, por ejemplo una por sede o punto
-de venta?
+5.2. ¿Cuál es la ruta de la API y el formato del JSON? ¿Hay documentación?
 R:
 
-3.8. ¿La API avisa cuando una resolución está por vencerse o se está acabando su rango?
+5.3. Como no se puede probar en el sandbox, ¿cómo lo probamos antes de usarlo con clientes
+reales?
 R:
 
-3.9. ¿Cada vidriería puede tener también una llave de pruebas, para probar antes de salir en
-vivo?
+5.4. ¿Puede ir sin datos del comprador? ¿Tiene tope de valor?
 R:
 
-3.10. Si una vidriería ya factura con otro proveedor, ¿cómo se hace el cambio a DB Factus sin
-cortar su facturación?
+5.5. ¿Usa una resolución y una numeración propias, distintas de las de la factura?
 R:
 
-## 4. Llaves de API
-
-4.1. ¿Cómo se cambia o se anula una llave si se filtra? ¿La anula la vidriería, nosotros o tú?
+5.6. Si el cliente pide factura electrónica después del POS, ¿cómo se hace en la API?
 R:
 
-4.2. ¿Nos das una llave de sandbox nueva para anular la actual?
+5.7. ¿La API devuelve el formato para imprimir en tirilla (58 u 80 mm)?
 R:
 
-4.3. ¿Las llaves vencen?
+## 6. Envíos en producción
+
+6.1. ¿La numeración la llevamos nosotros (prefijo y consecutivo) o la puede asignar la API?
 R:
 
-4.4. ¿Hay una llave «maestra» de VidrioSystem para administrar todas las vidrierías, o solo una
-por vidriería?
+6.2. Si reenviamos el mismo documento por un corte de conexión, ¿la API responde `200 repetido`
+sin gastar otro folio? ¿Con qué datos reconoce que es el mismo?
 R:
 
-## 5. Cómo se ve la factura
-
-5.1. ¿El PDF lleva el logo, el nombre y los datos de cada vidriería? ¿El logo se carga una vez en
-su cuenta o se manda en cada factura?
+6.3. Si un envío queda en duda (`502 envio_incierto`), ¿cuál es la forma correcta de confirmar
+si llegó? En el sandbox no se puede buscar por nuestro número, porque la API asigna el suyo.
 R:
 
-5.2. ¿En el PDF aparece «DB Factus» o el nombre del proveedor? ¿Puede aparecer «VidrioSystem»
-como el software?
+6.4. ¿Hay límite de peticiones por minuto o por día? ¿El `429 ocupado` es por vidriería o por
+toda la cuenta?
 R:
 
-5.3. ¿Se puede personalizar el PDF por API: notas al pie, garantía, cuentas bancarias, colores,
-tamaño carta o tirilla?
+6.5. ¿Cuál es el tiempo máximo de respuesta que debemos esperar?
 R:
 
-5.4. ¿DB Factus le envía la factura al cliente por correo? ¿Desde qué correo y con qué nombre?
-¿Se puede reenviar a otro correo? ¿Podemos saber si el correo llegó o rebotó?
+6.6. Si la DIAN está caída, ¿qué responde la API? ¿Hay factura de contingencia?
 R:
 
-5.5. Si lo enviamos nosotros, ¿el ZIP con el PDF y el XML (AttachedDocument) que exige la DIAN lo
-genera la API?
-R:
-
-## 6. POS electrónico
-
-6.1. ¿El POS es el documento equivalente POS electrónico de la DIAN, o una factura impresa en
-tirilla?
-R:
-
-6.2. ¿Cuál es la ruta de la API y el formato del JSON? ¿Hay documentación?
-R:
-
-6.3. Si el sandbox no permite probarlo, ¿cómo lo probamos antes de usarlo con clientes reales?
-R:
-
-6.4. ¿El POS puede ir sin datos del comprador? ¿Tiene tope de valor (5 UVT)?
-R:
-
-6.5. ¿Necesita su propia resolución y numeración, distinta de la de las facturas?
-R:
-
-6.6. Si el cliente pide factura electrónica después de recibir el POS, ¿cómo se hace? ¿Se anula
-el POS con una nota?
-R:
-
-6.7. ¿El POS se imprime en tirilla de 58 u 80 mm? ¿La API devuelve ese formato?
-R:
-
-## 7. Envío de documentos en producción
-
-7.1. En producción, ¿la numeración la llevamos nosotros (prefijo y consecutivo de la resolución
-de cada vidriería)? ¿O la puede asignar la API?
-R:
-
-7.2. Si reenviamos el mismo documento por un corte de conexión, ¿la API responde `200 repetido`
-sin gastar otro folio? ¿Cómo sabe que es el mismo?
-R:
-
-7.3. Si un envío queda en duda (`502 envio_incierto`), ¿cuál es la forma correcta de confirmar
-si llegó?
-R:
-
-7.4. ¿Hay límite de peticiones por minuto o por día? ¿El `429 ocupado` es por vidriería o por toda
-nuestra cuenta?
-R:
-
-7.5. ¿Cuánto tarda normalmente una respuesta y cuál es el máximo que debemos esperar?
-R:
-
-7.6. Cuando la DIAN está caída, ¿qué hace la API? ¿Hay factura de contingencia y cómo se reporta
-después?
-R:
-
-7.7. ¿Tienen webhooks para avisarnos cuando cambia el estado de un documento? Si no, ¿cada cuánto
+6.7. ¿Hay webhooks para avisar cuando cambia el estado de un documento? Si no, ¿cada cuánto
 conviene consultar?
 R:
 
-7.8. ¿Cuánto tiempo guardan los PDF y XML? ¿Conviene que guardemos copia?
+6.8. ¿Cuánto tiempo se pueden descargar los PDF y XML?
 R:
 
-7.9. ¿Cómo se manejan los cambios a la API? ¿Avisan antes? ¿La v1 se mantiene sin romperse?
+6.9. ¿Cómo avisan los cambios de la API? ¿La v1 se mantiene sin romperse?
 R:
 
-## 8. Contenido de las facturas de una vidriería
+## 7. Contenido de la factura
 
-8.1. ¿Cuál es el `unit_measure_id` del metro cuadrado? ¿Hay tabla de unidades (m², metro lineal,
-unidad, kit)?
+7.1. ¿Cuál es el `unit_measure_id` del metro cuadrado? ¿Hay tabla de unidades (m², metro
+lineal, unidad)?
 R:
 
-8.2. ¿Hay tabla completa de municipios con sus ids, y de tipos de documento, regímenes y
-responsabilidades fiscales?
+7.2. ¿Hay tablas completas de municipios, tipos de documento, regímenes y responsabilidades
+fiscales con sus ids?
 R:
 
-8.3. ¿Cómo se mandan las retenciones (retefuente, reteIVA, reteICA)? Las constructoras las
-aplican.
+7.3. ¿Cómo se mandan las retenciones (retefuente, reteIVA, reteICA)?
 R:
 
-8.4. ¿Se puede facturar con AIU (Administración, Imprevistos y Utilidad)? Algunas vidrierías
-hacen contratos de obra.
+7.4. ¿Se puede facturar con AIU (Administración, Imprevistos y Utilidad)?
 R:
 
-8.5. Si la vidriería está en régimen simple o no es responsable de IVA, ¿cómo se marca en el JSON?
-¿Se configura una vez en su cuenta?
+7.5. Si la vidriería es de régimen simple o no responsable de IVA, ¿qué cambia en el JSON? ¿Se
+configura en su cuenta?
 R:
 
-8.6. ¿Cómo se manda un producto exento o excluido de IVA?
+7.6. ¿Cómo se manda un producto exento o excluido de IVA?
 R:
 
-8.7. ¿Cómo se mandan los descuentos (por línea o al total) y los cargos (transporte,
-instalación)?
+7.7. ¿Cómo se mandan los cargos que no son productos (transporte, instalación)?
 R:
 
-8.8. Anticipos: si el cliente paga un anticipo y luego el saldo, ¿se factura todo al final, o se
-puede facturar el anticipo y luego descontarlo?
+7.8. ¿Cómo se factura un anticipo, y luego el saldo descontando ese anticipo?
 R:
 
-8.9. Ventas a crédito: ¿cómo se informan la forma de pago, el plazo y los abonos?
+7.9. Ventas a crédito: ¿cómo se informan el plazo y los abonos?
 R:
 
-8.10. ¿La API valida el DV del NIT y que el cliente exista en el RUT?
+7.10. ¿La API valida el DV del NIT y que el cliente exista en el RUT?
 R:
 
-8.11. ¿Se puede facturar en dólares u otra moneda?
+## 8. Correcciones
+
+8.1. ¿Se pueden emitir notas crédito parciales (devolución de una parte, descuento o corrección
+de precio)? ¿Qué campos cambian frente a la anulación total?
 R:
 
-## 9. Correcciones y anulaciones
-
-9.1. ¿Se pueden emitir notas crédito parciales: devolución de una parte, descuento después de
-facturar o corrección de precio?
+8.2. ¿Hay un plazo máximo para anular una factura con nota crédito?
 R:
 
-9.2. ¿Cuál es la forma correcta de anular una factura completa? ¿Hay un plazo máximo?
+8.3. Si la factura salió con datos del cliente equivocados, ¿se corrige con nota crédito y
+factura nueva?
 R:
 
-9.3. Si la factura salió con datos del cliente equivocados (nombre, NIT, correo), ¿se corrige
-con nota crédito y factura nueva, o hay otra forma?
+## 9. Eventos de la DIAN y compras
+
+9.1. ¿La API maneja los eventos de la DIAN (acuse de recibo, recibo del bien, aceptación)?
 R:
 
-9.4. ¿Cuándo se usa la nota débito en la práctica (cobrar un faltante, intereses)?
+9.2. ¿La API puede recibir las facturas de proveedores de cada vidriería y generar sus eventos?
 R:
 
-## 10. Eventos de la DIAN y compras
+## 10. Fallos reportados
 
-10.1. ¿Manejan los eventos de la DIAN: acuse de recibo, recibo del bien y aceptación? Las
-vidrierías que venden a crédito los necesitan para que la factura sea título valor.
-R:
-
-10.2. ¿Pueden recibir las facturas que les llegan a las vidrierías de sus proveedores (buzón de
-recepción) y generar sus eventos?
-R:
-
-10.3. ¿Cuándo debe usar la vidriería el documento soporte y la nota de ajuste? Por ejemplo,
-compras a personas que no facturan.
-R:
-
-## 11. Fallos reportados
-
-11.1. ¿Cuáles de los fallos que te reportamos vas a corregir y para cuándo? Los más importantes:
+10.1. ¿Cuáles de los fallos que te reportamos vas a corregir? Los más importantes:
 - un monto enorme devuelve HTTP 200 con un error de PHP y gasta un número;
 - se aprueban notas crédito por más del valor de la factura;
 - se puede anular dos veces la misma factura;
@@ -293,26 +210,13 @@ R:
 
 R:
 
-11.2. ¿Nos avisas cuando estén listos para volver a probarlos?
+10.2. ¿Nos avisas cuando estén listos para volver a probarlos?
 R:
 
-## 12. Soporte y responsabilidades
+## 11. Soporte técnico
 
-12.1. ¿Cuál es el canal de soporte cuando algo falla en producción, y en qué horario? ¿El
-soporte a las vidrierías lo das tú o lo damos nosotros?
+11.1. ¿Cuál es el canal de soporte técnico cuando algo falla en producción?
 R:
 
-12.2. ¿Qué disponibilidad garantizan? ¿Avisan las caídas y los mantenimientos?
-R:
-
-12.3. Si una factura sale mal por un error de la API, ¿quién responde ante la vidriería y ante
-la DIAN?
-R:
-
-12.4. Los datos de los clientes de las vidrierías pasan por DB Factus. ¿Cómo los protegen? ¿Hay
-un acuerdo de tratamiento de datos (Habeas Data)?
-R:
-
-12.5. Si DB Factus deja de operar o cambiamos de proveedor, ¿cómo recuperan las vidrierías todas
-sus facturas (XML y PDF)?
+11.2. ¿Hay una página o un aviso cuando la API está caída o en mantenimiento?
 R:
