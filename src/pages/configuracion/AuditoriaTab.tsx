@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   Ban, Boxes, Building2, ChevronRight, DollarSign, HardHat, KeyRound, Loader2, LogIn, Percent, ShieldCheck,
-  Tag, Trash2, UserCog, type LucideIcon,
+  ReceiptText, Tag, Trash2, UserCog, type LucideIcon,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CampoFecha } from '@/components/shared/CampoFecha'
-import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
+import { FiltroYBusqueda, ID_ACCIONES_PESTANAS } from '@/components/shared/FiltroYBusqueda'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { useAuditoriaVidrieria, type RegistroAuditoria } from '@/hooks/useAuditoriaVidrieria'
@@ -23,6 +24,7 @@ const TIPOS: { valor: string; nombre: string }[] = [
   { valor: 'cotizacion_anulada', nombre: 'Cotizaciones anuladas' },
   { valor: 'pago', nombre: 'Pagos anulados o autorizados' },
   { valor: 'venta_anulada', nombre: 'Ventas de mostrador anuladas' },
+  { valor: 'factura', nombre: 'Facturación electrónica' },
   { valor: 'descuento', nombre: 'Descuentos' },
   { valor: 'credito_autorizado', nombre: 'Créditos autorizados' },
   { valor: 'anticipo', nombre: 'Anticipos bajo el mínimo' },
@@ -39,6 +41,8 @@ type Estilo = { icono: LucideIcon; color: string }
 function estilo(accion: string): Estilo {
   if (accion.endsWith('_anulada') || accion.endsWith('_anulado') || accion.endsWith('_borrado'))
     return { icono: accion.endsWith('_borrado') ? Trash2 : Ban, color: 'from-[#ff6961] to-[#ff3b30]' }
+  if (accion === 'factura_rechazada') return { icono: ReceiptText, color: 'from-[#ffb340] to-[#ff9500]' }
+  if (accion.startsWith('factura') && accion !== 'factura_anulada') return { icono: ReceiptText, color: 'from-[#2f8cff] to-[#0071e3]' }
   if (accion === 'caja_diferencia') return { icono: DollarSign, color: 'from-[#ff6961] to-[#ff3b30]' }
   if (accion.startsWith('caja') || accion === 'egreso') return { icono: DollarSign, color: 'from-[#ffb340] to-[#ff9500]' }
   if (accion.startsWith('trabajador')) return { icono: HardHat, color: 'from-[#ffb340] to-[#ff9500]' }
@@ -118,45 +122,59 @@ export function AuditoriaTab() {
   }, [registros])
 
   const hoy = hoyBogota()
+  // Fechas y filtros van en la fila de las pestañas (Configuración la arma con FilaPestanas).
+  const [fila, setFila] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => setFila(document.getElementById(ID_ACCIONES_PESTANAS)), [])
+  const enFila = (nodo: ReactNode) => (fila ? createPortal(nodo, fila) : nodo)
+  const fechas = (k: string) => (
+    <>
+      <CampoFecha vidrio id={`auditoria-desde-${k}`} etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
+      <CampoFecha vidrio id={`auditoria-hasta-${k}`} etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+    </>
+  )
   const filtrando = usuarioId || accion || desde || hasta || texto.trim()
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Lo delicado que pasa en la vidriería: anulaciones, caja, descuentos, préstamos, precios, usuarios y entradas.
+      {/* Celular: las fechas debajo de las pestañas, a lo ancho. */}
+      <div className="grid grid-cols-2 gap-2 sm:hidden">{fechas('cel')}</div>
+
+      {/* Ancho de lectura cómodo: en pantallas grandes no se estira de lado a lado. */}
+      <p className="max-w-2xl text-[13px] leading-relaxed text-gris-500">
+        Lo delicado que pasa en la vidriería: anulaciones, facturas electrónicas, caja, descuentos, préstamos, precios, usuarios y entradas.
         Queda quién lo hizo y cuándo. Nadie la puede cambiar ni borrar.
       </p>
 
-      {/* Computador: fechas a la izquierda y botones a la derecha, en una fila. Celular: botones arriba. */}
-      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-center">
-        <FiltroYBusqueda
-          className="sm:flex-1"
-          busqueda={texto}
-          onBusqueda={setTexto}
-          placeholder="Buscar (número, nombre, motivo…)"
-          grupos={[
-            {
-              titulo: 'Usuario',
-              valor: usuarioId ?? 'todos',
-              todas: 'todos',
-              onCambio: (v) => setUsuarioId(v === 'todos' ? null : v),
-              opciones: [{ valor: 'todos', etiqueta: 'Todos los usuarios' }, ...(usuarios ?? []).map((u) => ({ valor: u.id, etiqueta: nombreCompleto(u) }))],
-            },
-            {
-              titulo: 'Tipo',
-              valor: accion ?? 'todos',
-              todas: 'todos',
-              onCambio: (v) => setAccion(v === 'todos' ? null : v),
-              opciones: [{ valor: 'todos', etiqueta: 'Todo' }, ...TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.nombre }))],
-            },
-          ]}
-        />
-        <div className="grid grid-cols-2 gap-3 sm:w-[26rem] sm:shrink-0">
-          <CampoFecha id="auditoria-desde" etiqueta="Desde" placeholder="Desde" valor={desde} max={hasta || hoy} onCambio={setDesde} />
-          <CampoFecha id="auditoria-hasta" etiqueta="Hasta" placeholder="Hasta" valor={hasta} min={desde || undefined} max={hoy} onCambio={setHasta} />
+      {enFila(
+        // Computador: fechas y botones en la fila de las pestañas, a la derecha.
+        // Celular: solo los botones, junto a las pestañas.
+        <div className="flex w-full items-center justify-end gap-2">
+          <div className="hidden w-[20rem] shrink-0 grid-cols-2 gap-2 sm:grid">{fechas('pc')}</div>
+          <FiltroYBusqueda
+            enSuLugar
+            className="flex-1 sm:flex-none"
+            busqueda={texto}
+            onBusqueda={setTexto}
+            placeholder="Buscar (número, nombre, motivo…)"
+            grupos={[
+              {
+                titulo: 'Usuario',
+                valor: usuarioId ?? 'todos',
+                todas: 'todos',
+                onCambio: (v) => setUsuarioId(v === 'todos' ? null : v),
+                opciones: [{ valor: 'todos', etiqueta: 'Todos los usuarios' }, ...(usuarios ?? []).map((u) => ({ valor: u.id, etiqueta: nombreCompleto(u) }))],
+              },
+              {
+                titulo: 'Tipo',
+                valor: accion ?? 'todos',
+                todas: 'todos',
+                onCambio: (v) => setAccion(v === 'todos' ? null : v),
+                opciones: [{ valor: 'todos', etiqueta: 'Todo' }, ...TIPOS.map((t) => ({ valor: t.valor, etiqueta: t.nombre }))],
+              },
+            ]}
+          />
         </div>
-      </div>
-
+      )}
 
       {consulta.isLoading ? (
         <LoadingSpinner className="py-12" />

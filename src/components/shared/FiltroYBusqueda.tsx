@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { createPortal } from 'react-dom'
 import { Check, ListFilter, Plus, Search, X } from 'lucide-react'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 
@@ -52,6 +52,8 @@ interface Props {
   /** Algo más al lado de los botones (poco común). */
   extra?: ReactNode
   className?: string
+  /** Quedarse donde se pone, aunque haya fila de pestañas (la página ya lo llevó allá). */
+  enSuLugar?: boolean
 }
 
 /**
@@ -64,11 +66,11 @@ interface Props {
 export function FiltroYBusqueda(props: Props) {
   // Si la página tiene fila de pestañas, los botones van allá; si no, aquí mismo.
   const [destino, setDestino] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => setDestino(document.getElementById(ID_ACCIONES_PESTANAS)), [])
+  useLayoutEffect(() => setDestino(props.enSuLugar ? null : document.getElementById(ID_ACCIONES_PESTANAS)), [props.enSuLugar])
   return destino ? createPortal(<Barra {...props} className={cn(props.className, 'w-full')} />, destino) : <Barra {...props} />
 }
 
-function Barra({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuevo, extra, className }: Props) {
+function Barra({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuevo, extra, className }: Omit<Props, 'enSuLugar'>) {
   const [buscando, setBuscando] = useState(busqueda !== '')
   const campo = useRef<HTMLInputElement>(null)
   // Si el menú se abrió con el dedo o el mouse, al cerrarlo el foco no vuelve al botón (no queda el anillo).
@@ -184,38 +186,54 @@ function Barra({ busqueda, onBusqueda, placeholder = 'Buscar', grupos = [], nuev
                 )}
               </button>
             </DropdownMenuTrigger>
-            {/* Sale del botón creciendo con rebote, como los menús de iOS. */}
+            {/* Sale del botón creciendo con rebote, como los menús de iOS. En el computador se
+                abre a lo ancho: cada grupo es una columna y las listas largas van en dos, para
+                que todo se vea sin cortar textos ni tener que bajar. */}
             <DropdownMenuContent
               align="end"
               sideOffset={10}
+              collisionPadding={16}
               onCloseAutoFocus={(e) => conPuntero.current && e.preventDefault()}
               className={cn(
-                'max-h-[min(32rem,var(--radix-dropdown-menu-content-available-height))] w-64 origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto rounded-2xl border-superficie/80 bg-superficie/85 p-1.5 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.35)] backdrop-blur-2xl',
+                'max-h-[min(40rem,var(--radix-dropdown-menu-content-available-height))] w-[min(20rem,calc(100vw-2rem))] origin-[var(--radix-dropdown-menu-content-transform-origin)] overflow-y-auto rounded-2xl border-superficie/80 bg-superficie/85 p-1.5 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.35)] backdrop-blur-2xl',
+                'sm:w-max sm:max-w-[min(48rem,calc(100vw-2rem))] sm:p-2',
                 // La animación de resorte vive en index.css (.menu-resorte): más marcada que la de los demás menús.
                 'menu-resorte'
               )}
             >
-              {grupos.map((g, i) => (
-                <Fragment key={g.titulo ?? i}>
-                  {i > 0 && <DropdownMenuSeparator className="my-1.5" />}
-                  {varios && g.titulo && (
-                    <DropdownMenuLabel className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-gris-400">
-                      {g.titulo}
-                    </DropdownMenuLabel>
-                  )}
-                  {g.opciones.map((o) => (
-                    <DropdownMenuItem
-                      key={o.valor}
-                      onSelect={() => g.onCambio(o.valor)}
-                      className="gap-2 whitespace-nowrap rounded-lg py-2.5 pl-2.5 pr-3 text-[14px]"
-                    >
-                      <Check className={cn('h-4 w-4 shrink-0 text-apple-azul', o.valor === g.valor ? 'opacity-100' : 'opacity-0')} />
-                      <span className="flex-1 truncate">{o.etiqueta}</span>
-                      {o.cantidad != null && <span className="tabular-nums text-gris-400">{o.cantidad}</span>}
-                    </DropdownMenuItem>
-                  ))}
-                </Fragment>
-              ))}
+              <div className="sm:flex sm:items-stretch sm:gap-2">
+                {grupos.map((g, i) => {
+                  const largo = g.opciones.length > 8
+                  return (
+                    <Fragment key={g.titulo ?? i}>
+                      {i > 0 && <div role="separator" className="mx-1 my-1.5 h-px bg-gris-900/[0.07] sm:mx-0 sm:my-1 sm:h-auto sm:w-px" />}
+                      <div className={cn('min-w-0', largo ? 'sm:min-w-[30rem]' : 'sm:min-w-[13rem] sm:max-w-[17rem]')}>
+                        {varios && g.titulo && (
+                          <DropdownMenuLabel className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-gris-400">
+                            {g.titulo}
+                          </DropdownMenuLabel>
+                        )}
+                        <div className={cn(largo && 'sm:grid sm:grid-cols-2 sm:gap-x-1')}>
+                          {g.opciones.map((o) => (
+                            <DropdownMenuItem
+                              key={o.valor}
+                              onSelect={() => g.onCambio(o.valor)}
+                              className={cn(
+                                'gap-2 rounded-lg py-2.5 pl-2.5 pr-3 text-[14px] leading-snug',
+                                o.valor === g.valor && 'font-medium text-apple-azul'
+                              )}
+                            >
+                              <Check className={cn('h-4 w-4 shrink-0 text-apple-azul', o.valor === g.valor ? 'opacity-100' : 'opacity-0')} />
+                              <span className="flex-1">{o.etiqueta}</span>
+                              {o.cantidad != null && <span className="tabular-nums text-gris-400">{o.cantidad}</span>}
+                            </DropdownMenuItem>
+                          ))}
+                        </div>
+                      </div>
+                    </Fragment>
+                  )
+                })}
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

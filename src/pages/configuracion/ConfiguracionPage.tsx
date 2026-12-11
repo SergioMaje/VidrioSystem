@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AuditoriaTab } from './AuditoriaTab'
+import { FilaPestanas } from '@/components/shared/FiltroYBusqueda'
 import { Landmark, Plus, Pencil, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -59,13 +60,15 @@ export function ConfiguracionPage() {
 
       <Tabs value={tab} onValueChange={cambiarTab}>
         {veAuditoria && (
-          <TabsList>
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="auditoria">Auditoría</TabsTrigger>
-          </TabsList>
+          <FilaPestanas>
+            <TabsList>
+              <TabsTrigger value="general">General</TabsTrigger>
+              <TabsTrigger value="auditoria">Auditoría</TabsTrigger>
+            </TabsList>
+          </FilaPestanas>
         )}
         {veAuditoria && (
-          <TabsContent value="auditoria" className="mt-4">
+          <TabsContent value="auditoria" className="mt-5">
             <AuditoriaTab />
           </TabsContent>
         )}
