@@ -57,6 +57,7 @@ import {
 import type { LadoCorredizo, LadoMedicion, OpcionCotizacion } from '@/types/database'
 import type { ItemCotizacion } from './PanelCotizacion'
 import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 const MARGEN_VENTA = 1.35
 
@@ -909,7 +910,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producto · ${tipoLabel}` })}
             <p className="text-sm text-muted-foreground">Para producción: salen en la orden, no en la cotización.</p>
           </CardHeader>
           <CardContent>
-            <textarea
+            <TextareaFormato
               value={especificaciones}
               onChange={(e) => setEspecificaciones(e.target.value)}
               placeholder="Ej: Vidrio templado 6mm, bisagras ocultas, sellado con silicona neutra, acabado satinado…"
@@ -925,7 +926,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producto · ${tipoLabel}` })}
             <p className="text-sm text-muted-foreground">Para el cliente: salen en la cotización, debajo de este producto.</p>
           </CardHeader>
           <CardContent>
-            <textarea
+            <TextareaFormato
               aria-label="Notas para la cotización"
               value={notasCotizacion}
               onChange={(e) => setNotasCotizacion(e.target.value)}

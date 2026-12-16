@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/useToast'
 import { mensajeError } from '@/lib/utils'
 import { MENSAJE_RECIBO_DEFECTO, MENSAJE_RECIBO_MAX, textoAgradecimiento } from '@/lib/recibos'
 import { CONDICIONES_DEFECTO, CONDICIONES_MAX } from '@/lib/condiciones'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
+import { TextoConFormato } from '@/components/shared/TextoConFormato'
 
 const schema = z.object({
   nombre: z.string().min(1, 'El nombre es requerido'),
@@ -316,8 +318,10 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor="mensaje-recibo">Mensaje de agradecimiento del recibo (opcional)</Label>
-                <Input
+                <TextareaFormato
                   id="mensaje-recibo"
+                  className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                  rows={2}
                   placeholder={MENSAJE_RECIBO_DEFECTO}
                   maxLength={MENSAJE_RECIBO_MAX}
                   disabled={!esAdmin}
@@ -327,17 +331,19 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
                   <p className="text-xs text-destructive">{errors.mensaje_recibo.message}</p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Va al final de cada recibo de pago. Escribe {'{empresa}'} donde quieras el nombre de la vidriería.
+                    Va al final de cada recibo de pago. Escribe {'{empresa}'} donde quieras el nombre de la vidriería; con N o Ctrl+B resaltas en negrita.
                     Vacío: el mensaje por defecto.
                   </p>
                 )}
-                <p className="rounded-md border border-dashed px-3 py-2 text-center text-sm font-semibold text-primary">
-                  {textoAgradecimiento({ nombre: watch('nombre') ?? empresa?.nombre ?? '', mensaje_recibo: null }, watch('mensaje_recibo'))}
+                <p className="rounded-md border border-dashed px-3 py-2 text-center text-sm font-semibold text-primary [&_strong]:font-extrabold [&_strong]:text-primary">
+                  <TextoConFormato
+                    texto={textoAgradecimiento({ nombre: watch('nombre') ?? empresa?.nombre ?? '', mensaje_recibo: null }, watch('mensaje_recibo'))}
+                  />
                 </p>
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor="condiciones-cotizacion">Condiciones de la cotización (opcional)</Label>
-                <textarea
+                <TextareaFormato
                   id="condiciones-cotizacion"
                   className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
                   rows={5}
@@ -350,7 +356,7 @@ export function DatosEmpresaCard({ esAdmin }: DatosEmpresaCardProps) {
                   <p className="text-xs text-destructive">{errors.condiciones_cotizacion.message}</p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Salen al pie de cada cotización, una por línea: garantía, tiempo de entrega, instalación…
+                    Salen al pie de cada cotización, una por línea: garantía, tiempo de entrega, instalación… Con N o Ctrl+B resaltas en negrita.
                     Vacío: las que ves en gris.
                   </p>
                 )}
