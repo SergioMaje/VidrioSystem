@@ -267,6 +267,98 @@ select pg_temp.afirmar(
   not exists (select 1 from public.dias_festivos where empresa_id = pg_temp.id('e1')),
   'el festivo de otra vidriería no aplica aquí');
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- 5. Lo pendiente para el recordatorio (vidriería 2, fechas relativas a hoy)
+-- ════════════════════════════════════════════════════════════════════════════
+select set_config('t.hoy', ((now() at time zone 'America/Bogota')::date)::text, true);
+create function pg_temp.hoy() returns date language sql as $$ select current_setting('t.hoy')::date $$;
+-- d0: hace 14 días (abre la ventana). d1: el último lunes a viernes antes de hoy.
+select set_config('t.d0', (pg_temp.hoy() - 14)::text, true);
+select set_config('t.d1', (select max(d)::date from generate_series(pg_temp.hoy() - 7, pg_temp.hoy() - 1, interval '1 day') d
+                           where extract(isodow from d) between 1 and 5)::text, true);
+-- x: un día laboral (lunes a sábado) entre d0 y hoy, distinto de d1, para el festivo.
+select set_config('t.x', (select min(d)::date from generate_series(pg_temp.hoy() - 13, pg_temp.hoy() - 1, interval '1 day') d
+                          where extract(isodow from d) between 1 and 6 and d::date <> current_setting('t.d1')::date)::text, true);
+create function pg_temp.d(k text) returns date language sql as $$ select current_setting('t.' || k)::date $$;
+
+select pg_temp.como('admin2');
+set local role authenticated;
+with x as (insert into public.empleados (nombre, tarifa_hora_extra) values ('Caro', 9000) returning id)
+  select pg_temp.guardar('caro', id) from x;
+with x as (insert into public.empleados (nombre, activo) values ('Dani retirado', false) returning id)
+  select pg_temp.guardar('dani', id) from x;
+select public.guardar_horario(null, (
+  select jsonb_agg(jsonb_build_object('dia', d, 'entrada', '07:00', 'salida', '17:00')) from generate_series(1, 6) d
+));
+select public.marcar_festivo('2026-11-03', false);
+
+select pg_temp.afirmar(
+  (select count(*) from public.asistencia_pendiente()) = 0,
+  'sin ninguna asistencia anotada no hay pendientes');
+reset role;
+-- Los trabajadores existen desde hace un mes.
+update public.empleados set created_at = now() - interval '30 days' where empresa_id = pg_temp.id('e2');
+
+select pg_temp.como('admin2');
+set local role authenticated;
+select public.guardar_asistencia(pg_temp.id('caro'), pg_temp.d('d0'), 'falto');
+select public.guardar_asistencia(pg_temp.id('caro'), pg_temp.d('d1'), 'asistio', '07:00');
+
+select pg_temp.afirmar(
+  (select min(fecha) from public.asistencia_pendiente()) >= pg_temp.d('d0'),
+  'los días antes de la primera asistencia no cuentan');
+select pg_temp.afirmar(
+  (select sin_salida = 1 and sin_anotar = 0 and extras_por_pasar = 0
+   from public.asistencia_pendiente() where fecha = pg_temp.d('d1')),
+  'quien asistió sin salida queda pendiente');
+select pg_temp.afirmar(
+  not exists (select 1 from public.asistencia_pendiente() where extract(isodow from fecha) = 7),
+  'el domingo no es laboral: nadie queda sin anotar');
+select pg_temp.afirmar(
+  (select sin_anotar = 1 from public.asistencia_pendiente() where fecha = pg_temp.d('x')),
+  'un día laboral sin anotar cuenta solo al trabajador activo');
+
+select public.marcar_festivo(pg_temp.d('x'), true);
+select pg_temp.afirmar(
+  not exists (select 1 from public.asistencia_pendiente() where fecha = pg_temp.d('x')),
+  'en un festivo nadie queda sin anotar');
+
+select public.guardar_asistencia(pg_temp.id('caro'), pg_temp.d('d1'), 'asistio', '07:00', '19:00');
+select pg_temp.afirmar(
+  (select sin_salida = 0 and extras_por_pasar = 2
+   from public.asistencia_pendiente() where fecha = pg_temp.d('d1')),
+  'con la salida anotada quedan las horas extra por pasar');
+
+select public.pasar_horas_extra(id) from public.asistencias where empleado_id = pg_temp.id('caro') and fecha = pg_temp.d('d1');
+select pg_temp.afirmar(
+  not exists (select 1 from public.asistencia_pendiente() where fecha = pg_temp.d('d1')),
+  'pasadas a la libreta, el día queda completo');
+
+-- Extras nuevas en una quincena ya liquidada no cuentan: no se pueden pasar.
+select public.anular_movimiento_empleado(
+  (select movimiento_id from public.asistencias where empleado_id = pg_temp.id('caro') and fecha = pg_temp.d('d1')), 'Prueba');
+select public.liquidar_quincena(pg_temp.id('caro'), public.quincena_de(pg_temp.d('d1')), 100000);
+select pg_temp.afirmar(
+  not exists (select 1 from public.asistencia_pendiente() where fecha = pg_temp.d('d1')),
+  'en una quincena liquidada las extras no quedan pendientes');
+reset role;
+
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.falla($$ select * from public.asistencia_pendiente() $$, 'Solo un administrador', 'el vendedor no consulta pendientes');
+reset role;
+
+select pg_temp.como('admin');
+set local role authenticated;
+select pg_temp.afirmar(
+  coalesce((select sum(sin_salida) + sum(extras_por_pasar) from public.asistencia_pendiente()), 0) = 0,
+  'otra vidriería no ve los pendientes de la vidriería 2');
+reset role;
+
+select pg_temp.afirmar(
+  (select minutos_recordatorio_asistencia = 30 from public.configuracion_empresa limit 1),
+  'el recordatorio arranca en 30 minutos');
+
 \echo 'OK: todas las pruebas de asistencia pasaron'
 
 rollback;

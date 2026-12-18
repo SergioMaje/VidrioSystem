@@ -149,3 +149,38 @@ export function leerHora(texto: string): string | null {
   }
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
+
+const horaBogotaFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Hora actual en Colombia, «HH:MM» (24 h). */
+export function horaBogota(ahora = new Date()): string {
+  return horaBogotaFmt.format(ahora)
+}
+
+/**
+ * Recordatorio de hoy: la salida del horario general de la empresa y si ya
+ * empezó la ventana de aviso (X minutos antes). null si hoy no es laboral
+ * para la empresa (sin turno o festivo).
+ */
+export function recordatorioDeHoy(
+  horarios: HorarioTrabajo[],
+  hoy: string,
+  festivoHoy: boolean,
+  minutosAntes: number,
+  ahora: string,
+): { salida: string; activo: boolean } | null {
+  if (festivoHoy) return null
+  const dia = diaSemana(hoy)
+  const fila = horarios.find((h) => h.empleado_id === null && h.dia_semana === dia)
+  if (!fila) return null
+  return { salida: fila.salida, activo: minutos(ahora) >= minutos(fila.salida) - minutosAntes }
+}
+
+/** «2 sin salida · 1 sin anotar · 1,5 h extra por pasar». */
+export function describirPendiente(p: { sin_anotar: number; sin_salida: number; extras_por_pasar: number }): string {
+  return [
+    p.sin_salida > 0 && `${p.sin_salida} sin salida`,
+    p.sin_anotar > 0 && `${p.sin_anotar} sin anotar`,
+    p.extras_por_pasar > 0 && `${formatHoras(p.extras_por_pasar)} extra por pasar`,
+  ].filter(Boolean).join(' · ')
+}

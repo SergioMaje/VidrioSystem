@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EditorHorario } from '@/components/shared/EditorHorario'
 import { useGuardarHorario, useHorarios } from '@/hooks/useAsistencia'
+import { useConfiguracionEmpresa, useGuardarMinutosRecordatorio } from '@/hooks/useConfiguracionEmpresa'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/useToast'
 import { diasDe, errorSemana, semanaDe, type SemanaEditable } from '@/lib/horario'
 import { mensajeError } from '@/lib/utils'
@@ -17,6 +20,8 @@ import { mensajeError } from '@/lib/utils'
 export function HorarioTrabajoCard() {
   const { data: horarios, isLoading } = useHorarios()
   const guardar = useGuardarHorario()
+  const { data: config } = useConfiguracionEmpresa()
+  const guardarMinutos = useGuardarMinutosRecordatorio()
   const { toast } = useToast()
   const [semana, setSemana] = useState<SemanaEditable | null>(null)
   const [cambiado, setCambiado] = useState(false)
@@ -27,6 +32,16 @@ export function HorarioTrabajoCard() {
 
   const sinGuardar = !!horarios && !horarios.some((h) => h.empleado_id === null)
   const error = semana ? errorSemana(semana) : null
+
+  const onMinutos = async (valor: string) => {
+    if (!config) return
+    try {
+      await guardarMinutos.mutateAsync({ id: config.id, minutos: Number(valor) })
+      toast({ title: 'Recordatorio guardado', variant: 'success' })
+    } catch (err) {
+      toast({ title: mensajeError(err, 'No se pudo guardar el recordatorio'), variant: 'destructive' })
+    }
+  }
 
   const onGuardar = async () => {
     if (!semana || error) return
@@ -66,6 +81,26 @@ export function HorarioTrabajoCard() {
                 {guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Guardar horario
               </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+              <Label htmlFor="minutos-recordatorio" className="text-sm font-normal">Recordar el fin de la jornada</Label>
+              <Select
+                value={String(config?.minutos_recordatorio_asistencia ?? 30)}
+                onValueChange={onMinutos}
+                disabled={!config || guardarMinutos.isPending}
+              >
+                <SelectTrigger id="minutos-recordatorio" className="h-9 w-44 rounded-[10px] border-transparent bg-gris-900/[0.045]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[15, 30, 45, 60].map((m) => (
+                    <SelectItem key={m} value={String(m)}>{m === 60 ? '1 hora antes' : `${m} minutos antes`}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="w-full text-xs text-muted-foreground">
+                Antes de la salida del horario, la app te recuerda anotar las salidas y las horas extra del día.
+              </p>
             </div>
           </>
         )}

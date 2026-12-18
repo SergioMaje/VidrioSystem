@@ -10,9 +10,35 @@ import type { EstadoAsistencia, HorarioTrabajo } from '@/types/database'
 
 const SELECT_ASISTENCIA = '*, movimiento:empleado_movimientos!asistencias_movimiento_id_fkey(anulado_at)'
 
-/** Todas las filas de horario: las de la empresa (empleado_id null) y las propias. */
-export function useHorarios() {
+/** Un día con algo por completar en la planilla (asistencia_pendiente). */
+export interface DiaPendiente {
+  fecha: string
+  sin_anotar: number
+  sin_salida: number
+  extras_por_pasar: number
+}
+
+/**
+ * Días con asistencia por completar, para el recordatorio. Vive bajo
+ * ['asistencias'] para refrescarse al guardar en la planilla.
+ */
+export function useAsistenciaPendiente(habilitado: boolean) {
   return useQuery({
+    queryKey: ['asistencias', 'pendiente'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('asistencia_pendiente')
+      if (error) throw error
+      return ((data ?? []) as DiaPendiente[]).map((d) => ({ ...d, extras_por_pasar: Number(d.extras_por_pasar) }))
+    },
+    enabled: habilitado,
+    refetchInterval: 5 * 60_000,
+  })
+}
+
+/** Todas las filas de horario: las de la empresa (empleado_id null) y las propias. */
+export function useHorarios(habilitado = true) {
+  return useQuery({
+    enabled: habilitado,
     queryKey: ['horarios_trabajo'],
     queryFn: async () => {
       const data = await traerTodo((desde, hasta) =>
