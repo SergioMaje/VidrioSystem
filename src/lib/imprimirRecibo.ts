@@ -8,6 +8,7 @@ import { formatCantidad, formatCOP, formatFecha, formatFechaHora, nombreCompleto
 import { obtenerDatosRecibo, type DatosRecibo } from '@/hooks/useRecibos'
 import { ANCHO_CARTA_PX, descargarBlob, htmlAPng } from '@/lib/htmlAImagen'
 import type { Cliente, ConfiguracionEmpresa } from '@/types/database'
+import { textoConFormatoHtml } from '@/lib/formatoTexto'
 
 /**
  * Recibo de pago: la versión imprimible de un cobro (una fila de `ventas`),
@@ -52,6 +53,7 @@ ${tablaItemsCss}
     .saldo .pagado{margin-top:4px;text-align:center;font-weight:700;color:#15803d}
     /* El agradecimiento cierra el recibo, centrado. Sin firmas: entregado, ya vale. */
     .gracias{margin-top:24px;text-align:center;font-size:12px;font-weight:600;color:#1d1d1f}
+    .gracias strong{font-weight:800}
     .anulado{border:2px solid #b91c1c;color:#b91c1c;font-weight:700;text-align:center;
       padding:5px;margin-bottom:10px;font-size:13px;letter-spacing:.1em}
     .anulado span{display:block;font-size:10px;font-weight:400;letter-spacing:0}
@@ -196,7 +198,7 @@ export function htmlRecibo(datos: DatosRecibo, ctx: ContextoRecibo) {
   ${detalleHtml(datos)}
   ${saldoHtml(datos)}
 
-  <div class="gracias">${escapar(textoAgradecimiento(ctx.empresa))}</div>`
+  <div class="gracias">${textoConFormatoHtml(textoAgradecimiento(ctx.empresa))}</div>`
 
   return documento(`Recibo ${numero}`, cuerpo, cotizacion ? 'carta' : 'media_carta')
 }

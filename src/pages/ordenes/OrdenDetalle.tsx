@@ -35,6 +35,8 @@ import { ladoCorredizoExterior, textoLadoCorredizo } from '@/lib/lados'
 import { PreviewProducto } from '@/pages/productos/PreviewProducto'
 import type { OrdenTrabajo, CotizacionItem } from '@/types/database'
 import { SeccionItemMenu } from '@/pages/cotizaciones/SeccionItemMenu'
+import { TextoConFormato } from '@/components/shared/TextoConFormato'
+import { textoConFormatoHtml } from '@/lib/formatoTexto'
 
 const SELECT_ITEMS_PRODUCCION = `
   *,
@@ -250,7 +252,7 @@ export function OrdenDetalle() {
               </p>
               ${detalleMedidasPorLado(medidasDeItem(item)) ? `<p><span class="lado">Fuera de escuadra — ${detalleMedidasPorLado(medidasDeItem(item))}</span></p>` : ''}
               ${ladoTexto ? `<p><span class="lado">${ladoTexto}</span></p>` : ''}
-              ${item.notas ? `<p class="notas">${item.notas.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>` : ''}
+              ${item.notas ? `<p class="notas">${textoConFormatoHtml(item.notas)}</p>` : ''}
             </div>
           </div>
           ${despieceHtml}
@@ -449,7 +451,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
                         </p>
                       )}
                       {item.notas && (
-                        <p className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">{item.notas}</p>
+                        <p className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground"><TextoConFormato texto={item.notas} /></p>
                       )}
                     </div>
                   </div>
@@ -529,7 +531,7 @@ ${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
       {orden.notas && (
         <Card>
           <CardHeader><CardTitle className="text-base">Notas</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-muted-foreground">{orden.notas}</p></CardContent>
+          <CardContent><p className="text-sm text-muted-foreground"><TextoConFormato texto={orden.notas} /></p></CardContent>
         </Card>
       )}
 

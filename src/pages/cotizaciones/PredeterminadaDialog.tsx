@@ -12,6 +12,7 @@ import { formatFecha } from '@/lib/utils'
 import { adivinarSeccion } from '@/lib/secciones'
 import { SelectorSeccion } from '@/pages/productos/SelectorSeccion'
 import type { CotizacionPredeterminada, Seccion } from '@/types/database'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 const CLASE_TEXTAREA =
   'w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
@@ -229,7 +230,7 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
 
           <div className="space-y-1">
             <Label htmlFor="pred-notas">Especificaciones</Label>
-            <textarea
+            <TextareaFormato
               id="pred-notas"
               className={CLASE_TEXTAREA}
               rows={3}
@@ -242,7 +243,7 @@ export function PredeterminadaDialog({ open, onOpenChange, predeterminada, valor
 
           <div className="space-y-1">
             <Label htmlFor="pred-notas-cotizacion">Notas</Label>
-            <textarea
+            <TextareaFormato
               id="pred-notas-cotizacion"
               className={CLASE_TEXTAREA}
               rows={2}

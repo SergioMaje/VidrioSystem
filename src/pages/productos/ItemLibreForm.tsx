@@ -13,6 +13,7 @@ import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
 import { adivinarSeccion, seccionElegidaDe, SECCIONES } from '@/lib/secciones'
 import type { Seccion } from '@/types/database'
 import { SelectorSeccion } from './SelectorSeccion'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 interface ItemLibreFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
@@ -268,7 +269,7 @@ export function ItemLibreForm({
 
           <div className="space-y-2">
             <Label htmlFor="notas-libre">Especificaciones</Label>
-            <textarea
+            <TextareaFormato
               id="notas-libre"
               className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               rows={3}
@@ -281,7 +282,7 @@ export function ItemLibreForm({
 
           <div className="space-y-2">
             <Label htmlFor="notas-cotizacion-libre">Notas</Label>
-            <textarea
+            <TextareaFormato
               id="notas-cotizacion-libre"
               className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               rows={2}

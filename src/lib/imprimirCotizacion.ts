@@ -12,6 +12,7 @@ import { formatCantidad, formatCOP, formatFecha, formatFechaHora, nombreCompleto
 import type {
   Cliente, ConfiguracionEmpresa, Cotizacion, CotizacionItem, CuentaPagoEmpresa, EnvioCategoria,
 } from '@/types/database'
+import { textoConFormatoHtml } from '@/lib/formatoTexto'
 
 /**
  * Documentos de cotización para imprimir o guardar como PDF: una cotización
@@ -68,6 +69,8 @@ ${tablaItemsCss}
     .dim{color:#6e6e73;font-size:10px}
     /* Notas del producto para el cliente, debajo de su descripcion. */
     .nota-item{margin-top:3px;font-size:10px;color:#424245;border-left:2px solid #d2d2d7;padding-left:6px}
+    /* Negrita que escribe el vendedor (**así**): en negro para que resalte sobre el gris. */
+    .nota-item strong,.caja strong,.condiciones strong{font-weight:700;color:#1d1d1f}
     .totales .abonado{margin-top:3px}
     .totales .saldo{border-top:1px solid #d2d2d7;margin-top:2px;padding-top:3px;font-weight:700}
     .totales .saldo.pendiente{color:#b91c1c}
@@ -169,7 +172,7 @@ function clienteHtml(cli: Cliente | undefined) {
 /** Notas del producto para el cliente, respetando sus saltos de línea. */
 const notaItemHtml = (item: CotizacionItem) =>
   item.notas_cotizacion?.trim()
-    ? `<div class="nota-item">${escapar(item.notas_cotizacion.trim()).replace(/\n/g, '<br/>')}</div>`
+    ? `<div class="nota-item">${textoConFormatoHtml(item.notas_cotizacion.trim())}</div>`
     : ''
 
 /**
@@ -247,7 +250,7 @@ function pieHtml(notas: string | null, cuentas: CuentaPagoEmpresa[]) {
         </div>`).join('')}
       </div>`
   const notasHtml = !notas ? '' : `
-      <div class="caja"><h2>Notas</h2>${escapar(notas).replace(/\n/g, '<br/>')}</div>`
+      <div class="caja"><h2>Notas</h2>${textoConFormatoHtml(notas)}</div>`
   // Si solo hay uno de los dos bloques, ocupa el ancho completo en vez de dejar un hueco.
   if (!notasHtml && !cuentasHtml) return ''
   return `<div class="pie${notasHtml && cuentasHtml ? '' : ' una'}">${notasHtml}${cuentasHtml}</div>`
@@ -264,7 +267,7 @@ function condicionesHtml(empresa: ContextoImpresion['empresa'], vigente = true) 
   return `
   <div class="condiciones-pie condiciones">
     <h2>Condiciones</h2>
-    <ul>${condiciones.map((c) => `<li>${escapar(c)}</li>`).join('')}</ul>
+    <ul>${condiciones.map((c) => `<li>${textoConFormatoHtml(c)}</li>`).join('')}</ul>
   </div>`
 }
 
