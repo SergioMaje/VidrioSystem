@@ -81,7 +81,10 @@ function invalidar(qc: ReturnType<typeof useQueryClient>) {
 
 export type DatosEmpleado = Pick<
   Empleado,
-  'nombre' | 'documento' | 'cargo' | 'telefono' | 'salario_quincenal' | 'tarifa_hora_extra' | 'activo'
+  | 'nombre' | 'documento' | 'cargo' | 'telefono' | 'salario_quincenal' | 'tarifa_hora_extra' | 'activo'
+  | 'fecha_nacimiento' | 'tipo_sangre' | 'eps' | 'direccion' | 'observaciones'
+  | 'contacto1_nombre' | 'contacto1_parentesco' | 'contacto1_telefono'
+  | 'contacto2_nombre' | 'contacto2_parentesco' | 'contacto2_telefono'
 >
 
 export function useGuardarEmpleado() {

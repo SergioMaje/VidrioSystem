@@ -828,7 +828,21 @@ export interface Empleado {
   tarifa_hora_extra: number | null
   activo: boolean
   created_at: string
+  /** yyyy-mm-dd */
+  fecha_nacimiento: string | null
+  tipo_sangre: TipoSangre | null
+  eps: string | null
+  direccion: string | null
+  contacto1_nombre: string | null
+  contacto1_parentesco: string | null
+  contacto1_telefono: string | null
+  contacto2_nombre: string | null
+  contacto2_parentesco: string | null
+  contacto2_telefono: string | null
+  observaciones: string | null
 }
+
+export type TipoSangre = 'O+' | 'O-' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-'
 
 export type TipoMovimientoEmpleado =
   | 'salario'
