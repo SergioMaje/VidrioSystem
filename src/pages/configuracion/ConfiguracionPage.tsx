@@ -12,6 +12,7 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { CuentaEmpresaFormDialog } from './CuentaEmpresaFormDialog'
 import { DatosEmpresaCard } from './DatosEmpresaCard'
 import { FinancierasCard } from './FinancierasCard'
+import { HorarioTrabajoCard } from './HorarioTrabajoCard'
 import { TiposCategoriaCard } from './TiposCategoriaCard'
 import { UsuariosCard } from './UsuariosCard'
 import { AtajosCard } from './AtajosCard'
@@ -158,6 +159,8 @@ export function ConfiguracionPage() {
       <FinancierasCard esAdmin={esAdmin} />
 
       <TiposCategoriaCard esAdmin={esAdmin} />
+
+      {esAdmin && <HorarioTrabajoCard />}
 
       <AtajosCard />
         </TabsContent>
