@@ -13,6 +13,7 @@ import { MovimientoEmpleadoDialog } from './MovimientoEmpleadoDialog'
 import { LiquidarQuincenaDialog } from './LiquidarQuincenaDialog'
 import { MotivoDialog } from './MotivoDialog'
 import { PrestamoDialog } from './PrestamoDialog'
+import { AsistenciaQuincenaCard } from './AsistenciaQuincenaCard'
 import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
 import { imprimirLiquidacion } from '@/lib/imprimirLiquidacion'
 import {
@@ -119,6 +120,9 @@ export function TrabajadorDetallePage() {
             <p className="mt-1 text-sm">
               Salario quincenal: <span className="font-mono">{empleado.salario_quincenal != null ? formatCOP(empleado.salario_quincenal) : '—'}</span>
               {' · '}Hora extra: <span className="font-mono">{empleado.tarifa_hora_extra != null ? formatCOP(empleado.tarifa_hora_extra) : '—'}</span>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {empleado.horario_propio ? 'Horario propio' : 'Horario de la empresa'}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setEditar(true)}>
@@ -265,6 +269,8 @@ export function TrabajadorDetallePage() {
           </dl>
         </CardContent>
       </Card>
+
+      <AsistenciaQuincenaCard empleado={empleado} quincena={quincena} liquidada={!!liquidacion} />
 
       {(liquidaciones ?? []).length > 0 && (
         <Card>
