@@ -100,6 +100,8 @@ export interface ConfiguracionEmpresa {
   usa_iva: boolean
   /** % con el que arranca una cotización nueva cuando usa_iva es true. */
   iva_pct: number
+  /** Minutos antes de la salida general en que se recuerda anotar la asistencia (15, 30, 45 o 60). */
+  minutos_recordatorio_asistencia: number
   created_at: string
   updated_at: string
 }
