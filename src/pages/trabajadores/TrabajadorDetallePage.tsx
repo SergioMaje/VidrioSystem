@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TrabajadorFormDialog } from './TrabajadorFormDialog'
+import { DatosPersonalesCard } from './DatosPersonalesCard'
 import { MovimientoEmpleadoDialog } from './MovimientoEmpleadoDialog'
 import { LiquidarQuincenaDialog } from './LiquidarQuincenaDialog'
 import { MotivoDialog } from './MotivoDialog'
@@ -126,6 +127,8 @@ export function TrabajadorDetallePage() {
           </Button>
         </CardContent>
       </Card>
+
+      <DatosPersonalesCard empleado={empleado} onEditar={() => setEditar(true)} />
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
