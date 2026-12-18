@@ -10,6 +10,7 @@ import { Sidebar } from './Sidebar'
 import { Navbar } from './Navbar'
 import { CajaPendienteBanner } from './CajaPendienteBanner'
 import { SolicitudesAnticipoBanner } from './SolicitudesAnticipoBanner'
+import { AsistenciaPendienteBanner } from './AsistenciaPendienteBanner'
 import { AyudaAtajosDialog } from './AyudaAtajosDialog'
 import { VistaPlataformaBanner } from './VistaPlataformaBanner'
 
@@ -35,6 +36,7 @@ export function DashboardLayout() {
           <Navbar onAbrirMenu={() => setMenuAbierto(true)} />
           <CajaPendienteBanner />
           <SolicitudesAnticipoBanner />
+          <AsistenciaPendienteBanner />
           <main ref={contenido} className="flex-1 overflow-y-auto p-4 lg:p-6">
             {/* La clave por ruta reinicia la animación de entrada en cada página. */}
             <div key={location.pathname} className="panel-apple-pagina">
