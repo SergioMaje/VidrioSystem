@@ -67,11 +67,14 @@ export function useLiquidaciones({ empleadoId, quincena }: { empleadoId?: string
   })
 }
 
-function invalidar(qc: ReturnType<typeof useQueryClient>) {
+export function invalidar(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['empleados'] })
   qc.invalidateQueries({ queryKey: ['empleado'] })
   qc.invalidateQueries({ queryKey: ['empleado_movimientos'] })
   qc.invalidateQueries({ queryKey: ['empleado_liquidaciones'] })
+  // Anular unas horas extra en la libreta deja su día pendiente en la planilla.
+  qc.invalidateQueries({ queryKey: ['asistencias'] })
+  qc.invalidateQueries({ queryKey: ['horarios_trabajo'] })
   // El préstamo, el pago de la quincena y sus anulaciones mueven la caja.
   qc.invalidateQueries({ queryKey: ['gastos-sesion'] })
   qc.invalidateQueries({ queryKey: ['gastos-periodo'] })

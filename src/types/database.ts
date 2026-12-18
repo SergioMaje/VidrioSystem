@@ -840,6 +840,8 @@ export interface Empleado {
   contacto2_parentesco: string | null
   contacto2_telefono: string | null
   observaciones: string | null
+  /** false = usa el horario de la empresa; true = el suyo en horarios_trabajo. */
+  horario_propio: boolean
 }
 
 export type TipoSangre = 'O+' | 'O-' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-'
@@ -876,6 +878,49 @@ export interface EmpleadoMovimiento {
   anulado_at: string | null
   anulado_por: string | null
   motivo_anulacion: string | null
+}
+
+export type EstadoAsistencia = 'asistio' | 'falto' | 'permiso' | 'incapacidad' | 'vacaciones'
+
+/** Turno de un día de la semana. empleado_id null = horario de la empresa. */
+export interface HorarioTrabajo {
+  id: string
+  empresa_id: string
+  empleado_id: string | null
+  /** 1 = lunes … 7 = domingo. */
+  dia_semana: number
+  /** HH:MM:SS */
+  entrada: string
+  salida: string
+}
+
+export interface DiaFestivo {
+  id: string
+  empresa_id: string
+  fecha: string
+  created_at: string
+}
+
+export interface Asistencia {
+  id: string
+  empresa_id: string
+  empleado_id: string
+  fecha: string
+  estado: EstadoAsistencia
+  /** HH:MM:SS */
+  llegada: string | null
+  salida: string | null
+  /** Turno copiado al anotar; ambos null = día no laboral. */
+  turno_entrada: string | null
+  turno_salida: string | null
+  minutos_tarde: number
+  horas_extra: number
+  observaciones: string | null
+  /** Movimiento de horas extra en la libreta (puede estar anulado). */
+  movimiento_id: string | null
+  usuario_id: string
+  created_at: string
+  updated_at: string
 }
 
 export type FormaPagoLiquidacion = 'efectivo' | 'transferencia' | 'por_fuera'
