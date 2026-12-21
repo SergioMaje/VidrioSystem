@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { InputDinero } from '@/components/shared/InputDinero'
 import { usePasarHorasExtra } from '@/hooks/useAsistencia'
 import { useToast } from '@/hooks/useToast'
-import { etiquetaTurno, horaCorta, type AsistenciaConMovimiento } from '@/lib/asistencia'
+import { etiquetaHorasAnotadas, etiquetaTurno, horaCorta, turnoDeAsistencia, type AsistenciaConMovimiento } from '@/lib/asistencia'
 import { etiquetaQuincena, quincenaDe } from '@/lib/quincenas'
 import { formatCOP, formatFecha, mensajeError } from '@/lib/utils'
 import type { Empleado } from '@/types/database'
@@ -41,7 +41,7 @@ export function PasarHorasExtraDialog({ asistencia, empleado, onOpenChange }: Pr
   const tarifaNum = Number(tarifa)
   const total = horasNum > 0 && tarifaNum > 0 ? Math.round(horasNum * tarifaNum * 100) / 100 : 0
   const valido = horasNum > 0 && tarifaNum > 0
-  const laboral = !!asistencia.turno_salida
+  const turno = turnoDeAsistencia(asistencia)
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -71,9 +71,12 @@ export function PasarHorasExtraDialog({ asistencia, empleado, onOpenChange }: Pr
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" data-campos-flechas>
           <p className="rounded-[10px] bg-gris-900/[0.04] px-3 py-2 text-sm text-gris-600">
-            {laboral
-              ? <>Turno {etiquetaTurno(asistencia.turno_entrada, asistencia.turno_salida)}, salió a las {horaCorta(asistencia.salida)}.</>
-              : <>Día no laboral: trabajó de {horaCorta(asistencia.llegada)} a {horaCorta(asistencia.salida)} y todo cuenta como extra.</>}
+            {turno
+              ? <>Turno {etiquetaTurno(turno)}, salió a las {horaCorta(asistencia.salida_2 ?? asistencia.salida)}.</>
+              : <>
+                  Día no laboral: trabajó {etiquetaHorasAnotadas(asistencia)} y todo cuenta como extra
+                  {asistencia.llegada_2 && (asistencia.almuerzo_pagado ? ', también el almuerzo' : ', sin el almuerzo')}.
+                </>}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -91,7 +94,7 @@ export function PasarHorasExtraDialog({ asistencia, empleado, onOpenChange }: Pr
               <InputDinero value={tarifa} onChange={setTarifa} />
             </div>
           </div>
-          {!laboral && (
+          {!turno && (
             <p className="text-xs text-muted-foreground">Si es domingo o festivo, puedes poner aquí la tarifa dominical.</p>
           )}
           <p className="text-right text-sm">

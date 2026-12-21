@@ -11,12 +11,13 @@ import {
   DIAS_SEMANA,
   ESTADO_ASISTENCIA,
   diaSemana,
+  etiquetaHorasAnotadas,
   etiquetaTurno,
   extrasPasadas,
   formatHoras,
   formatMinutosTarde,
-  horaCorta,
   totalesAsistencia,
+  turnoDeAsistencia,
   type AsistenciaConMovimiento,
 } from '@/lib/asistencia'
 import { cn, formatFecha, mensajeError } from '@/lib/utils'
@@ -113,8 +114,8 @@ export function AsistenciaQuincenaCard({
                         <span className="text-gris-500">{ESTADO_ASISTENCIA[a.estado].label}</span>
                       </p>
                       <p className="pl-4 text-xs text-gris-500">
-                        {a.llegada ? `${horaCorta(a.llegada)} a ${a.salida ? horaCorta(a.salida) : '—'}` : 'Sin horas'}
-                        {' · turno '}{etiquetaTurno(a.turno_entrada, a.turno_salida).toLowerCase()}
+                        {etiquetaHorasAnotadas(a)}
+                        {' · turno '}{etiquetaTurno(turnoDeAsistencia(a)).toLowerCase()}
                         {a.minutos_tarde > 0 && <span className="text-apple-naranja-texto"> · {formatMinutosTarde(a.minutos_tarde)} tarde</span>}
                       </p>
                       {a.observaciones && <p className="pl-4 text-xs text-gris-600">{a.observaciones}</p>}

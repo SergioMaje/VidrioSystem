@@ -16,6 +16,7 @@ export function CampoHora({
   placeholder = '—',
   className,
   disabled,
+  tarde,
 }: {
   /** HH:MM o HH:MM:SS; '' o null = vacío. */
   valor: string | null
@@ -24,6 +25,8 @@ export function CampoHora({
   placeholder?: string
   className?: string
   disabled?: boolean
+  /** Segunda jornada: una hora sola de la 1 a las 11 se lee de la tarde. */
+  tarde?: boolean
 }) {
   const [texto, setTexto] = useState(horaCorta(valor))
   const [invalido, setInvalido] = useState(false)
@@ -34,7 +37,7 @@ export function CampoHora({
   }, [valor])
 
   const confirmar = () => {
-    const hora = leerHora(texto)
+    const hora = leerHora(texto, tarde)
     if (hora === null) {
       setInvalido(true)
       setTexto(horaCorta(valor))

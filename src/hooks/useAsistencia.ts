@@ -103,6 +103,9 @@ export interface DatosAsistencia {
   estado: EstadoAsistencia | null
   llegada: string | null
   salida: string | null
+  /** Segunda jornada del día. */
+  llegada2: string | null
+  salida2: string | null
   observaciones: string | null
 }
 
@@ -117,6 +120,8 @@ export function useGuardarAsistencia() {
         p_llegada: v.llegada || null,
         p_salida: v.salida || null,
         p_observaciones: v.observaciones,
+        p_llegada_2: v.llegada2 || null,
+        p_salida_2: v.salida2 || null,
       })
       if (error) throw error
     },

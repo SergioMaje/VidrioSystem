@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -14,6 +14,7 @@ import { PasarHorasExtraDialog } from './PasarHorasExtraDialog'
 import { useEmpleados } from '@/hooks/useTrabajadores'
 import { useAsistenciasDia, useFestivo, useGuardarAsistencia, useHorarios, useMarcarFestivo } from '@/hooks/useAsistencia'
 import { useToast } from '@/hooks/useToast'
+import { useConfiguracionEmpresa } from '@/hooks/useConfiguracionEmpresa'
 import {
   DIAS_SEMANA,
   ESTADO_ASISTENCIA,
@@ -27,7 +28,9 @@ import {
   formatHoras,
   formatMinutosTarde,
   turnoDe,
+  turnoDeAsistencia,
   type AsistenciaConMovimiento,
+  type Turno,
 } from '@/lib/asistencia'
 import { cn, formatFecha, hoyBogota, mensajeError, sumarDias } from '@/lib/utils'
 import type { Empleado, EstadoAsistencia } from '@/types/database'
@@ -49,7 +52,7 @@ function useEsMovil() {
 
 /**
  * Planilla de asistencia de un día: una fila por trabajador activo con su
- * estado, llegada, salida y observaciones. Se guarda al salir de cada campo.
+ * estado, la llegada y la salida de cada jornada (mañana y tarde) y observaciones. Se guarda al salir de cada campo.
  * La llegada tarde y las horas extra se calculan contra el horario; las extras
  * se pasan a la libreta cuando el admin las confirma.
  */
@@ -71,6 +74,8 @@ export function AsistenciaTab() {
   const { data: horarios } = useHorarios()
   const { data: asistencias } = useAsistenciasDia(fecha)
   const { data: festivo } = useFestivo(fecha)
+  const { data: config } = useConfiguracionEmpresa()
+  const almuerzoPagado = !!config?.almuerzo_pagado_no_laboral
   const marcarFestivo = useMarcarFestivo()
   const [pasar, setPasar] = useState<{ asistencia: AsistenciaConMovimiento; empleado: Empleado } | null>(null)
 
@@ -81,12 +86,11 @@ export function AsistenciaTab() {
       .filter((e) => e.activo || porEmpleado.has(e.id))
       .map((e) => {
         const registro = porEmpleado.get(e.id) ?? null
-        const turno = registro
-          ? (registro.turno_entrada ? { entrada: registro.turno_entrada, salida: registro.turno_salida! } : null)
-          : turnoDe(horarios ?? [], e, fecha, !!festivo)
-        return { empleado: e, registro, turno }
+        // Lo anotado conserva el turno y la opción del almuerzo con que se calculó.
+        const turno = registro ? turnoDeAsistencia(registro) : turnoDe(horarios ?? [], e, fecha, !!festivo)
+        return { empleado: e, registro, turno, almuerzoPagado: registro ? registro.almuerzo_pagado : almuerzoPagado }
       })
-  }, [empleados, asistencias, horarios, festivo, fecha])
+  }, [empleados, asistencias, horarios, festivo, fecha, almuerzoPagado])
 
   const resumen = useMemo(() => {
     const anotadas = asistencias ?? []
@@ -187,9 +191,9 @@ export function AsistenciaTab() {
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
                     <th className="px-4 py-3">Trabajador</th>
                     <th className="px-2 py-3">Estado</th>
-                    <th className="px-2 py-3 text-center">Llegó</th>
-                    <th className="px-2 py-3 text-center">Salió</th>
-                    <th className="px-2 py-3 text-right">Tarde</th>
+                    <th className="px-2 py-3 text-center">Mañana</th>
+                    <th className="px-2 py-3 text-center">Tarde</th>
+                    <th className="px-2 py-3 text-right">Retraso</th>
                     <th className="px-2 py-3 text-right">Extra</th>
                     <th className="px-4 py-3">Observaciones</th>
                   </tr>
@@ -217,7 +221,8 @@ export function AsistenciaTab() {
 interface FilaProps {
   empleado: Empleado
   registro: AsistenciaConMovimiento | null
-  turno: { entrada: string; salida: string } | null
+  turno: Turno | null
+  almuerzoPagado: boolean
   fecha: string
   movil?: boolean
   onPasar: (a: AsistenciaConMovimiento) => void
@@ -227,6 +232,8 @@ interface Valores {
   estado: EstadoAsistencia | null
   llegada: string
   salida: string
+  llegada_2: string
+  salida_2: string
   observaciones: string
 }
 
@@ -234,15 +241,21 @@ const valoresDe = (r: AsistenciaConMovimiento | null): Valores => ({
   estado: r?.estado ?? null,
   llegada: aHHMM(r?.llegada),
   salida: aHHMM(r?.salida),
+  llegada_2: aHHMM(r?.llegada_2),
+  salida_2: aHHMM(r?.salida_2),
   observaciones: r?.observaciones ?? '',
 })
 
 /** Un trabajador en la planilla: fila de tabla en escritorio, tarjeta en el celular. */
-function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: FilaProps) {
+function FilaAsistencia({ empleado, registro, turno, almuerzoPagado, fecha, movil, onPasar }: FilaProps) {
   const navigate = useNavigate()
   const guardar = useGuardarAsistencia()
   const { toast } = useToast()
   const [v, setV] = useState<Valores>(() => valoresDe(registro))
+  // Lo último guardado, para volver a ello si un guardado falla (el registro
+  // del cierre puede ser de antes del guardado anterior).
+  const ultimo = useRef(registro)
+  ultimo.current = registro
 
   // Lo guardado manda: al cambiar de día o al volver la respuesta.
   // Solo cuando cambia este registro: si se recarga la planilla por otra fila,
@@ -253,7 +266,11 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
   }, [registro?.id, registro?.updated_at, fecha])
 
   const pasadas = !!registro && extrasPasadas(registro)
-  const calc = calcularAsistencia(v.estado, v.llegada || null, v.salida || null, turno?.entrada ?? null, turno?.salida ?? null)
+  const calc = calcularAsistencia(
+    { estado: v.estado, llegada: v.llegada || null, salida: v.salida || null, llegada_2: v.llegada_2 || null, salida_2: v.salida_2 || null },
+    turno,
+    almuerzoPagado,
+  )
 
   const guardarValores = async (nuevo: Valores) => {
     setV(nuevo)
@@ -264,10 +281,12 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
         estado: nuevo.estado,
         llegada: estadoConHoras(nuevo.estado) ? nuevo.llegada || null : null,
         salida: estadoConHoras(nuevo.estado) ? nuevo.salida || null : null,
+        llegada2: estadoConHoras(nuevo.estado) ? nuevo.llegada_2 || null : null,
+        salida2: estadoConHoras(nuevo.estado) ? nuevo.salida_2 || null : null,
         observaciones: nuevo.observaciones.trim() || null,
       })
     } catch (err) {
-      setV(valoresDe(registro))
+      setV(valoresDe(ultimo.current))
       toast({ title: mensajeError(err, 'No se pudo guardar la asistencia'), variant: 'destructive' })
     }
   }
@@ -282,17 +301,25 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
       // «Asistió» sin hora: se asume que llegó a la hora del turno (se puede corregir).
       llegada: conHoras ? (v.llegada || (estado === 'asistio' && turno ? aHHMM(turno.entrada) : '')) : '',
       salida: conHoras ? v.salida : '',
+      llegada_2: conHoras ? v.llegada_2 : '',
+      salida_2: conHoras ? v.salida_2 : '',
       observaciones: estado ? v.observaciones : '',
     })
   }
 
-  const onHora = (campo: 'llegada' | 'salida') => (hora: string) => {
+  const onHora = (campo: 'llegada' | 'salida' | 'llegada_2' | 'salida_2') => (hora: string) => {
     const nuevo = { ...v, [campo]: hora }
     // Escribir la llegada marca «Asistió».
     if (!nuevo.estado && hora) nuevo.estado = 'asistio'
-    if (campo === 'salida' && hora && !nuevo.llegada) {
+    // Lo que falta antes: se espera sin guardar a que se complete.
+    const falta =
+      nuevo.salida && !nuevo.llegada ? 'Anota primero la hora de llegada'
+        : nuevo.llegada_2 && !nuevo.salida ? 'Anota primero la salida de la primera jornada'
+          : nuevo.salida_2 && !nuevo.llegada_2 ? 'Anota primero la llegada de la segunda jornada'
+            : null
+    if (hora && falta) {
       setV(nuevo)
-      toast({ title: 'Anota primero la hora de llegada', variant: 'destructive' })
+      toast({ title: falta, variant: 'destructive' })
       return
     }
     guardarValores(nuevo)
@@ -325,12 +352,18 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
     </Select>
   )
 
-  const llegada = (
-    <CampoHora valor={v.llegada} onCambio={onHora('llegada')} etiqueta={`Llegada de ${empleado.nombre}`} disabled={pasadas || (!!v.estado && !conHoras)} />
-  )
-  const salida = (
-    <CampoHora valor={v.salida} onCambio={onHora('salida')} etiqueta={`Salida de ${empleado.nombre}`} disabled={pasadas || (!!v.estado && !conHoras)} />
-  )
+  const sinHoras = pasadas || (!!v.estado && !conHoras)
+  const jornada = (n: 1 | 2) => {
+    const [cLlegada, cSalida] = n === 1 ? (['llegada', 'salida'] as const) : (['llegada_2', 'salida_2'] as const)
+    const de = n === 1 ? `de ${empleado.nombre}` : `de la segunda jornada de ${empleado.nombre}`
+    return (
+      <div className="flex items-center justify-center gap-1.5">
+        <CampoHora valor={v[cLlegada]} onCambio={onHora(cLlegada)} etiqueta={`Llegada ${de}`} disabled={sinHoras} tarde={n === 2} />
+        <span className="text-gris-400">a</span>
+        <CampoHora valor={v[cSalida]} onCambio={onHora(cSalida)} etiqueta={`Salida ${de}`} disabled={sinHoras} tarde={n === 2} />
+      </div>
+    )
+  }
 
   const tarde = calc.minutosTarde > 0
     ? <span className="whitespace-nowrap text-apple-naranja-texto">{formatMinutosTarde(calc.minutosTarde)}</span>
@@ -377,7 +410,7 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
       {empleado.nombre}
     </button>
   )
-  const turnoTexto = <span className={cn('text-xs', turno ? 'text-gris-400' : 'text-apple-naranja-texto')}>{etiquetaTurno(turno?.entrada, turno?.salida)}</span>
+  const turnoTexto = <span className={cn('text-xs', turno ? 'text-gris-400' : 'text-apple-naranja-texto')}>{etiquetaTurno(turno)}</span>
 
   if (movil) {
     return (
@@ -391,14 +424,19 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {estado}
-          {conHoras && (
-            <div className="flex items-center gap-1.5">
-              {llegada}
-              <span className="text-gris-400">a</span>
-              {salida}
-            </div>
-          )}
         </div>
+        {conHoras && (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="w-16 text-xs text-gris-500">Mañana</span>
+              {jornada(1)}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-16 text-xs text-gris-500">Tarde</span>
+              {jornada(2)}
+            </div>
+          </div>
+        )}
         {v.estado === 'asistio' && (calc.horasExtra > 0 || pasadas) && <div className="text-sm">Extra: {extra}</div>}
         {v.estado && observaciones}
       </li>
@@ -412,8 +450,8 @@ function FilaAsistencia({ empleado, registro, turno, fecha, movil, onPasar }: Fi
         {turnoTexto}
       </td>
       <td className="px-2 py-2">{estado}</td>
-      <td className="px-2 py-2 text-center">{llegada}</td>
-      <td className="px-2 py-2 text-center">{salida}</td>
+      <td className="px-2 py-2 text-center">{jornada(1)}</td>
+      <td className="px-2 py-2 text-center">{jornada(2)}</td>
       <td className="px-2 py-2 text-right tabular-nums">{tarde}</td>
       <td className="px-2 py-2 text-right">{extra}</td>
       <td className="px-4 py-2">{observaciones}</td>
