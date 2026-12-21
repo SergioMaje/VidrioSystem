@@ -42,9 +42,37 @@ export function horaCorta(t: string | null | undefined): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'a. m.' : 'p. m.'}`
 }
 
-/** «7:00 a. m.–5:00 p. m.» o «No laboral». */
-export function etiquetaTurno(entrada: string | null | undefined, salida: string | null | undefined): string {
-  return entrada && salida ? `${horaCorta(entrada)}–${horaCorta(salida)}` : 'No laboral'
+/** Turno de un día: una jornada o dos (la segunda, después de la salida de la primera). */
+export interface Turno {
+  entrada: string
+  salida: string
+  entrada_2: string | null
+  salida_2: string | null
+}
+
+/** La salida con la que termina el turno: la de la segunda jornada, si la hay. */
+export const salidaFinal = (t: Pick<Turno, 'salida' | 'salida_2'>) => t.salida_2 ?? t.salida
+
+/** El turno copiado en una asistencia; null = día no laboral. */
+export function turnoDeAsistencia(a: Pick<Asistencia, 'turno_entrada' | 'turno_salida' | 'turno_entrada_2' | 'turno_salida_2'>): Turno | null {
+  return a.turno_entrada && a.turno_salida
+    ? { entrada: a.turno_entrada, salida: a.turno_salida, entrada_2: a.turno_entrada_2, salida_2: a.turno_salida_2 }
+    : null
+}
+
+/** «7:00 a. m.–12:00 p. m. · 1:00 p. m.–5:00 p. m.», «7:00 a. m.–5:00 p. m.» o «No laboral». */
+export function etiquetaTurno(t: Turno | null | undefined): string {
+  if (!t) return 'No laboral'
+  const primera = `${horaCorta(t.entrada)}–${horaCorta(t.salida)}`
+  return t.entrada_2 && t.salida_2 ? `${primera} · ${horaCorta(t.entrada_2)}–${horaCorta(t.salida_2)}` : primera
+}
+
+/** «7:05 a. m. a 12:00 p. m. · 1:15 p. m. a 5:40 p. m.»: lo anotado en la planilla. */
+export function etiquetaHorasAnotadas(a: Pick<Asistencia, 'llegada' | 'salida' | 'llegada_2' | 'salida_2'>): string {
+  if (!a.llegada) return 'Sin horas'
+  const tramo = (l: string, s: string | null) => `${horaCorta(l)} a ${s ? horaCorta(s) : '—'}`
+  const primera = tramo(a.llegada, a.salida)
+  return a.llegada_2 ? `${primera} · ${tramo(a.llegada_2, a.salida_2)}` : primera
 }
 
 const minutos = (t: string) => {
@@ -63,24 +91,45 @@ export function formatMinutosTarde(min: number): string {
   return r ? `${h} h ${String(r).padStart(2, '0')} min` : `${h} h`
 }
 
+/** Horas anotadas de un día: la primera jornada y, si la hubo, la segunda. */
+export interface HorasDia {
+  estado: EstadoAsistencia | null
+  llegada: string | null
+  salida: string | null
+  llegada_2: string | null
+  salida_2: string | null
+}
+
+/** Minutos de [a, b] desde `desde` en adelante. */
+const minutosDesde = (a: string | null, b: string | null, desde: string) =>
+  a && b ? Math.max(0, minutos(b) - Math.max(minutos(a), minutos(desde))) : 0
+
 /**
  * Llegada tarde y horas extra. Espejo de `calcular_asistencia` en la base:
- * solo cuenta lo trabajado después de la salida (en día no laboral, todo), en
- * bloques completos de media hora. Llegar antes no suma.
+ * la llegada tarde se mide en cada jornada y se suma; las extras son lo
+ * trabajado después de la salida final del turno (el rato entre jornadas no
+ * cuenta), en bloques completos de media hora. En día no laboral todo es extra
+ * y el almuerzo cuenta solo si la empresa lo paga. Llegar antes no suma.
  */
 export function calcularAsistencia(
-  estado: EstadoAsistencia | null,
-  llegada: string | null,
-  salida: string | null,
-  turnoEntrada: string | null,
-  turnoSalida: string | null,
+  h: HorasDia,
+  turno: Turno | null,
+  almuerzoPagado = false,
 ): { minutosTarde: number; horasExtra: number } {
-  if (estado !== 'asistio') return { minutosTarde: 0, horasExtra: 0 }
-  const minutosTarde = turnoEntrada && llegada ? Math.max(0, minutos(llegada) - minutos(turnoEntrada)) : 0
-  if (!salida) return { minutosTarde, horasExtra: 0 }
-  const trabajados = turnoSalida
-    ? Math.max(0, minutos(salida) - minutos(turnoSalida))
-    : llegada ? minutos(salida) - minutos(llegada) : 0
+  if (h.estado !== 'asistio') return { minutosTarde: 0, horasExtra: 0 }
+  let minutosTarde = turno && h.llegada ? Math.max(0, minutos(h.llegada) - minutos(turno.entrada)) : 0
+  if (turno?.entrada_2 && h.llegada_2) minutosTarde += Math.max(0, minutos(h.llegada_2) - minutos(turno.entrada_2))
+  // Jornada sin cerrar: aún no hay extras.
+  if (!h.llegada || !h.salida || (h.llegada_2 && !h.salida_2)) return { minutosTarde, horasExtra: 0 }
+  let trabajados: number
+  if (turno) {
+    const fin = salidaFinal(turno)
+    trabajados = minutosDesde(h.llegada, h.salida, fin) + minutosDesde(h.llegada_2, h.salida_2, fin)
+  } else if (h.llegada_2 && almuerzoPagado) {
+    trabajados = minutos(h.salida_2!) - minutos(h.llegada)
+  } else {
+    trabajados = minutos(h.salida) - minutos(h.llegada) + (h.llegada_2 ? minutos(h.salida_2!) - minutos(h.llegada_2) : 0)
+  }
   return { minutosTarde, horasExtra: Math.floor(trabajados / 30) * 0.5 }
 }
 
@@ -93,12 +142,12 @@ export function turnoDe(
   empleado: { id: string; horario_propio: boolean },
   fecha: string,
   festivo: boolean,
-): { entrada: string; salida: string } | null {
+): Turno | null {
   if (festivo) return null
   const dia = diaSemana(fecha)
   const fila = horarios.find((h) =>
     h.dia_semana === dia && (empleado.horario_propio ? h.empleado_id === empleado.id : h.empleado_id === null))
-  return fila ? { entrada: fila.entrada, salida: fila.salida } : null
+  return fila ? { entrada: fila.entrada, salida: fila.salida, entrada_2: fila.entrada_2, salida_2: fila.salida_2 } : null
 }
 
 /** Asistencia con el estado de su movimiento en la libreta. */
@@ -128,9 +177,11 @@ export function totalesAsistencia(asistencias: AsistenciaConMovimiento[]) {
  * Lee una hora escrita a mano, con a. m./p. m. o en 24 horas: «7», «712»,
  * «7:12 am», «640p», «6:40 p. m.», «1840». Sin a. m./p. m., de la 1 a las 5
  * se toma como de la tarde (nadie entra a la vidriería a las 3 de la mañana).
+ * Con `tarde` (campos de la segunda jornada), de la 1 a las 11 sin sufijo
+ * también son de la tarde: «6» → 6:00 p. m.
  * Devuelve «HH:MM», '' si está vacío, o null si no es una hora válida.
  */
-export function leerHora(texto: string): string | null {
+export function leerHora(texto: string, tarde = false): string | null {
   const t = texto.trim().toLowerCase().replace(/\s+/g, '')
   if (!t) return ''
   const m = /^(\d{1,2})(?:[:.h]?(\d{2}))?(?:([ap])\.?(?:m\.?)?)?$/.exec(t)
@@ -145,7 +196,7 @@ export function leerHora(texto: string): string | null {
     if (sufijo === 'a' && h === 12) h = 0
   } else {
     if (h > 23) return null
-    if (h >= 1 && h <= 5) h += 12
+    if (h >= 1 && h <= (tarde ? 11 : 5)) h += 12
   }
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
@@ -158,9 +209,9 @@ export function horaBogota(ahora = new Date()): string {
 }
 
 /**
- * Recordatorio de hoy: la salida del horario general de la empresa y si ya
- * empezó la ventana de aviso (X minutos antes). null si hoy no es laboral
- * para la empresa (sin turno o festivo).
+ * Recordatorio de hoy: la salida final del horario general de la empresa (la
+ * de la segunda jornada, si la hay) y si ya empezó la ventana de aviso (X
+ * minutos antes). null si hoy no es laboral para la empresa (sin turno o festivo).
  */
 export function recordatorioDeHoy(
   horarios: HorarioTrabajo[],
@@ -173,7 +224,8 @@ export function recordatorioDeHoy(
   const dia = diaSemana(hoy)
   const fila = horarios.find((h) => h.empleado_id === null && h.dia_semana === dia)
   if (!fila) return null
-  return { salida: fila.salida, activo: minutos(ahora) >= minutos(fila.salida) - minutosAntes }
+  const salida = salidaFinal(fila)
+  return { salida, activo: minutos(ahora) >= minutos(salida) - minutosAntes }
 }
 
 /** «2 sin salida · 1 sin anotar · 1,5 h extra por pasar». */
