@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EditorHorario } from '@/components/shared/EditorHorario'
 import { useGuardarHorario, useHorarios } from '@/hooks/useAsistencia'
-import { useConfiguracionEmpresa, useGuardarMinutosRecordatorio } from '@/hooks/useConfiguracionEmpresa'
+import { useConfiguracionEmpresa, useGuardarAlmuerzoNoLaboral, useGuardarMinutosRecordatorio } from '@/hooks/useConfiguracionEmpresa'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/useToast'
@@ -22,6 +22,7 @@ export function HorarioTrabajoCard() {
   const guardar = useGuardarHorario()
   const { data: config } = useConfiguracionEmpresa()
   const guardarMinutos = useGuardarMinutosRecordatorio()
+  const guardarAlmuerzo = useGuardarAlmuerzoNoLaboral()
   const { toast } = useToast()
   const [semana, setSemana] = useState<SemanaEditable | null>(null)
   const [cambiado, setCambiado] = useState(false)
@@ -40,6 +41,16 @@ export function HorarioTrabajoCard() {
       toast({ title: 'Recordatorio guardado', variant: 'success' })
     } catch (err) {
       toast({ title: mensajeError(err, 'No se pudo guardar el recordatorio'), variant: 'destructive' })
+    }
+  }
+
+  const onAlmuerzo = async (valor: string) => {
+    if (!config) return
+    try {
+      await guardarAlmuerzo.mutateAsync({ id: config.id, pagado: valor === 'pagado' })
+      toast({ title: 'Ajuste guardado', variant: 'success' })
+    } catch (err) {
+      toast({ title: mensajeError(err, 'No se pudo guardar el ajuste'), variant: 'destructive' })
     }
   }
 
@@ -62,8 +73,9 @@ export function HorarioTrabajoCard() {
           Horario de trabajo
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Los días y el turno de los trabajadores. Llegar después de la entrada cuenta como tarde y lo que pase de la
-          salida, como horas extra. Lo trabajado en un día sin marcar, o en un festivo, es todo extra.
+          Los días y el turno de los trabajadores. Un día puede tener dos jornadas, por ejemplo la mañana y la tarde.
+          Llegar después de la entrada de cada jornada cuenta como tarde y lo que pase de la última salida, como horas
+          extra. Lo trabajado en un día sin marcar, o en un festivo, es todo extra.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -100,6 +112,27 @@ export function HorarioTrabajoCard() {
               </Select>
               <p className="w-full text-xs text-muted-foreground">
                 Antes de la salida del horario, la app te recuerda anotar las salidas y las horas extra del día.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+              <Label htmlFor="almuerzo-no-laboral" className="text-sm font-normal">En días no laborales, el almuerzo</Label>
+              <Select
+                value={config?.almuerzo_pagado_no_laboral ? 'pagado' : 'no-pagado'}
+                onValueChange={onAlmuerzo}
+                disabled={!config || guardarAlmuerzo.isPending}
+              >
+                <SelectTrigger id="almuerzo-no-laboral" className="h-9 w-44 rounded-[10px] border-transparent bg-gris-900/[0.045]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="no-pagado">No se paga</SelectItem>
+                  <SelectItem value="pagado">Se paga</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="w-full text-xs text-muted-foreground">
+                En un domingo o festivo todo lo trabajado es extra. Si se anotan dos jornadas, «Se paga» cuenta también el
+                rato entre la salida y el regreso. Una jornada de corrido cuenta completa. Cambiarlo no altera los días ya
+                anotados.
               </p>
             </div>
           </>
