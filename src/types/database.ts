@@ -102,6 +102,8 @@ export interface ConfiguracionEmpresa {
   iva_pct: number
   /** Minutos antes de la salida general en que se recuerda anotar la asistencia (15, 30, 45 o 60). */
   minutos_recordatorio_asistencia: number
+  /** En días no laborales, si el rato entre la primera y la segunda jornada también se paga como extra. */
+  almuerzo_pagado_no_laboral: boolean
   created_at: string
   updated_at: string
 }
@@ -894,6 +896,9 @@ export interface HorarioTrabajo {
   /** HH:MM:SS */
   entrada: string
   salida: string
+  /** Segunda jornada (opcional), después de la salida de la primera. */
+  entrada_2: string | null
+  salida_2: string | null
 }
 
 export interface DiaFestivo {
@@ -912,9 +917,17 @@ export interface Asistencia {
   /** HH:MM:SS */
   llegada: string | null
   salida: string | null
+  /** Segunda jornada del día. */
+  llegada_2: string | null
+  salida_2: string | null
   /** Turno copiado al anotar; ambos null = día no laboral. */
   turno_entrada: string | null
   turno_salida: string | null
+  /** Segunda jornada del turno, si la tiene. */
+  turno_entrada_2: string | null
+  turno_salida_2: string | null
+  /** En día no laboral, si el rato entre jornadas contó como extra (copia de la configuración). */
+  almuerzo_pagado: boolean
   minutos_tarde: number
   horas_extra: number
   observaciones: string | null

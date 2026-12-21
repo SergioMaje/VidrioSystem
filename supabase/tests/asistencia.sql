@@ -100,6 +100,28 @@ select pg_temp.afirmar(
    from public.calcular_asistencia('permiso', '09:00', '20:00', '07:00', '17:00')),
   'solo «asistió» cuenta tarde y extras');
 
+-- Horario partido: 7:00–12:00 y 13:00–17:00.
+select pg_temp.afirmar(
+  (select minutos_tarde = 30 and horas_extra = 1
+   from public.calcular_asistencia('asistio', '07:10', '12:00', '07:00', '12:00', '13:20', '18:00', '13:00', '17:00')),
+  'la llegada tarde de cada jornada se suma (10 + 20) y las extras salen de la salida final');
+select pg_temp.afirmar(
+  (select minutos_tarde = 10 and horas_extra = 0
+   from public.calcular_asistencia('asistio', '07:10', '12:00', '07:00', '12:00', '13:00', null, '13:00', '17:00')),
+  'con la segunda jornada sin salida aún no hay extras');
+select pg_temp.afirmar(
+  (select horas_extra = 3
+   from public.calcular_asistencia('asistio', '07:00', '12:00', '07:00', '12:00', '13:00', '16:00', null, null)),
+  'con turno de una jornada, una segunda jornada es extra sin contar el almuerzo');
+select pg_temp.afirmar(
+  (select horas_extra = 7
+   from public.calcular_asistencia('asistio', '08:00', '12:00', null, null, '13:00', '16:00', null, null, false)),
+  'día no laboral sin almuerzo pagado: 4 h + 3 h');
+select pg_temp.afirmar(
+  (select horas_extra = 8
+   from public.calcular_asistencia('asistio', '08:00', '12:00', null, null, '13:00', '16:00', null, null, true)),
+  'día no laboral con almuerzo pagado: de 8:00 a 16:00');
+
 -- ════════════════════════════════════════════════════════════════════════════
 -- 2. Planilla
 -- ════════════════════════════════════════════════════════════════════════════
@@ -168,6 +190,87 @@ select pg_temp.afirmar(
   not (select horario_propio from public.empleados where id = pg_temp.id('beto'))
   and not exists (select 1 from public.horarios_trabajo where empleado_id = pg_temp.id('beto')),
   'vuelve al horario de la empresa');
+
+-- Horario partido propio: Cami trabaja el miércoles 7:00–12:00 y 13:00–17:00.
+with x as (
+  insert into public.empleados (nombre, tarifa_hora_extra) values ('Cami', 9000) returning id
+) select pg_temp.guardar('cami', id) from x;
+select pg_temp.falla(
+  format($$ select public.guardar_horario(%L, '[{"dia":3,"entrada":"07:00","salida":"12:00","entrada_2":"11:00","salida_2":"17:00"}]') $$, pg_temp.id('cami')),
+  'después de la salida de la primera', 'la segunda jornada no se cruza con la primera');
+select pg_temp.falla(
+  format($$ select public.guardar_horario(%L, '[{"dia":3,"entrada":"07:00","salida":"12:00","entrada_2":"13:00"}]') $$, pg_temp.id('cami')),
+  'segunda jornada', 'la segunda jornada va completa');
+select public.guardar_horario(pg_temp.id('cami'),
+  '[{"dia":3,"entrada":"07:00","salida":"12:00","entrada_2":"13:00","salida_2":"17:00"},{"dia":6,"entrada":"07:00","salida":"12:00"}]');
+select pg_temp.afirmar(
+  (select entrada_2 = '13:00' and salida_2 = '17:00' from public.horarios_trabajo where empleado_id = pg_temp.id('cami') and dia_semana = 3)
+  and (select entrada_2 is null from public.horarios_trabajo where empleado_id = pg_temp.id('cami') and dia_semana = 6),
+  'un día con dos jornadas y otro con una');
+
+select pg_temp.guardar('c_mie', (public.guardar_asistencia(pg_temp.id('cami'), '2026-11-04', 'asistio', '07:05', '12:00', null, '13:15', '17:40')).id);
+select pg_temp.afirmar(
+  (select turno_entrada_2 = '13:00' and turno_salida_2 = '17:00' and minutos_tarde = 20 and horas_extra = 0.5
+   from public.asistencias where id = pg_temp.id('c_mie')),
+  'copia las dos jornadas del turno, suma la llegada tarde y cuenta extras desde las 17:00');
+select pg_temp.falla(
+  format($$ select public.guardar_asistencia(%L, '2026-11-04', 'asistio', '07:00', null, null, '13:00') $$, pg_temp.id('cami')),
+  'salida de la primera jornada', 'no hay segunda jornada sin cerrar la primera');
+select pg_temp.falla(
+  format($$ select public.guardar_asistencia(%L, '2026-11-04', 'asistio', '07:00', '12:00', null, '11:30') $$, pg_temp.id('cami')),
+  'después de la salida de la primera', 'el regreso va después de la salida');
+select pg_temp.falla(
+  format($$ select public.guardar_asistencia(%L, '2026-11-04', 'asistio', '07:00', '12:00', null, null, '17:00') $$, pg_temp.id('cami')),
+  'llegada de la segunda jornada', 'no hay salida de la segunda jornada sin su llegada');
+select pg_temp.falla(
+  format($$ select public.guardar_asistencia(%L, '2026-11-04', 'asistio', '07:00', '12:00', null, '13:00', '13:00') $$, pg_temp.id('cami')),
+  'después de su llegada', 'la segunda salida va después de la segunda llegada');
+
+select public.guardar_asistencia(pg_temp.id('cami'), '2026-11-07', 'asistio', '07:00', '12:00', null, '13:00', '15:00');
+select pg_temp.afirmar(
+  (select turno_entrada_2 is null and horas_extra = 2
+   from public.asistencias where empleado_id = pg_temp.id('cami') and fecha = '2026-11-07'),
+  'el sábado de una jornada, la tarde trabajada es extra sin el almuerzo');
+
+select public.guardar_asistencia(pg_temp.id('cami'), '2026-11-08', 'falto', '08:00', '12:00', null, '13:00', '16:00');
+select pg_temp.afirmar(
+  (select llegada is null and llegada_2 is null and salida_2 is null
+   from public.asistencias where empleado_id = pg_temp.id('cami') and fecha = '2026-11-08'),
+  'una falta no guarda las horas de ninguna jornada');
+select public.guardar_asistencia(pg_temp.id('cami'), '2026-11-08', 'asistio', '08:00', '12:00', null, '13:00', '16:00');
+select pg_temp.afirmar(
+  (select horas_extra = 7 and not almuerzo_pagado
+   from public.asistencias where empleado_id = pg_temp.id('cami') and fecha = '2026-11-08'),
+  'domingo partido: el almuerzo no se paga por defecto');
+reset role;
+insert into public.configuracion_empresa (empresa_id, nombre)
+  select pg_temp.id('e1'), 'Prueba asistencia 1'
+  where not exists (select 1 from public.configuracion_empresa where empresa_id = pg_temp.id('e1'));
+update public.configuracion_empresa set almuerzo_pagado_no_laboral = true where empresa_id = pg_temp.id('e1');
+select pg_temp.como('admin');
+set local role authenticated;
+select pg_temp.afirmar(
+  (select horas_extra = 7 from public.asistencias where empleado_id = pg_temp.id('cami') and fecha = '2026-11-08'),
+  'cambiar la opción no altera lo ya anotado');
+select public.guardar_asistencia(pg_temp.id('cami'), '2026-11-08', 'asistio', '08:00', '12:00', 'Domingo', '13:00', '16:00');
+select pg_temp.afirmar(
+  (select horas_extra = 8 and almuerzo_pagado
+   from public.asistencias where empleado_id = pg_temp.id('cami') and fecha = '2026-11-08'),
+  'al volver a guardar toma la opción de la empresa: con almuerzo pagado son 8 h');
+reset role;
+update public.configuracion_empresa set almuerzo_pagado_no_laboral = false where empresa_id = pg_temp.id('e1');
+select pg_temp.como('admin');
+set local role authenticated;
+
+select public.pasar_horas_extra(pg_temp.id('c_mie'));
+select pg_temp.afirmar(
+  (select m.concepto = 'Horas extra 4 nov (5:00 p. m.–5:40 p. m.)'
+   from public.empleado_movimientos m join public.asistencias a on a.movimiento_id = m.id
+   where a.id = pg_temp.id('c_mie')),
+  'el concepto va del fin de la segunda jornada a la salida final');
+select pg_temp.falla(
+  format($$ select public.guardar_asistencia(%L, '2026-11-04', 'asistio', '07:05', '12:00', null, '13:15', '18:00') $$, pg_temp.id('cami')),
+  'anula ese movimiento', 'pasadas, tampoco cambia la segunda jornada');
 
 -- Borrar la anotación.
 select public.guardar_asistencia(pg_temp.id('beto'), '2026-11-04', null);
@@ -322,6 +425,11 @@ select public.marcar_festivo(pg_temp.d('x'), true);
 select pg_temp.afirmar(
   not exists (select 1 from public.asistencia_pendiente() where fecha = pg_temp.d('x')),
   'en un festivo nadie queda sin anotar');
+
+select public.guardar_asistencia(pg_temp.id('caro'), pg_temp.d('d1'), 'asistio', '07:00', '12:00', null, '13:00');
+select pg_temp.afirmar(
+  (select sin_salida = 1 from public.asistencia_pendiente() where fecha = pg_temp.d('d1')),
+  'la segunda jornada sin salida también queda pendiente');
 
 select public.guardar_asistencia(pg_temp.id('caro'), pg_temp.d('d1'), 'asistio', '07:00', '19:00');
 select pg_temp.afirmar(
