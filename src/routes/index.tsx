@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -83,17 +84,23 @@ function APestana({ ruta, tab }: { ruta: string; tab: string }) {
   return <Navigate to={`${ruta}?${searchParams.toString()}`} replace />
 }
 
-function RootRedirect() {
+const LandingPage = lazy(() => import('@/pages/landing/LandingPage').then((m) => ({ default: m.LandingPage })))
+
+/**
+ * Raíz con la app ya cargada: con sesión, el Inicio; sin ella, la página pública. Al visitante
+ * que llega de primeras se la muestra Entrada.tsx sin descargar la app.
+ */
+function Raiz() {
   const { user, loading } = useAuth()
   if (loading) return <PageLoader />
   // ProtectedRoute manda al superadmin sin vidriería a su panel.
-  return <Navigate to={user ? '/dashboard' : '/login'} replace />
+  return user ? <Navigate to="/dashboard" replace /> : <LandingPage />
 }
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<RootRedirect />} />
+      <Route path="/" element={<Raiz />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/recuperar" element={<RecuperarPasswordPage />} />
       <Route path="/restablecer" element={<RestablecerPasswordPage />} />

@@ -1,0 +1,292 @@
+/*
+ * Página pública. Los colores de la app salen del tema; aquí solo se definen los materiales
+ * de la ventana (aluminio, vidrio y la luz de afuera), cada uno en claro y en oscuro.
+ */
+.lp {
+  --barra: 60px;
+  --perfil: 44px;
+  --alu-claro: #eef0f2;
+  --alu-medio: #cdd2d7;
+  --alu-oscuro: #a3aab1;
+  --alu-linea: rgb(60 70 80 / 0.28);
+  --canto: rgb(64 145 132 / 0.5);
+  --vidrio: rgb(243 249 250 / 0.66);
+  --reflejo: rgb(255 255 255 / 0.5);
+  --cielo-alto: #a9cfe6;
+  --cielo-bajo: #e3eff1;
+}
+.dark .lp {
+  --alu-claro: #4b5056;
+  --alu-medio: #363a3f;
+  --alu-oscuro: #24272b;
+  --alu-linea: rgb(0 0 0 / 0.55);
+  --canto: rgb(110 200 185 / 0.35);
+  --vidrio: rgb(24 31 36 / 0.68);
+  --reflejo: rgb(255 255 255 / 0.06);
+  --cielo-alto: #12283a;
+  --cielo-bajo: #2b4654;
+}
+
+.lp-barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--barra);
+  padding: 0 clamp(16px, 3vw, 40px);
+  background: rgb(var(--superficie) / 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* La portada mide más que la pantalla: en ese sobrante corre la hoja y, ya abierta, se queda quieta un rato. */
+.lp-portada {
+  --abre: 0;
+  --seguro: 0;
+  height: 340vh;
+  margin-top: calc(var(--barra) * -1);
+}
+.lp-fijo {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 560px;
+  padding-top: var(--barra);
+}
+
+/* Marco: perfil de aluminio con el riel arriba y abajo. */
+.lp-marco {
+  height: 100%;
+  padding: 18px 14px;
+  background:
+    linear-gradient(var(--alu-linea), var(--alu-linea)) 0 8px / 100% 1px no-repeat,
+    linear-gradient(var(--alu-linea), var(--alu-linea)) 0 calc(100% - 8px) / 100% 1px no-repeat,
+    linear-gradient(var(--alu-claro), var(--alu-medio) 3%, var(--alu-medio) 97%, var(--alu-oscuro));
+}
+.lp-vano {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(var(--cielo-alto), var(--cielo-bajo) 75%);
+  box-shadow: 0 0 0 1px var(--alu-linea);
+}
+.lp-vano::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 6px 14px -6px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--alu-linea);
+}
+
+/* Hojas: cuatro perfiles alrededor del vidrio. */
+.lp-hoja {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% + var(--perfil) / 2);
+  border: solid;
+  border-width: 30px var(--perfil);
+  border-color: var(--alu-claro) var(--alu-medio) var(--alu-oscuro) var(--alu-medio);
+  border-image: linear-gradient(100deg, var(--alu-claro), var(--alu-medio) 30%, var(--alu-claro) 55%, var(--alu-oscuro)) 1;
+}
+.lp-fija {
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  box-shadow: 8px 0 24px -8px rgb(0 0 0 / 0.35), 0 0 0 1px var(--alu-linea);
+}
+.lp-corre {
+  right: 0;
+  z-index: 2;
+  will-change: transform;
+  /* Se guarda detrás de la fija y deja a la vista solo el perfil de la manija. */
+  transform: translate3d(calc(var(--abre) * (var(--perfil) * 2 - 100%)), 0, 0);
+  box-shadow: 0 0 0 1px var(--alu-linea);
+}
+.lp-hoja > .lp-vidrio {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(112deg, transparent 22%, var(--reflejo) 22.2%, transparent 40%, transparent 58%, var(--reflejo) 58.2%, transparent 66%),
+    var(--vidrio);
+  backdrop-filter: blur(20px) saturate(130%);
+  box-shadow: inset 0 0 0 1px var(--canto), inset 0 0 0 3px rgb(255 255 255 / 0.12), inset 0 0 26px -8px var(--canto);
+}
+
+/* Manija embutida: el seguro gira antes de que la hoja se mueva. */
+.lp-manija {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--perfil) * -1 + 10px);
+  width: 24px;
+  height: 116px;
+  margin-top: -58px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.2));
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.4);
+  cursor: pointer;
+}
+/* Zona cómoda para el dedo, más ancha que la manija. */
+.lp-manija::before {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+}
+.lp-manija:focus-visible {
+  outline: 3px solid rgb(var(--apple-azul));
+  outline-offset: 3px;
+}
+.lp-seguro {
+  position: absolute;
+  left: 8px;
+  top: 28px;
+  width: 8px;
+  height: 34px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #fff, var(--alu-medio));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  transform-origin: 50% 100%;
+  transform: rotate(calc(var(--seguro) * 180deg));
+}
+
+.lp-texto {
+  position: relative;
+  padding: 24px clamp(20px, 4vw, 64px);
+}
+.lp-titulo {
+  max-width: 11ch;
+  font-size: clamp(2.5rem, min(5.2vw, 10vh), 5.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: rgb(var(--gris-900));
+}
+.lp-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(20px, 3.4vh, 32px);
+}
+.lp-bajada {
+  max-width: 34ch;
+  margin-top: clamp(12px, 2.4vh, 24px);
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  line-height: 1.45;
+  color: rgb(var(--gris-700));
+}
+
+/* Al final la misma ventana se cierra. */
+.lp-cierre {
+  height: 280vh;
+  margin-top: 0;
+}
+
+/* Lo que hay detrás del vidrio, centrado en el hueco que deja la hoja. */
+.lp-vista {
+  position: absolute;
+  inset: 0 0 0 calc(50% + var(--perfil) * 1.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 2.6vw, 44px);
+}
+.lp-pantalla {
+  container-type: inline-size;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 30px 70px -24px rgb(10 40 60 / 0.5);
+}
+.lp-cifras {
+  display: none;
+}
+@container (min-width: 440px) {
+  .lp-cifras {
+    display: grid;
+  }
+}
+
+/* Celular y tableta vertical: el título queda en el vidrio fijo de arriba y la hoja corre abajo. */
+@media (max-width: 899px) {
+  .lp {
+    --barra: 54px;
+    --perfil: 34px;
+  }
+  .lp-portada {
+    height: 270vh;
+  }
+  .lp-cierre {
+    height: 230vh;
+  }
+  .lp-marco {
+    padding: 12px 8px;
+  }
+  .lp-vano {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .lp-hoja {
+    border-width: 16px;
+  }
+  .lp-fija {
+    position: relative;
+    grid-row: 1;
+    width: 100%;
+    box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.35), 0 0 0 1px var(--alu-linea);
+  }
+  .lp-corre,
+  .lp-vista {
+    position: relative;
+    grid-area: 2 / 1;
+    inset: auto;
+    width: 100%;
+  }
+  .lp-corre {
+    border-right-width: var(--perfil);
+    transform: translate3d(calc(var(--abre) * (var(--perfil) - 100%)), 0, 0);
+  }
+  .lp-vista {
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px 12px 12px calc(var(--perfil) + 12px);
+  }
+  .lp-manija {
+    right: calc(var(--perfil) * -1 + 6px);
+    width: 22px;
+    height: 88px;
+    margin-top: -44px;
+  }
+  .lp-seguro {
+    left: 7px;
+    top: 16px;
+    height: 28px;
+  }
+  .lp-texto {
+    padding: 18px 14px;
+  }
+  .lp-titulo {
+    max-width: 13ch;
+    font-size: clamp(2rem, 9.6vw, 2.75rem);
+  }
+  .lp-texto :is(a) {
+    padding-inline: 18px;
+  }
+}
+
+/* Con menos movimiento la ventana aparece abierta y la portada no se queda fija. */
+@media (prefers-reduced-motion: reduce) {
+  .lp-portada {
+    --abre: 1;
+    --seguro: 1;
+    height: auto;
+  }
+  .lp-cierre {
+    --abre: 0;
+    --seguro: 0;
+  }
+  .lp-fijo {
+    position: relative;
+  }
+}
