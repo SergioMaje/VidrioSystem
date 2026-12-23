@@ -38,43 +38,132 @@
   height: var(--barra);
   padding: 0 clamp(16px, 3vw, 40px);
 }
-/* El vidrio va en una capa aparte: así el menú del celular también puede desenfocar lo de atrás. */
+/* El riel de arriba de una corrediza: aluminio cepillado con la ranura por donde ruedan las hojas. */
+.lp-barra {
+  --riel-a: #f3f5f6;
+  --riel-b: #ccd1d6;
+  --riel-c: #dfe3e6;
+  --riel-veta: rgb(40 50 60 / 0.045);
+  --riel-filo: rgb(255 255 255 / 0.95);
+  --ranura: linear-gradient(#3c4349, #858d94 60%, #f7f8f9 75%);
+}
+.dark .lp-barra {
+  --riel-a: #44484d;
+  --riel-b: #2a2d31;
+  --riel-c: #363a3e;
+  --riel-veta: rgb(0 0 0 / 0.16);
+  --riel-filo: rgb(255 255 255 / 0.26);
+  --ranura: linear-gradient(#050607, #16181a 60%, #565b60 75%);
+}
 .lp-barra::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(rgb(var(--superficie) / 0.82), rgb(var(--superficie) / 0.64));
-  backdrop-filter: blur(24px) saturate(180%);
-  /* Canto de la lámina: filo de luz, línea verde y la sombra que deja sobre la página. */
+  background:
+    var(--ranura) 0 5px / 100% 5px no-repeat,
+    linear-gradient(var(--riel-filo), transparent 3px),
+    repeating-linear-gradient(transparent 0 1px, var(--riel-veta) 1px 2px, transparent 2px 5px, rgb(255 255 255 / 0.07) 5px 6px),
+    linear-gradient(180deg, transparent 78%, rgb(20 28 36 / 0.13)),
+    linear-gradient(97deg, var(--riel-b), var(--riel-a) 17%, var(--riel-c) 34%, var(--riel-a) 52%, var(--riel-b) 71%, var(--riel-a) 88%, var(--riel-c));
   box-shadow:
-    inset 0 -1px 0 rgb(255 255 255 / 0.55),
-    0 1px 0 var(--canto),
-    0 10px 24px -14px rgb(10 25 35 / 0.4);
+    inset 0 -1px 0 rgb(255 255 255 / 0.35),
+    0 1px 0 rgb(20 28 36 / 0.5),
+    0 12px 22px -12px rgb(10 25 35 / 0.5);
 }
-.dark .lp-barra::before { box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.1), 0 1px 0 var(--canto), 0 10px 24px -14px rgb(0 0 0 / 0.8); }
-.lp-menu { display: flex; gap: 2px; }
+.lp-menu { position: relative; display: flex; gap: 2px; height: 100%; align-items: center; }
 .lp-menu a {
   position: relative;
-  padding: 8px 13px;
-  border-radius: 999px;
+  padding: 10px 14px;
+  border-radius: 8px;
   font-size: 14px;
-  color: rgb(var(--gris-700));
-  transition: color 160ms, background-color 160ms;
+  font-weight: 500;
+  color: rgb(var(--gris-800));
+  /* Letra grabada en el metal. */
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
+  transition: color 160ms;
 }
-.lp-menu a:hover { color: rgb(var(--gris-900)); background: rgb(var(--gris-900) / 0.06); }
-.lp-menu a[aria-current] { color: rgb(var(--gris-900)); font-weight: 500; }
-.lp-menu a::after {
+.dark .lp-menu a { text-shadow: 0 -1px 0 rgb(0 0 0 / 0.7); }
+.lp-menu a:hover,
+.lp-menu a[aria-current] { color: rgb(var(--gris-900)); }
+/* La palabra activa se lee por encima del reflejo; el puntero pasa a la hoja, que se puede arrastrar. */
+.lp-menu a[aria-current] { z-index: 1; }
+@media (min-width: 900px) { .lp-menu a[aria-current] { pointer-events: none; } }
+
+/* La hoja: un vidrio colgado de dos rodachinas que corre hasta la sección que se está viendo. */
+.lp-corredera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 90px);
+  height: 74px;
+  transform: translate3d(var(--x, 0px), var(--y, -80px), 0) rotate(var(--giro, 0deg));
+  transform-origin: 50% 8px;
+  touch-action: none;
+  cursor: grab;
+}
+.lp-corredera:active { cursor: grabbing; }
+.lp-corredera-vidrio {
+  position: absolute;
+  inset: 13px 0 0;
+  overflow: hidden;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.62) 22.5% 37%, transparent 37.5% 43%, rgb(255 255 255 / 0.4) 43.5% 48%, transparent 48.5%),
+    linear-gradient(rgb(214 240 238 / 0.32), rgb(196 230 226 / 0.2));
+  backdrop-filter: brightness(1.07) saturate(1.25);
+  /* Canto pulido: filo blanco arriba, verde en los lados y más grueso abajo. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 1px 0 0 rgb(120 190 176 / 0.75),
+    inset -1px 0 0 rgb(74 150 135 / 0.8),
+    inset 0 -3px 0 -1px rgb(66 158 138 / 0.85),
+    inset 0 -4px 3px -1px rgb(255 255 255 / 0.55),
+    0 1px 1px rgb(10 30 35 / 0.25),
+    0 10px 14px -5px rgb(10 30 35 / 0.42);
+}
+.dark .lp-corredera-vidrio {
+  background:
+    linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.17) 22.5% 37%, transparent 37.5% 43%, rgb(255 255 255 / 0.1) 43.5% 48%, transparent 48.5%),
+    linear-gradient(rgb(150 205 200 / 0.13), rgb(120 180 172 / 0.09));
+}
+/* Cuánto falta de la sección, marcado en el canto de abajo. */
+.lp-corredera-vidrio::after {
   content: '';
   position: absolute;
-  inset: auto 13px 2px;
-  height: 2px;
-  border-radius: 2px;
+  inset: auto 0 0;
+  height: 3px;
   background: rgb(var(--apple-azul));
-  transform: scaleX(0);
-  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: scaleX(var(--parte, 0));
+  transform-origin: 0 50%;
 }
-.lp-menu a[aria-current]::after { transform: none; }
+.lp-rodachina {
+  position: absolute;
+  top: 1px;
+  left: 18%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #23272a 0 1.6px, transparent 2px),
+    conic-gradient(from var(--rueda, 0deg), #fff, #8d959c, #f4f6f7, #7d858c, #fff, #8d959c, #f4f6f7, #7d858c, #fff);
+  box-shadow: 0 0 0 1px rgb(20 28 36 / 0.55), 0 1px 2px 1px rgb(10 20 28 / 0.4);
+}
+.lp-rodachina + .lp-rodachina { left: 82%; }
+/* La grapa que une la rodachina con el vidrio. */
+.lp-rodachina::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 3.5px;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px 1px 2px 2px;
+  background: linear-gradient(90deg, #8b939a, #f2f4f5 45%, #9aa2a9);
+  box-shadow: 0 0 0 0.5px rgb(20 28 36 / 0.5);
+}
+
 .lp-barra-fin { display: flex; align-items: center; gap: 6px; }
 .lp-entrar {
   padding: 8px 16px;
@@ -82,8 +171,10 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  color: rgb(var(--gris-100));
-  background: rgb(var(--gris-900));
+  color: #fff;
+  /* Herraje negro mate atornillado al riel. */
+  background: linear-gradient(#3b3f43, #17191b 45%, #24272a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 1px rgb(8 10 12 / 0.75), 0 2px 4px rgb(10 20 28 / 0.4);
   transition: opacity 160ms, transform 160ms;
 }
 .lp-entrar:hover { opacity: 0.86; }
@@ -105,25 +196,39 @@
   .lp-abrir span { width: 20px; height: 2px; border-radius: 2px; background: rgb(var(--gris-900)); transition: transform 240ms; }
   [data-abierto] .lp-abrir span:first-child { transform: translateY(4.5px) rotate(45deg); }
   [data-abierto] .lp-abrir span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+  .lp-corredera { display: none; }
+  /* El menú baja como una persiana: cada enlace es una lama que gira hasta quedar de frente. */
   .lp-menu {
     position: absolute;
-    inset: calc(100% + 1px) 0 auto;
+    inset: 100% 0 auto;
     z-index: -2;
     flex-direction: column;
+    align-items: stretch;
     gap: 0;
-    padding: 8px clamp(16px, 3vw, 40px) 20px;
-    background: rgb(var(--superficie) / 0.86);
-    backdrop-filter: blur(28px) saturate(180%);
-    border-radius: 0 0 24px 24px;
-    box-shadow: 0 24px 48px -20px rgb(10 25 35 / 0.45);
+    height: auto;
+    padding: 6px 10px 12px;
+    perspective: 700px;
     visibility: hidden;
-    opacity: 0;
-    transform: translateY(-12px);
-    transition: opacity 180ms, transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 240ms;
+    transition: visibility 0s 420ms;
   }
-  [data-abierto] .lp-menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
-  .lp-menu a { padding: 13px 4px; border-radius: 10px; font-size: 18px; }
-  .lp-menu a::after { inset: auto auto 8px 4px; width: 22px; }
+  [data-abierto] .lp-menu { visibility: visible; transition-delay: 0s; }
+  .lp-menu a {
+    padding: 14px 18px;
+    border-radius: 4px;
+    font-size: 18px;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.55), transparent 3px, transparent calc(100% - 4px), rgb(20 28 36 / 0.22)),
+      repeating-linear-gradient(transparent 0 1px, var(--riel-veta) 1px 2px, transparent 2px 5px),
+      linear-gradient(97deg, var(--riel-b), var(--riel-a) 26%, var(--riel-c) 58%, var(--riel-a) 80%, var(--riel-b));
+    box-shadow: 0 6px 14px -4px rgb(10 25 35 / 0.45), 0 0 0 0.5px rgb(20 28 36 / 0.4);
+    opacity: 0;
+    transform: rotateX(-86deg);
+    transform-origin: 50% 0;
+    transition: transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1.15), opacity 120ms;
+    transition-delay: calc((5 - var(--i)) * 18ms);
+  }
+  [data-abierto] .lp-menu a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms); }
+  .lp-menu a[aria-current] { box-shadow: inset 4px 0 0 rgb(var(--apple-azul)), 0 6px 14px -4px rgb(10 25 35 / 0.45), 0 0 0 0.5px rgb(20 28 36 / 0.4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-barra *, .lp-barra *::after { transition: none !important; }
