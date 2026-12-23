@@ -1,4 +1,4 @@
-import { LinearToneMapping, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Texture, WebGLRenderer, type Mesh, type Object3D } from 'three'
+import { DirectionalLight, LinearToneMapping, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Mesh, type Object3D } from 'three'
 import { CLARO, crearKit, MATE, OSCURO, type Kit, type Paleta } from './materiales'
 import { escucharMedidas, escucharTarimas, type NombreEscena, type Tarima } from './puente'
 
@@ -44,6 +44,14 @@ interface Puesta {
 const pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const ocioso = () => new Promise<void>((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 30)))
 
+/** Muestras que se suman al quedar quieta la página: como una foto con larga exposición. */
+const MUESTRAS = 16
+/** Punto `i` de un disco lleno parejo (espiral de Vogel), de radio 1. */
+const enDisco = (i: number, n: number) => {
+  const r = Math.sqrt((i + 0.5) / n)
+  return [Math.cos(i * 2.39996) * r, Math.sin(i * 2.39996) * r]
+}
+
 const RATON_FINO = '(hover: hover) and (pointer: fine)'
 const QUIETO = '(prefers-reduced-motion: reduce)'
 
@@ -76,7 +84,8 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
   // En movimiento, hasta 1,7 millones de píxeles por cuadro: lo que una gráfica integrada sostiene.
   let escala = Math.min(tope, Math.sqrt(1.7e6 / (window.innerWidth * window.innerHeight)))
   let lentos = 0
-  let nitida = false
+  /** Qué muestra sigue; -1 mientras algo se mueve. */
+  let muestra = -1
   let repaso = 0
   let antes = 0
 
@@ -168,12 +177,39 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
     return { w, h, raiz, marco: m ? { x: m.left - caja.left, y: m.top - caja.top, w: m.width, h: m.height } : { x: 0, y: 0, w, h } }
   }
 
-  const dibujar = (p: Puesta, e: Escena3D) => {
+  const lado = new Vector3()
+  const alto = new Vector3()
+  const fijo = new Vector3()
+  /**
+   * Corre un poco la cámara (menos de un píxel) y el sol (por su disco). El promedio de las muestras
+   * da bordes limpios y sombras que nacen firmes donde algo se apoya y se abren al alejarse. Una de
+   * cada cinco viene de otra parte del cielo: eso oscurece los rincones. Devuelve cómo dejar el sol.
+   */
+  const correr = (e: Escena3D, i: number, pw: number, ph: number) => {
+    const [a, b] = enDisco((i * 7) % MUESTRAS, MUESTRAS)
+    const m = e.camara.projectionMatrix
+    m.elements[8] += (a * 1.1) / pw
+    m.elements[9] += (b * 1.1) / ph
+    e.camara.projectionMatrixInverse.copy(m).invert()
+    const luz = e.escena.children.find((o): o is DirectionalLight => o instanceof DirectionalLight && o.castShadow)
+    if (!luz) return () => {}
+    fijo.copy(luz.position)
+    alto.copy(luz.position).sub(luz.target.position)
+    const radio = alto.length() * (i % 5 === 4 ? 0.7 : 0.05)
+    alto.normalize()
+    lado.set(0, 1, 0).cross(alto).normalize()
+    alto.cross(lado)
+    const [x, y] = enDisco(i, MUESTRAS)
+    luz.position.addScaledVector(lado, x * radio).addScaledVector(alto, y * radio)
+    return () => { luz.position.copy(fijo) }
+  }
+
+  const dibujar = (p: Puesta, e: Escena3D, i = -1) => {
     const { raiz, avance } = p.tarima
     const w = p.lienzo.clientWidth
     const h = p.lienzo.clientHeight
     if (!w || !h) return false
-    const calidad = nitida ? tope : escala
+    const calidad = i >= 0 ? tope : escala
     const pw = Math.round(w * calidad)
     const ph = Math.round(h * calidad)
     const tam = render.domElement
@@ -191,7 +227,10 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
     // El mapeo neutro cuida los blancos de día, pero de noche aplasta los muros a negro.
     render.toneMapping = oscuro ? LinearToneMapping : NeutralToneMapping
     render.toneMappingExposure = e.exposicion ?? 1
+    const devolver = i > 0 ? correr(e, i, pw, ph) : null
     render.render(e.escena, e.camara)
+    devolver?.()
+    p.pincel.globalAlpha = i > 0 ? 1 / (i + 1) : 1
     p.pincel.drawImage(render.domElement, 0, 0)
     raiz.dataset.tres = 'si'
     return true
@@ -221,10 +260,17 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
       p.sucia = !dibujar(p, e)
       dibujadas++
     })
-    if (nitida) nitida = false
-    else if (dibujadas && escala < tope) {
+    if (dibujadas) {
+      muestra = -1
       window.clearTimeout(repaso)
-      repaso = window.setTimeout(() => { nitida = true; ensuciar() }, 160)
+      repaso = window.setTimeout(() => { muestra = 0; pedir() }, 160)
+    } else if (muestra >= 0) {
+      puestas.forEach((p) => {
+        const e = escenas.get(clave(p.tarima.nombre))
+        if (p.visible && e && e !== 'armando' && !tapada(p.tarima.raiz)) dibujar(p, e, muestra)
+      })
+      muestra = muestra + 1 < MUESTRAS ? muestra + 1 : -1
+      if (muestra > 0) sigue = true
     }
     // Solo cuentan los cuadros seguidos: una pausa no significa que el equipo sea lento.
     if (dibujadas && ahora - antes < 100) {

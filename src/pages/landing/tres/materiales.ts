@@ -131,6 +131,8 @@ export function crearVidrio(color: string, opacidad: number, brillo: number): Me
     s.uniforms.uBrillo = uBrillo
     s.fragmentShader = s.fragmentShader
       .replace('void main() {', `uniform float uBrillo;
+float azar2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pasada(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(azar2(i), azar2(i + vec2(1, 0)), f.x), mix(azar2(i + vec2(0, 1)), azar2(i + 1.0), f.x), f.y); }
 float franja(float x, float a, float b, float f) { return smoothstep(a - f, a + f, x) * (1.0 - smoothstep(b - f, b + f, x)); }
 void main() {`)
       .replace('#include <opaque_fragment>', `
@@ -142,6 +144,9 @@ void main() {`)
   float s = q.x + q.y * 0.42;
   float hoja = franja(s, -2.6, -0.9, 0.05) + franja(s, -0.72, -0.1, 0.05) * 0.7 + franja(s, 2.2, 3.4, 0.08) * 0.8;
   hoja *= smoothstep(-3.4, 1.8, q.y) * step(0.0, rebote.z * sign(cameraPosition.z - mundo.z + 1e-4));
+  // Las pasadas del trapo: solo se alcanzan a ver donde pega la luz.
+  float trapo = pasada(vec2(mundo.x * 5.0 + mundo.y * 9.0, mundo.y * 2.6 - mundo.x)) * 0.6 + pasada(mundo.xy * vec2(26.0, 7.0)) * 0.4;
+  hoja *= 0.84 + 0.24 * trapo;
   vec3 reflejo = totalSpecular + vec3(0.93, 0.97, 1.0) * hoja * fres * uBrillo;
   // El vidrio limpio no blanquea lo de atrás: lo oscurece apenas, con su tinte.
   gl_FragColor = vec4(totalDiffuse * opacity * 0.3 + reflejo, mix(opacity, 1.0, fres));`)

@@ -1,7 +1,7 @@
 import { Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { Marco, paredConVano, seccionTubo, tirador } from './geometria'
-import { MATE } from './materiales'
+import { MATE, sombraContacto } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { vinilo, type Vinilo } from './papeles'
 import { bloque, cilindro, Hoja, lamina, sol, VentanaCorrediza } from './piezas'
@@ -128,6 +128,15 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const cojin = bloque(0.62, 0.1, 0.34, kit.pared(pal.oscuro ? '#50606a' : '#8fa8b0', 6, 1.4), 0.045)
   cojin.position.set(-0.28, PISO + 0.475, 0.3)
   fin.add(cojin)
+  // La banca tapa la luz de la ventana: sombra ancha bajo el asiento y una corta en cada pata.
+  const bajo = sombraContacto(kit, 2, 0.95, pal.oscuro ? 0.7 : 0.42)
+  bajo.position.set(0.1, PISO + 0.003, 0.36)
+  fin.add(bajo)
+  for (const x of [-0.55, 0.75]) for (const z of [0.18, 0.42]) {
+    const pie = sombraContacto(kit, 0.13, 0.13, pal.oscuro ? 0.8 : 0.6)
+    pie.position.set(x, PISO + 0.004, z + 0.008)
+    fin.add(pie)
+  }
 
   return {
     escena,
