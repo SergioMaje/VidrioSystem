@@ -46,7 +46,7 @@ function pintar(el: HTMLElement, p: number) {
 /** Un pasillo de puertas batientes: cada una se abre hacia quien mira y deja pasar al siguiente paso. */
 export function DelPedidoALaEntrega() {
   return (
-    <Escena clase="lp-pedido" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
+    <Escena nombre="pedido" id="pedidos" clase="lp-pedido" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
       <div className="lp-pasillo">
         <div className="lp-instalada"><Ventana3D /></div>
         {PUERTAS.map((d, k) => (

@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { avisarAvance } from './tres/puente'
 
 const MENOS_MOVIMIENTO = '(prefers-reduced-motion: reduce)'
 
@@ -25,6 +26,7 @@ export function menosMovimiento(): boolean {
  * Avance (0 a 1) del scroll dentro de una sección más alta que la pantalla, con su contenido
  * fijo (`sticky`). `pintar` escribe variables CSS directo en el elemento, sin pasar por React,
  * para no volver a dibujar la página en cada cuadro. Con movimiento reducido vale siempre 1.
+ * `data-cola` en la sección son las pantallas que sigue quieta al final, mientras la siguiente la cubre.
  * Con `inercia` (ms) el avance persigue al scroll y frena suave en vez de ir pegado a él.
  */
 export function useAvanceScroll(
@@ -51,7 +53,7 @@ export function useAvanceScroll(
         return
       }
       if (!lejos) delete el.dataset.lejos
-      const recorrido = caja.height - window.innerHeight
+      const recorrido = caja.height - window.innerHeight * (1 + Number(el.dataset.cola ?? 0))
       const quieto = consulta.matches || recorrido <= 0
       const meta = quieto ? 1 : tramo(-caja.top, 0, recorrido)
       if (quieto || !inercia || actual === null) {
@@ -64,6 +66,7 @@ export function useAvanceScroll(
       }
       antes = ahora
       pintar(el, actual)
+      avisarAvance(el, actual)
       if (actual !== meta) pedir()
     }
     const pedir = () => {

@@ -47,7 +47,7 @@ const Punto = ({ color, children }: { color: string; children: ReactNode }) => (
 /** Una ventana proyectante se levanta y deja ver el cierre del día, la cartera y el resultado. */
 export function CajaYCartera() {
   return (
-    <Escena clase="lp-caja" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
+    <Escena nombre="caja" id="caja" clase="lp-caja" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
       <div className="lp-proyectante">
         <Tablero
           titulo="Cierre de caja"

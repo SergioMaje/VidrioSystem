@@ -1,9 +1,10 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BotonDemostracion } from './BotonDemostracion'
 import { Corrediza } from './Corrediza'
+import { registrarTarima } from './tres/puente'
 import { poner, suavizar, tramo, useAvanceScroll } from './useAvanceScroll'
 
 const PREGUNTAS = [
@@ -31,7 +32,8 @@ const PREGUNTAS = [
 
 export function Preguntas() {
   return (
-    <section className="lp-preguntas" aria-labelledby="lp-preguntas">
+    <section id="preguntas" className="lp-preguntas-hoja" aria-labelledby="lp-preguntas">
+      <div className="lp-preguntas">
       <h2 id="lp-preguntas" className="lp-paso-titulo">Preguntas frecuentes</h2>
       <div>
         {PREGUNTAS.map(({ p, r }) => (
@@ -40,6 +42,7 @@ export function Preguntas() {
             <p>{r}</p>
           </details>
         ))}
+      </div>
       </div>
     </section>
   )
@@ -56,6 +59,7 @@ export function Cierre() {
     }, []),
     260,
   )
+  useEffect(() => (ref.current ? registrarTarima(ref.current, 'cierre') : undefined), [])
   return (
     <section ref={ref} className="lp-portada lp-cierre" aria-labelledby="lp-cierre">
       <Corrediza>

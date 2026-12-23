@@ -1,8 +1,8 @@
 /* Escenas del pedido, el inventario, la caja y el equipo. Usan las piezas de medidas.css. */
-.lp-pedido { height: 800vh; }
-.lp-inventario { height: 620vh; }
-.lp-caja { height: 620vh; }
-.lp-equipo { height: 640vh; }
+.lp-pedido { height: 720vh; }
+.lp-inventario { height: 560vh; }
+.lp-caja { height: 540vh; }
+.lp-equipo { height: 580vh; }
 
 .lp-esmerilado {
   --cara: linear-gradient(115deg, var(--esmeril-a), var(--esmeril-b) 38%, var(--esmeril-a) 39%, var(--esmeril-a));
@@ -183,6 +183,15 @@
 .lp-division-total,
 .lp-division-total b { font-weight: 600 !important; color: rgb(var(--gris-900)); }
 
+.lp-preguntas-hoja {
+  position: relative;
+  border-radius: 28px 28px 0 0;
+  background: rgb(var(--gris-100));
+  box-shadow: 0 -24px 60px -20px rgb(10 25 35 / 0.35);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-preguntas-hoja { margin-top: -100vh; }
+}
 .lp-preguntas {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -210,13 +219,61 @@
 .lp-preguntas details[open] summary svg { transform: rotate(180deg); }
 .lp-preguntas details p { max-width: 60ch; padding: 0 4px 22px; font-size: 16px; line-height: 1.55; color: rgb(var(--gris-600)); }
 
-.lp-pie { padding: 28px; text-align: center; font-size: 13px; color: rgb(var(--gris-500)); }
+/* Pie: vidrio esmerilado frente a la ciudad de noche. Las letras muestran nítida la misma imagen
+   que alrededor está borrosa. */
+.lp-pie {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(56px, 9vh, 104px) clamp(20px, 4.5vw, 72px) 28px;
+  color: #fff;
+  background: #10141f;
+}
+.lp-pie::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background: var(--noche) 40% 60% / cover;
+  filter: blur(26px) saturate(1.1);
+}
+.lp-pie::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(12 16 30 / 0.74), rgb(12 16 30 / 0.5) 60%, rgb(12 16 30 / 0.72));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 2px 0 var(--canto);
+}
+.lp-pie-arriba { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; }
+.lp-pie-marca { display: grid; justify-items: start; gap: 16px; }
+.lp-pie-marca p { max-width: 30ch; font-size: 16px; line-height: 1.5; color: rgb(255 255 255 / 0.82); }
+.lp-pie nav { display: grid; grid-template-columns: repeat(2, auto); grid-auto-rows: min-content; gap: 2px 56px; }
+.lp-pie nav a { padding: 7px 0; font-size: 15px; color: rgb(255 255 255 / 0.82); border-radius: 6px; }
+.lp-pie nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.lp-pie-nombre {
+  margin: clamp(40px, 9vh, 104px) 0 0 -0.04em;
+  font-size: 16.6vw;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12)), var(--noche) 50% 64% / cover;
+  background-clip: text;
+  -webkit-background-clip: text;
+  /* Canto pulido del corte: luz abajo, sombra arriba. */
+  filter: brightness(1.35) drop-shadow(0 1px 0 rgb(255 255 255 / 0.35)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.45));
+  user-select: none;
+}
+.lp-pie-legal a { text-decoration: underline; text-underline-offset: 3px; }
+.lp-pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; margin-top: 20px; font-size: 13px; color: rgb(255 255 255 / 0.74); }
 
 @media (max-width: 899px) {
-  .lp-pedido { height: 640vh; }
+  .lp-pedido { height: 620vh; }
   .lp-inventario,
   .lp-caja,
-  .lp-equipo { height: 500vh; }
+  .lp-equipo { height: 480vh; }
   .lp-preguntas { grid-template-columns: minmax(0, 1fr); }
   .lp-preguntas summary { font-size: 16px; }
 }

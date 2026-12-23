@@ -1,6 +1,7 @@
-import { useCallback, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { menosMovimiento, useAvanceScroll } from './useAvanceScroll'
+import { registrarTarima, type NombreEscena } from './tres/puente'
 
 export interface Paso {
   titulo: string
@@ -14,6 +15,8 @@ type Pintar = (el: HTMLElement, avance: number) => void
 const INERCIA = 260
 
 interface EscenaProps {
+  /** Cuál escena de `tres/` se dibuja aquí cuando carga el 3D. */
+  nombre: NombreEscena
   id?: string
   /** Clase de la sección; define su alto, que es el recorrido de la animación. */
   clase: string
@@ -34,7 +37,7 @@ const seguirPreferencia = (avisar: () => void) => {
 }
 
 /** Textos a un lado y una escena en 3D al otro, contados con el scroll. Con menos movimiento, en pasos quietos. */
-export function Escena({ id, clase, pasos, inicio, quietos, pintar, children }: EscenaProps) {
+export function Escena({ nombre, id, clase, pasos, inicio, quietos, pintar, children }: EscenaProps) {
   const quieta = useSyncExternalStore(seguirPreferencia, menosMovimiento)
   const conPaso = useCallback<Pintar>((el, p) => {
     let paso = 0
@@ -47,34 +50,42 @@ export function Escena({ id, clase, pasos, inicio, quietos, pintar, children }: 
     return (
       <section id={id}>
         {pasos.map((p, i) => (
-          <PasoQuieto key={p.titulo} paso={p} i={i} avance={quietos[i]} pintar={conPaso}>{children}</PasoQuieto>
+          <PasoQuieto key={p.titulo} nombre={nombre} paso={p} i={i} avance={quietos[i]} pintar={conPaso}>{children}</PasoQuieto>
         ))}
       </section>
     )
   }
-  return <Animada id={id} clase={clase} pasos={pasos} pintar={conPaso}>{children}</Animada>
+  return <Animada nombre={nombre} id={id} clase={clase} pasos={pasos} pintar={conPaso}>{children}</Animada>
 }
 
-function Animada({ id, clase, pasos, pintar, children }: Pick<EscenaProps, 'id' | 'clase' | 'pasos' | 'pintar' | 'children'>) {
+function Animada({ nombre, id, clase, pasos, pintar, children }: Pick<EscenaProps, 'nombre' | 'id' | 'clase' | 'pasos' | 'pintar' | 'children'>) {
   const ref = useRef<HTMLElement>(null)
   useAvanceScroll(ref, pintar, INERCIA)
+  useEffect(() => (ref.current ? registrarTarima(ref.current, nombre) : undefined), [nombre])
   return (
-    <section ref={ref} id={id} className={cn('lp-recorrido', clase)}>
-      <div className="lp-escena">
-        <div className="lp-pasos">{pasos.map((p, i) => <Texto key={p.titulo} paso={p} i={i} />)}</div>
-        <Tarima>{children}</Tarima>
+    <section ref={ref} id={id} className={cn('lp-recorrido', clase)} data-cola="1">
+      <div className="lp-cuadro">
+        <canvas className="lp-lienzo" aria-hidden />
+        <div className="lp-escena">
+          <div className="lp-pasos">{pasos.map((p, i) => <Texto key={p.titulo} paso={p} i={i} />)}</div>
+          <Tarima>{children}</Tarima>
+        </div>
       </div>
     </section>
   )
 }
 
-function PasoQuieto({ paso, i, avance, pintar, children }: { paso: Paso; i: number; avance: number; pintar: Pintar; children: ReactNode }) {
+function PasoQuieto({ nombre, paso, i, avance, pintar, children }: { nombre: NombreEscena; paso: Paso; i: number; avance: number; pintar: Pintar; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { if (ref.current) pintar(ref.current, avance) }, [avance, pintar])
+  useEffect(() => (ref.current ? registrarTarima(ref.current, nombre, avance) : undefined), [nombre, avance])
   return (
-    <div ref={ref} className="lp-escena lp-quieta">
-      <div className="lp-pasos"><Texto paso={paso} i={i} /></div>
-      <Tarima>{children}</Tarima>
+    <div ref={ref} className="lp-cuadro lp-quieta">
+      <canvas className="lp-lienzo" aria-hidden />
+      <div className="lp-escena">
+        <div className="lp-pasos"><Texto paso={paso} i={i} /></div>
+        <Tarima>{children}</Tarima>
+      </div>
     </div>
   )
 }

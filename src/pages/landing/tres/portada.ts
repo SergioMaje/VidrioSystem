@@ -1,0 +1,227 @@
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import { suavizar, tramo } from '../useAvanceScroll'
+import { losa, Marco, paredConVano, seccionRiel } from './geometria'
+import { crearVidrio, lienzo } from './materiales'
+import type { Constructor, Encuadre } from './motor'
+import { pantallaCotizaciones } from './papeles'
+import { desagues, Hoja, lamina, sol, tornillo } from './piezas'
+import dia from './img/ciudad-dia.webp'
+import noche from './img/ciudad-noche.webp'
+
+/** Alto de la ventana en metros y distancia de quien mira. */
+const ALTO = 2.4
+const LEJOS = 4.2
+const FONDO = -14
+
+export interface Paisaje extends Texture {
+  /** `razon`: ancho sobre alto. `horizonte`: a qué altura de la foto está, de abajo (0) a arriba (1). */
+  userData: { razon: number; horizonte: number }
+}
+
+/** La ciudad vista desde un piso alto. Fotos de Tony Hisgett y Darren Johnson, CC BY 2.0: el crédito va en el pie. */
+export const cargarPaisaje = async (deNoche: boolean): Promise<Paisaje> => {
+  const t = await new TextureLoader().loadAsync(deNoche ? noche : dia) as Texture as Paisaje
+  t.userData = { razon: t.image.width / t.image.height, horizonte: deNoche ? 0.341 : 0.587 }
+  t.colorSpace = SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+
+/**
+ * La corrediza de la portada. La página manda en la composición: cada perfil toma la medida y el
+ * lugar de su elemento en HTML, y por eso el título queda pegado al vidrio en cualquier pantalla.
+ */
+export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambiente) => {
+  const escena = new Scene()
+  escena.environment = ambiente
+  escena.environmentIntensity = pal.oscuro ? 0.75 : 0.85
+  const camara = new PerspectiveCamera(32, 1.6, 0.1, 60)
+  const esNoche = alCierre || pal.oscuro
+
+  const mapa = await cargarPaisaje(esNoche)
+  const paisaje = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: mapa, toneMapped: false }))
+  if (pal.oscuro) paisaje.material.color = new Color(0.86, 0.86, 0.9)
+  escena.add(paisaje)
+
+  const luz = sol(escena, pal, -2.4, 3, 3.4, 3.4, esNoche ? 1.5 : 2.2, esNoche ? '#ffd3a6' : '#fff6ea')
+  luz.shadow.radius = 5
+  luz.shadow.normalBias = 0.03
+
+  const muro = new Mesh(undefined, kit.pared(pal.pared, 0.6))
+  muro.receiveShadow = true
+  const ventana = new Group()
+  escena.add(muro, ventana)
+
+  const pantalla = new Group()
+  escena.add(pantalla)
+
+  let firma = ''
+  let ancho = 0
+  let corre: Hoja
+  let correX = 0
+  let seguro: Group
+  let recorrido = 0
+  let movil = false
+  let destino = { x: 0, y: 0 }
+  let k = 1
+
+  const tSello = lienzo(512, 128, (c) => {
+    c.fillStyle = c.strokeStyle = 'rgba(255,255,255,.72)'
+    c.lineWidth = 4
+    c.beginPath()
+    c.roundRect(6, 6, 500, 116, 16)
+    c.stroke()
+    c.textAlign = 'center'
+    c.font = '600 44px "Segoe UI", system-ui, sans-serif'
+    c.fillText('VIDRIO TEMPLADO', 256, 58)
+    c.font = '500 34px "Segoe UI", system-ui, sans-serif'
+    c.fillText('6 mm', 256, 101)
+  })
+  const vidrioMate = kit.esmerilado.clone()
+  vidrioMate.roughness = 0.56
+  // La hoja que corre es transparente: la ciudad se ve desde que abre la página. Es áspera para la
+  // luz del estudio, que si no quema la pantalla blanca de atrás; el reflejo lo pone la franja.
+  const claro = crearVidrio('#8fb9b6', 0.06, 1.9)
+  claro.roughness = 0.9
+  const velo = new MeshBasicMaterial({ color: pal.oscuro ? '#0f1215' : '#ffffff', transparent: true, opacity: pal.oscuro ? 0.55 : 0.58, depthWrite: false, toneMapped: false })
+
+  /** Rehace la ventana cuando cambia el tamaño de la página. */
+  const construir = (e: Encuadre) => {
+    const q = (s: string) => e.raiz.querySelector<HTMLElement>(s)!
+    const caja = q('.lp-fijo').getBoundingClientRect()
+    const vano = q('.lp-vano')
+    const rv = vano.getBoundingClientRect()
+    const fijaEl = q('.lp-fija')
+    const correEl = q('.lp-corre')
+    const uiEl = q('.lp-pantalla')
+    const ui = uiEl.getBoundingClientRect()
+    movil = window.innerWidth < 900
+    ancho = caja.width
+    k = ALTO / caja.height
+    const X = (px: number) => (px - caja.width / 2) * k
+    const Y = (py: number) => (caja.height / 2 - py) * k
+    // Los rectángulos de las hojas van con offset*: así no cuentan el corrimiento de la animación.
+    const rect = (el: HTMLElement) => {
+      const x = rv.left - caja.left + el.offsetLeft
+      const y = rv.top - caja.top + el.offsetTop
+      return { cx: X(x + el.offsetWidth / 2), cy: Y(y + el.offsetHeight / 2), w: el.offsetWidth * k, h: el.offsetHeight * k }
+    }
+    const v = { cx: X(rv.left - caja.left + rv.width / 2), cy: Y(rv.top - caja.top + rv.height / 2), w: rv.width * k, h: rv.height * k }
+
+    ventana.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose() })
+    ventana.clear()
+    pantalla.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); if (o.material instanceof MeshBasicMaterial) o.material.map?.dispose() } })
+    pantalla.clear()
+    muro.geometry.dispose()
+
+    const g = 0.05
+    muro.geometry = paredConVano(14, 8, { x: v.cx, y: v.cy, w: v.w + g * 2 - 0.01, h: v.h + g * 2 - 0.01 }, 0.22)
+    muro.position.z = 0.055
+    const marco = new Marco(seccionRiel(g, 0.17, movil ? [-0.03] : [0.036, -0.036]), kit.aluminio, v.w + g * 2, v.h + g * 2)
+    marco.position.set(v.cx, v.cy, 0)
+    ventana.add(marco)
+
+    const perfil = parseFloat(getComputedStyle(correEl).borderLeftWidth) * k
+    const f = rect(fijaEl)
+    const c = rect(correEl)
+    const fija = new Hoja(kit, f.w, f.h, perfil, 0.05, vidrioMate)
+    fija.position.set(f.cx, f.cy, 0.036)
+    const pelicula = new Mesh(new PlaneGeometry(f.w - perfil * 2, f.h - perfil * 2), velo)
+    pelicula.position.z = 0.005
+    fija.add(pelicula)
+    corre = new Hoja(kit, c.w, c.h, perfil, 0.05, claro)
+    corre.position.set(c.cx, c.cy, movil ? 0 : -0.036)
+    correX = c.cx
+    // Mismo cálculo que el CSS: deja a la vista solo el perfil de la manija.
+    recorrido = perfil * (movil ? 1 : 2) - c.w
+    if (movil) {
+      // En vertical la hoja de arriba es un montante fijo: un travesaño la separa de la que corre.
+      const t = new Mesh(losa(v.w, g * 0.9, 0.12, 0.004), kit.aluminio)
+      t.castShadow = true
+      t.position.set(v.cx, c.cy + c.h / 2 + 0.004, 0)
+      ventana.add(t)
+    }
+
+    // Manija embutida con su seguro.
+    const alto = Math.min(0.34, c.h * 0.3)
+    const mx = c.w / 2 - perfil / 2
+    const placa = new Mesh(losa(perfil * 0.56, alto, 0.006, perfil * 0.27, 0.002), kit.herraje)
+    placa.position.set(mx, 0, 0.027)
+    const hueco = new Mesh(losa(perfil * 0.34, alto * 0.62, 0.004, perfil * 0.16, 0.001), kit.caucho)
+    hueco.position.set(mx, -alto * 0.09, 0.0305)
+    seguro = new Group()
+    const palanca = new Mesh(losa(perfil * 0.2, alto * 0.24, 0.012, perfil * 0.09, 0.003), kit.acero)
+    palanca.position.y = alto * 0.09
+    palanca.castShadow = true
+    seguro.add(palanca)
+    seguro.position.set(mx, alto * 0.2, 0.037)
+    corre.add(placa, hueco, seguro)
+    for (const y of [-1, 1]) {
+      const t = tornillo(perfil * 0.075, kit, y * 0.5)
+      t.position.set(mx, y * alto * 0.455, 0.0315)
+      corre.add(t)
+    }
+    // El sello que trae todo vidrio templado en una esquina.
+    const sello = lamina(0.17, 0.0425, tSello)
+    sello.position.set(-c.w / 2 + perfil + 0.12, -c.h / 2 + perfil + 0.055, 0.008)
+    corre.add(sello)
+    desagues(marco, kit, 0.0853, -g * 0.62, v.w * 0.3, 0.06)
+    ventana.add(fija, corre)
+
+    // La pantalla del sistema: un panel delgado con marco de aluminio que flota afuera.
+    const uw = ui.width * k
+    const uh = ui.height * k
+    const cuerpo = new Mesh(losa(uw + 0.02, uh + 0.02, 0.022, 0.05, 0.005), kit.aluminio)
+    const cara = new Mesh(losa(uw, uh, 0.004, 0.042, 0.0008, 10), new MeshBasicMaterial({ map: pantallaCotizaciones(ui.width, ui.height, pal), toneMapped: false }))
+    cara.position.z = 0.012
+    const halo = lamina(uw * 1.35, uh * 1.5, kit.tSombra)
+    halo.material.opacity = esNoche ? 0.55 : 0.4
+    halo.material.toneMapped = false
+    halo.position.set(0.03, -uh * 0.1, -0.12)
+    halo.renderOrder = 0
+    pantalla.add(halo, cuerpo, cara)
+    destino = { x: X(ui.left - caja.left + ui.width / 2), y: Y(ui.top - caja.top + ui.height / 2) }
+
+    // El paisaje cubre todo lo que se alcanza a ver, con el centro de la ciudad detrás de la hoja que se
+    // abre y el horizonte cerca de la altura de los ojos, como se ve desde un rascacielos.
+    const { razon, horizonte } = mapa.userData
+    const lejos = (LEJOS - FONDO) / LEJOS
+    const ph = Math.max(ALTO * lejos * (esNoche || movil ? 1.55 : 1.35), (ancho * k * lejos * 1.5) / razon)
+    paisaje.scale.set(ph * razon, ph, 1)
+    const libre = ph * razon - ancho * k * lejos * 1.08
+    const x = movil ? ph * razon * (esNoche ? -0.02 : 0.07) : destino.x * lejos + ph * razon * (esNoche ? -0.02 : 0.07)
+    paisaje.position.set(Math.max(-libre / 2, Math.min(libre / 2, x)), (0.5 - horizonte) * ph + (movil ? (esNoche ? -2 : -0.9) : esNoche ? -0.4 : 2.3), FONDO)
+  }
+
+  return {
+    escena,
+    camara,
+    exposicion: pal.oscuro ? 0.9 : 1,
+    encuadrar(e) {
+      const nueva = `${e.w}x${e.h}`
+      if (nueva !== firma) { construir(e); firma = nueva }
+      camara.fov = (2 * Math.atan(ALTO / 2 / LEJOS) * 180) / Math.PI
+      camara.aspect = e.w / e.h
+    },
+    mover(p, raton) {
+      const abre = alCierre ? 1 - suavizar(tramo(p, 0.05, 0.75)) : suavizar(tramo(p, 0.06, 0.55))
+      const gira = alCierre ? 1 - tramo(p, 0.75, 0.85) : tramo(p, 0, 0.1)
+      corre.position.x = correX + abre * recorrido
+      seguro.rotation.z = -gira * Math.PI
+      const llega = alCierre ? 1 : 1 - (1 - tramo(p, 0.08, 0.62)) ** 3
+      const z = -0.32 - (1 - llega) * 1.1
+      const s = (LEJOS - z) / LEJOS
+      pantalla.position.set(destino.x * s, destino.y * s - (1 - llega) * 3.4, z)
+      pantalla.scale.setScalar(s)
+      pantalla.rotation.set(raton.y * 0.03, raton.x * 0.05 - (1 - llega) * 0.2, 0)
+      // La cámara se corre pero el plano del vidrio queda fijo en la página: se mueve la
+      // profundidad (el paisaje, los perfiles, el panel) y el título no.
+      const ex = raton.x * 0.24 + (1 - abre) * -0.1
+      const ey = raton.y * -0.12
+      const aZ = 0.036
+      camara.position.set(ex, ey, LEJOS + aZ)
+      const alto = ALTO / k
+      camara.setViewOffset(ancho, alto, -ex / k, ey / k, ancho, alto)
+    },
+  }
+}

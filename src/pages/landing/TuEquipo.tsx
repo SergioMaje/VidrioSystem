@@ -36,7 +36,7 @@ function pintar(el: HTMLElement, p: number) {
 /** Hojas de una división de baño en fila: la del frente corre por el riel y aparece la siguiente. */
 export function TuEquipo() {
   return (
-    <Escena clase="lp-equipo" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
+    <Escena nombre="equipo" id="equipo" clase="lp-equipo" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
       <div className="lp-divisiones">
         {HOJAS.map((h, i) => (
           <div key={h.titulo} className="lp-division" style={{ '--i': i } as CSSProperties}>
