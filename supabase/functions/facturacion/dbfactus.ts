@@ -7,7 +7,10 @@
 
 const BASE = (Deno.env.get('DBFACTUS_URL') ?? 'https://dbfactus.com/api/v1').replace(/\/$/, '')
 
-export type Respuesta = { status: number; json: Record<string, any> }
+// La forma del JSON la define DB Factus y cambia según la ruta.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type JsonDbFactus = Record<string, any>
+export type Respuesta = { status: number; json: JsonDbFactus }
 
 export const RUTA_POR_TIPO: Record<string, string> = {
   factura: '/facturas',
@@ -41,10 +44,10 @@ export class DbFactus {
           body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
           signal: AbortSignal.timeout(100_000),
         })
-      } catch (_e) {
+      } catch {
         return { status: 502, json: { ok: false, error: { codigo: 'envio_incierto', mensaje: 'Sin respuesta de DB Factus' } } }
       }
-      let json: Record<string, any>
+      let json: JsonDbFactus
       try {
         json = await res.json()
       } catch {

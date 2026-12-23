@@ -55,17 +55,26 @@ export function AvisoApp({
   )
 }
 
-/** Acción del aviso: píldora blanca, como los botones de las notificaciones de macOS. */
-export function AccionAviso({ to, children }: { to: string; children: ReactNode }) {
+const CLASE_ACCION = cn(
+  'inline-flex h-7 items-center rounded-full bg-gradient-to-b from-superficie to-superficie/80 px-3 text-xs font-medium text-gris-900 transition-shadow',
+  'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_1px_3px_rgba(0,0,0,0.1)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.12),0_3px_10px_-2px_rgba(0,0,0,0.16)]'
+)
+
+/**
+ * Acción del aviso: píldora blanca, como los botones de las notificaciones de macOS.
+ * Con `to` navega; con `onClick` es un botón (por ejemplo, «Más tarde»).
+ */
+export function AccionAviso({ to, onClick, children }: { to?: string; onClick?: () => void; children: ReactNode }) {
+  if (to) {
+    return (
+      <Link to={to} className={CLASE_ACCION}>
+        {children}
+      </Link>
+    )
+  }
   return (
-    <Link
-      to={to}
-      className={cn(
-        'inline-flex h-7 items-center rounded-full bg-gradient-to-b from-superficie to-superficie/80 px-3 text-xs font-medium text-gris-900 transition-shadow',
-        'shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.1),0_1px_3px_rgba(0,0,0,0.1)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_0.5px_rgba(0,0,0,0.12),0_3px_10px_-2px_rgba(0,0,0,0.16)]'
-      )}
-    >
+    <button type="button" onClick={onClick} className={cn(CLASE_ACCION, 'text-gris-500')}>
       {children}
-    </Link>
+    </button>
   )
 }

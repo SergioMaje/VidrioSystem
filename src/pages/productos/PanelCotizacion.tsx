@@ -24,6 +24,8 @@ import { detalleMedidasPorLado, medidasDeItem, nombreColorPerfil } from '@/lib/p
 import { LADO_MEDICION_LABELS, textoLadoCorredizo } from '@/lib/lados'
 import type { CotizacionItem } from '@/types/database'
 import { esAdministrador } from '@/lib/roles'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
+import { TextoConFormato } from '@/components/shared/TextoConFormato'
 
 /** Un ítem antes de guardarse: sin id, cotización ni posición (las pone la base). */
 export type ItemCotizacion = Omit<CotizacionItem, 'id' | 'cotizacion_id' | 'posicion'>
@@ -357,12 +359,12 @@ export function PanelCotizacion({
                   )}
                   {item.notas && (
                     <p className="text-xs text-muted-foreground line-clamp-2">
-                      <span className="font-medium">Especificaciones:</span> {item.notas}
+                      <span className="font-medium">Especificaciones:</span> <TextoConFormato texto={item.notas} />
                     </p>
                   )}
                   {item.notas_cotizacion && (
                     <p className="text-xs text-muted-foreground line-clamp-2">
-                      <span className="font-medium">Notas:</span> {item.notas_cotizacion}
+                      <span className="font-medium">Notas:</span> <TextoConFormato texto={item.notas_cotizacion} />
                     </p>
                   )}
                   <div className="grid grid-cols-2 gap-2">
@@ -498,7 +500,7 @@ export function PanelCotizacion({
 
           <div className="space-y-1.5">
             <Label className="text-xs">Notas</Label>
-            <textarea
+            <TextareaFormato
               className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               rows={2}
               placeholder={variasOpciones ? 'Notas para el cliente (aplican a todas las opciones)...' : 'Notas para el cliente…'}

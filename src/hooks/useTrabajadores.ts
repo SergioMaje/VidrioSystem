@@ -67,11 +67,14 @@ export function useLiquidaciones({ empleadoId, quincena }: { empleadoId?: string
   })
 }
 
-function invalidar(qc: ReturnType<typeof useQueryClient>) {
+export function invalidar(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['empleados'] })
   qc.invalidateQueries({ queryKey: ['empleado'] })
   qc.invalidateQueries({ queryKey: ['empleado_movimientos'] })
   qc.invalidateQueries({ queryKey: ['empleado_liquidaciones'] })
+  // Anular unas horas extra en la libreta deja su día pendiente en la planilla.
+  qc.invalidateQueries({ queryKey: ['asistencias'] })
+  qc.invalidateQueries({ queryKey: ['horarios_trabajo'] })
   // El préstamo, el pago de la quincena y sus anulaciones mueven la caja.
   qc.invalidateQueries({ queryKey: ['gastos-sesion'] })
   qc.invalidateQueries({ queryKey: ['gastos-periodo'] })
@@ -81,7 +84,10 @@ function invalidar(qc: ReturnType<typeof useQueryClient>) {
 
 export type DatosEmpleado = Pick<
   Empleado,
-  'nombre' | 'documento' | 'cargo' | 'telefono' | 'salario_quincenal' | 'tarifa_hora_extra' | 'activo'
+  | 'nombre' | 'documento' | 'cargo' | 'telefono' | 'salario_quincenal' | 'tarifa_hora_extra' | 'activo'
+  | 'fecha_nacimiento' | 'tipo_sangre' | 'eps' | 'direccion' | 'observaciones'
+  | 'contacto1_nombre' | 'contacto1_parentesco' | 'contacto1_telefono'
+  | 'contacto2_nombre' | 'contacto2_parentesco' | 'contacto2_telefono'
 >
 
 export function useGuardarEmpleado() {

@@ -1,4 +1,4 @@
--- Pruebas de la facturación electrónica (20261211154942_facturacion_electronica.sql).
+-- Pruebas de la facturación electrónica (20261223170000_facturacion_electronica.sql).
 --
 -- Corre dentro de una transacción que termina en ROLLBACK: no deja datos en la base local.
 -- Mismo esquema de utilidades que roles_dueno.sql.

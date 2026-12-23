@@ -24,7 +24,7 @@ Resultados de las pruebas contra la API: `docs/DBFACTUS-PRUEBAS.md`.
 - Lo que falta por confirmar va en `docs/DBFACTUS-REUNION.md` (reunión del 12-dic).
 
 **Hecho**
-- `fe_config` y `fe_documentos` (migración `20261211154942`): llave en Vault, numeración con
+- `fe_config` y `fe_documentos` (migración `20261223170000`): llave en Vault, numeración con
   candado, una factura viva por cotización, RLS. Pruebas en `supabase/tests/facturacion_electronica.sql`.
 - Edge Function `facturacion`: probar la llave (superadmin), emitir factura, anular con nota
   crédito total, verificar documentos en duda y descargar PDF, XML y AttachedDocument.

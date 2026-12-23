@@ -21,6 +21,7 @@ export function condicionesCotizacion(
   const fuente = (texto ?? empresa?.condiciones_cotizacion)?.trim() || CONDICIONES_DEFECTO
   return fuente
     .split('\n')
-    .map((l) => l.replace(/^\s*[-•*·]\s*/, '').trim())
+    // Un `*` suelto es viñeta; `**` es el comienzo de una negrita y se deja.
+    .map((l) => l.replace(/^\s*(?:[-•·]|\*(?!\*))\s*/, '').trim())
     .filter(Boolean)
 }

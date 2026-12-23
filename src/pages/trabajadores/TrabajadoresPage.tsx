@@ -12,13 +12,40 @@ import { useEmpleados, useLiquidaciones, useMovimientosQuincena } from '@/hooks/
 import { etiquetaQuincena, quincenaActual, totalesQuincena } from '@/lib/quincenas'
 import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 import { cn, formatCOP } from '@/lib/utils'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { FilaPestanas } from '@/components/shared/FiltroYBusqueda'
+import { usePestanaUrl } from '@/hooks/usePestanaUrl'
+import { AsistenciaTab } from './AsistenciaTab'
+
+const PESTANAS = ['libreta', 'asistencia'] as const
+
+/** Trabajadores: la libreta por quincena y la planilla de asistencia diaria. */
+export function TrabajadoresPage() {
+  const [pestana, cambiarPestana] = usePestanaUrl(PESTANAS)
+  return (
+    <Tabs value={pestana} onValueChange={cambiarPestana}>
+      <FilaPestanas>
+        <TabsList data-pestanas-flechas>
+          <TabsTrigger value="libreta">Libreta</TabsTrigger>
+          <TabsTrigger value="asistencia">Asistencia</TabsTrigger>
+        </TabsList>
+      </FilaPestanas>
+      <TabsContent value="libreta" className="mt-4">
+        <TrabajadoresLibreta />
+      </TabsContent>
+      <TabsContent value="asistencia" className="mt-4">
+        <AsistenciaTab />
+      </TabsContent>
+    </Tabs>
+  )
+}
 
 /**
  * Trabajadores: la libreta de cada uno en la quincena actual. A favor es lo que
  * se le debe pagar (horas extra, bonos); en contra, lo que debe (préstamos,
  * adelantos). El neto se paga al liquidar.
  */
-export function TrabajadoresPage() {
+function TrabajadoresLibreta() {
   const navigate = useNavigate()
   const quincena = quincenaActual()
   const [busqueda, setBusqueda] = useState('')

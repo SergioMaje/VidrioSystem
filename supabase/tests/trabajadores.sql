@@ -390,6 +390,54 @@ select pg_temp.afirmar(
   (select anulado_at is not null from public.caja_movimientos where id = pg_temp.id('gasto_p2')),
   'anular el préstamo anula el gasto de caja');
 
+-- ════════════════════════════════════════════════════════════════════════════
+-- Datos personales: el admin los guarda; los checks y el aislamiento se cumplen
+-- ════════════════════════════════════════════════════════════════════════════
+select pg_temp.como('admin');
+set local role authenticated;
+update public.empleados set
+  fecha_nacimiento = '1990-05-20', tipo_sangre = 'O+', eps = 'Sura',
+  direccion = 'Calle 10 # 20-30', observaciones = 'Alérgico a la penicilina',
+  contacto1_nombre = 'María', contacto1_parentesco = 'Esposa', contacto1_telefono = '3001234567',
+  contacto2_nombre = 'Pedro', contacto2_parentesco = 'Hermano', contacto2_telefono = '3109876543'
+where id = pg_temp.id('juan');
+select pg_temp.afirmar(
+  (select fecha_nacimiento = '1990-05-20' and tipo_sangre = 'O+' and eps = 'Sura'
+      and direccion = 'Calle 10 # 20-30' and observaciones = 'Alérgico a la penicilina'
+      and contacto1_telefono = '3001234567' and contacto2_nombre = 'Pedro'
+   from public.empleados where id = pg_temp.id('juan')),
+  'el admin guarda y lee los datos personales');
+select pg_temp.falla(
+  format($$ update public.empleados set tipo_sangre = 'X+' where id = %L $$, pg_temp.id('juan')),
+  'empleados_tipo_sangre_valido', 'tipo de sangre fuera de la lista');
+select pg_temp.falla(
+  format($$ update public.empleados set fecha_nacimiento = current_date + 1 where id = %L $$, pg_temp.id('juan')),
+  'empleados_fecha_nacimiento_valida', 'fecha de nacimiento en el futuro');
+select pg_temp.falla(
+  format($$ update public.empleados set observaciones = repeat('x', 1001) where id = %L $$, pg_temp.id('juan')),
+  'empleados_datos_personales_largo', 'observaciones de más de 1000 caracteres');
+reset role;
+
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.afirmar(
+  (select count(*) from public.empleados where id = pg_temp.id('juan')) = 0,
+  'el vendedor no ve los datos personales');
+update public.empleados set tipo_sangre = 'AB-' where id = pg_temp.id('juan');
+reset role;
+
+select pg_temp.como('admin2');
+set local role authenticated;
+select pg_temp.afirmar(
+  (select count(*) from public.empleados where id = pg_temp.id('juan')) = 0,
+  'el admin de otra vidriería no ve los datos personales');
+update public.empleados set tipo_sangre = 'AB-' where id = pg_temp.id('juan');
+reset role;
+
+select pg_temp.afirmar(
+  (select tipo_sangre = 'O+' from public.empleados where id = pg_temp.id('juan')),
+  'ni el vendedor ni otra vidriería cambian los datos personales');
+
 \echo 'OK: todas las pruebas de trabajadores pasaron'
 
 rollback;

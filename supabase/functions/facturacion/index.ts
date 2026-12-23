@@ -61,7 +61,7 @@ async function quienLlama(req: Request, admin: SupabaseClient): Promise<Quien> {
     .select('empresa_id, rol, activo, empresas!inner(activa)')
     .eq('id', auth.user.id)
     .maybeSingle()
-  if (!yo || !yo.activo || !(yo as any).empresas?.activa) throw new ErrorUsuario('Tu cuenta no está activa', 403)
+  if (!yo || !yo.activo || !(yo as unknown as { empresas?: { activa: boolean } }).empresas?.activa) throw new ErrorUsuario('Tu cuenta no está activa', 403)
   return { tipo: 'vidrieria', userId: auth.user.id, empresaId: yo.empresa_id, rol: yo.rol }
 }
 

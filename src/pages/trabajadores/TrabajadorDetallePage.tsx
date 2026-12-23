@@ -8,10 +8,12 @@ import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TrabajadorFormDialog } from './TrabajadorFormDialog'
+import { DatosPersonalesCard } from './DatosPersonalesCard'
 import { MovimientoEmpleadoDialog } from './MovimientoEmpleadoDialog'
 import { LiquidarQuincenaDialog } from './LiquidarQuincenaDialog'
 import { MotivoDialog } from './MotivoDialog'
 import { PrestamoDialog } from './PrestamoDialog'
+import { AsistenciaQuincenaCard } from './AsistenciaQuincenaCard'
 import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
 import { imprimirLiquidacion } from '@/lib/imprimirLiquidacion'
 import {
@@ -119,6 +121,9 @@ export function TrabajadorDetallePage() {
               Salario quincenal: <span className="font-mono">{empleado.salario_quincenal != null ? formatCOP(empleado.salario_quincenal) : '—'}</span>
               {' · '}Hora extra: <span className="font-mono">{empleado.tarifa_hora_extra != null ? formatCOP(empleado.tarifa_hora_extra) : '—'}</span>
             </p>
+            <p className="text-sm text-muted-foreground">
+              {empleado.horario_propio ? 'Horario propio' : 'Horario de la empresa'}
+            </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setEditar(true)}>
             <Pencil className="mr-2 h-4 w-4" />
@@ -126,6 +131,8 @@ export function TrabajadorDetallePage() {
           </Button>
         </CardContent>
       </Card>
+
+      <DatosPersonalesCard empleado={empleado} onEditar={() => setEditar(true)} />
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
@@ -262,6 +269,8 @@ export function TrabajadorDetallePage() {
           </dl>
         </CardContent>
       </Card>
+
+      <AsistenciaQuincenaCard empleado={empleado} quincena={quincena} liquidada={!!liquidacion} />
 
       {(liquidaciones ?? []).length > 0 && (
         <Card>

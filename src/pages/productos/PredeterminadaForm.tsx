@@ -20,6 +20,7 @@ import { adivinarSeccion } from '@/lib/secciones'
 import type { CotizacionPredeterminada, Seccion } from '@/types/database'
 import { SelectorSeccion } from './SelectorSeccion'
 import { esAdministrador } from '@/lib/roles'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 interface PredeterminadaFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
@@ -419,7 +420,7 @@ export function PredeterminadaForm({
 
           <div className="space-y-2">
             <Label htmlFor="notas-pred">Especificaciones</Label>
-            <textarea
+            <TextareaFormato
               id="notas-pred"
               className={CLASE_TEXTAREA}
               rows={3}
@@ -431,7 +432,7 @@ export function PredeterminadaForm({
 
           <div className="space-y-2">
             <Label htmlFor="notas-cotizacion-pred">Notas</Label>
-            <textarea
+            <TextareaFormato
               id="notas-cotizacion-pred"
               className={CLASE_TEXTAREA}
               rows={2}

@@ -39,6 +39,7 @@ import { ESTADOS_ORDEN_CONFIG } from '@/lib/estadosOrden'
 import { esItemConvertible, valoresDesdeItem } from '@/lib/predeterminadas'
 import type { Cliente, Cotizacion, Venta } from '@/types/database'
 import { esAdministrador } from '@/lib/roles'
+import { TextoConFormato } from '@/components/shared/TextoConFormato'
 
 const estadoConfig = ESTADOS_COTIZACION_CONFIG
 
@@ -516,7 +517,7 @@ export function CotizacionDetalle() {
                       <p className="text-xs text-amber-700">{detalleMedidasPorLado(medidasDeItem(item))}</p>
                     )}
                     {item.notas_cotizacion?.trim() && (
-                      <p className="mt-1 whitespace-pre-line border-l-2 pl-2 text-xs text-muted-foreground">{item.notas_cotizacion.trim()}</p>
+                      <p className="mt-1 whitespace-pre-line border-l-2 pl-2 text-xs text-muted-foreground"><TextoConFormato texto={item.notas_cotizacion.trim()} /></p>
                     )}
                   </td>
                   <td className="hidden px-4 py-3 text-right tabular-nums sm:table-cell">{formatCantidad(item.cantidad)}</td>
@@ -715,7 +716,7 @@ export function CotizacionDetalle() {
       {cotizacion.notas && (
         <Card>
           <CardHeader><CardTitle className="text-base">Notas</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-muted-foreground">{cotizacion.notas}</p></CardContent>
+          <CardContent><p className="text-sm text-muted-foreground"><TextoConFormato texto={cotizacion.notas} /></p></CardContent>
         </Card>
       )}
 

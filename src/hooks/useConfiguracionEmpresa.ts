@@ -19,8 +19,38 @@ export function useConfiguracionEmpresa() {
 
 type ConfiguracionEmpresaInput = Omit<
   ConfiguracionEmpresa,
-  'id' | 'empresa_id' | 'logo_path' | 'created_at' | 'updated_at'
+  'id' | 'empresa_id' | 'logo_path' | 'created_at' | 'updated_at' | 'minutos_recordatorio_asistencia' | 'almuerzo_pagado_no_laboral'
 >
+
+/** El recordatorio de fin de jornada se ajusta desde el horario de trabajo. */
+export function useGuardarMinutosRecordatorio() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, minutos }: { id: string; minutos: number }) => {
+      const { error } = await supabase
+        .from('configuracion_empresa')
+        .update({ minutos_recordatorio_asistencia: minutos })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** En días no laborales, si el almuerzo (el rato entre jornadas) cuenta como extra. */
+export function useGuardarAlmuerzoNoLaboral() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, pagado }: { id: string; pagado: boolean }) => {
+      const { error } = await supabase
+        .from('configuracion_empresa')
+        .update({ almuerzo_pagado_no_laboral: pagado })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  })
+}
 
 export function useGuardarConfiguracionEmpresa() {
   const qc = useQueryClient()
