@@ -1,8 +1,9 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { BotonDemostracion } from './BotonDemostracion'
 import { Corrediza } from './Corrediza'
+import { registrarTarima } from './tres/puente'
 import { menosMovimiento, suavizar, tramo, useAvanceScroll } from './useAvanceScroll'
 
 /** Hasta aquí del recorrido la ventana ya quedó abierta; el resto es para mirar. */
@@ -21,20 +22,22 @@ export function PortadaCorrediza() {
       el.style.setProperty('--seguro', String(tramo(p, 0, 0.1)))
       el.style.setProperty('--abre', String(suavizar(tramo(p, 0.06, ABIERTA))))
     }, []),
+    180,
   )
+  useEffect(() => (ref.current ? registrarTarima(ref.current, 'portada') : undefined), [])
 
   /** La manija también sirve: lleva el scroll hasta donde la ventana queda abierta (o cerrada). */
   const moverHoja = () => {
     const el = ref.current
     if (!el) return
     const inicio = el.getBoundingClientRect().top + window.scrollY
-    const recorrido = el.offsetHeight - window.innerHeight
+    const recorrido = el.offsetHeight - window.innerHeight * 2
     const abierta = window.scrollY - inicio > recorrido * (ABIERTA / 2)
     window.scrollTo({ top: inicio + (abierta ? 0 : recorrido * ABIERTA), behavior: menosMovimiento() ? 'auto' : 'smooth' })
   }
 
   return (
-    <section ref={ref} className="lp-portada" aria-labelledby="lp-titulo">
+    <section ref={ref} className="lp-portada" data-cola="1" aria-labelledby="lp-titulo">
       <Corrediza alTocarManija={moverHoja}>
         <h1 id="lp-titulo" className="lp-titulo">Tu vidriería, clara de principio a fin</h1>
         <p className="lp-bajada">

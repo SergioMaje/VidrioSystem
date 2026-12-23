@@ -1,0 +1,274 @@
+import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, type Material } from 'three'
+import { suavizar, tramo } from '../useAvanceScroll'
+import { losa, Marco, seccionHoja, seccionTubo, tirador, vidrio } from './geometria'
+import { crearEspejo, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
+import { encuadrarEnMarco, type Constructor } from './motor'
+import { chapaElegida, hojaCotizacion, OPCIONES, pantallaChat, respuestaChat } from './papeles'
+import { bloque, ciclorama, cilindro, Cota, lamina, sol, VentanaCorrediza } from './piezas'
+import { cargarPaisaje } from './portada'
+import { medidas } from './puente'
+
+const PISO = -1.02
+const MESA = PISO + 0.07
+const GIROS = [0.17, 0.27, 0.37, 0.47]
+const MEDIO_GIRO = 0.036
+const REPOSO = -20
+/** Una unidad de la hoja de cotización (84 × 124) en metros. */
+const V = 0.0112
+
+function puerta(kit: Kit) {
+  const g = new Group()
+  g.add(new Marco(seccionTubo(0.05, 0.1, 0.0025, 2), kit.aluminio, 0.95, 2.1))
+  const hoja = new Marco(seccionHoja(0.07, 0.045), kit.aluminio, 0.84, 1.99)
+  const cristal = vidrio(0.7, 1.18, 0.006, kit.vidrio, kit.canto)
+  cristal.position.y = 0.335
+  const travesano = bloque(0.7, 0.07, 0.045, kit.aluminio)
+  travesano.position.y = -0.285
+  g.add(hoja, cristal, travesano)
+  // Tablero de lamas en la parte de abajo.
+  for (let i = 0; i < 7; i++) {
+    const lama = bloque(0.7, 0.083, 0.02, kit.aluminioMate, 0.006)
+    lama.position.y = -0.365 - i * 0.087
+    g.add(lama)
+  }
+  const placa = bloque(0.036, 0.2, 0.006, kit.herraje, 0.006)
+  placa.position.set(0.385, -0.05, 0.026)
+  const eje = cilindro(0.01, 0.05, kit.herraje)
+  eje.rotation.x = Math.PI / 2
+  eje.position.set(0.385, -0.02, 0.05)
+  const manija = bloque(0.13, 0.018, 0.016, kit.herraje, 0.007)
+  manija.position.set(0.33, -0.02, 0.075)
+  g.add(placa, eje, manija)
+  for (const y of [0.75, 0, -0.75]) {
+    const bisagra = cilindro(0.011, 0.1, kit.herraje)
+    bisagra.position.set(-0.425, y, 0.052)
+    g.add(bisagra)
+  }
+  return g
+}
+
+function division(kit: Kit) {
+  const g = new Group()
+  const arriba = bloque(1.4, 0.04, 0.05, kit.aluminio)
+  arriba.position.y = 0.93
+  const abajo = bloque(1.4, 0.03, 0.07, kit.aluminio)
+  abajo.position.y = -0.935
+  g.add(arriba, abajo)
+  for (const [x, z] of [[-0.33, -0.018], [0.33, 0.018]]) {
+    const hoja = vidrio(0.74, 1.83, 0.008, kit.vidrio, kit.canto)
+    hoja.position.set(x, 0.0, z)
+    g.add(hoja)
+    for (const dx of [-0.24, 0.24]) {
+      const rodacho = cilindro(0.024, 0.014, kit.acero)
+      rodacho.rotation.x = Math.PI / 2
+      rodacho.position.set(x + dx, 0.885, z + 0.014)
+      g.add(rodacho)
+    }
+  }
+  const toallero = tirador(0.44, kit.acero, 0.05)
+  toallero.position.set(0.06, 0, 0.022)
+  g.add(toallero)
+  return g
+}
+
+function espejo(kit: Kit, luna: Material) {
+  const g = new Group()
+  const bisel = new MeshStandardMaterial({ color: '#dcebec', metalness: 1, roughness: 0.09 })
+  const cuerpo = new Mesh(new BoxGeometry(0.9, 0.7, 0.006), kit.canto)
+  cuerpo.castShadow = true
+  // El bisel es una cara inclinada de verdad: por eso cambia de brillo al girar.
+  const cara = new Mesh(losa(0.9, 0.7, 0.012, 0.002, 0.001), [luna, bisel])
+  const borde = new Marco({ contorno: seccionTubo(0.022, 0.0125, 0.0004, 1).contorno.map((p) => { const q = p.clone(); if (q.y > 0 && q.x > -0.011) q.y -= 0.008; return q }), camaras: [] }, bisel, 0.9, 0.7)
+  borde.position.z = 0.0008
+  g.add(cuerpo, cara, borde)
+  for (const x of [-0.3, 0.3]) {
+    const pata = bloque(0.03, 0.05, 0.05, kit.acero, 0.006)
+    pata.position.set(x, -0.345, 0)
+    g.add(pata)
+  }
+  return g
+}
+
+function papel(i: number, pal: Paleta) {
+  const mapa = hojaCotizacion(OPCIONES[i])
+  const g = new Group()
+  const hoja = new Mesh(losa(84 * V, 124 * V, 0.006, 4 * V, 0.0012, 8), new MeshStandardMaterial({ map: mapa, color: new Color('#f4f4f3'), emissive: new Color('#ffffff'), emissiveMap: mapa, emissiveIntensity: pal.oscuro ? 0.12 : 0.2, roughness: 0.85, envMapIntensity: 0.34, name: MATE }))
+  hoja.castShadow = true
+  g.add(hoja)
+  return g
+}
+
+function telefono(kit: Kit, pal: Paleta) {
+  const g = new Group()
+  const cuerpo = new Mesh(losa(104 * V, 200 * V, 0.085, 16 * V, 0.014, 12), new MeshStandardMaterial({ color: pal.oscuro ? '#74797f' : '#34373a', metalness: 1, roughness: 0.3 }))
+  cuerpo.castShadow = true
+  const borde = new Mesh(losa(102 * V, 198 * V, 0.004, 15 * V, 0.001, 12), new MeshStandardMaterial({ color: '#050506', roughness: 0.18 }))
+  borde.position.z = 0.042
+  const pantalla = new Mesh(losa(97 * V, 193 * V, 0.002, 12.6 * V, 0.0004, 12), undefined)
+  pantalla.material = lamina(1, 1, pantallaChat(pal), false).material
+  pantalla.position.z = 0.045
+  const isla = new Mesh(losa(24 * V, 6.6 * V, 0.001, 3.2 * V, 0.0002, 8), new MeshStandardMaterial({ color: '#000', roughness: 0.3 }))
+  isla.position.set(0, 90 * V, 0.0475)
+  const respuesta = lamina(97 * V, 40 * V, respuestaChat(pal))
+  respuesta.position.set(0, -74 * V, 0.048)
+  for (const [y, h] of [[40, 16], [18, 12]]) {
+    const boton = bloque(0.01, h * V, 0.026, kit.aluminioMate, 0.004)
+    boton.position.set(52 * V, y * V, 0)
+    g.add(boton)
+  }
+  g.add(cuerpo, borde, pantalla, isla, respuesta)
+  return { g, respuesta }
+}
+
+/** De las medidas a la cotización en el chat: la ventana crece, gira, se desarma y llega al celular. */
+export const medidas3D: Constructor = async (kit, pal, ambiente) => {
+  const escena = new Scene()
+  escena.environment = ambiente
+  escena.environmentIntensity = pal.oscuro ? 0.7 : 0.8
+  const camara = new PerspectiveCamera(24, 1, 0.5, 40)
+  escena.add(ciclorama(kit.pared(pal.pared, 1, 0.35), PISO, -2.3))
+  sol(escena, pal, -2.6, 3.6, 3.6, 2.6, 1.75)
+
+  const plato = cilindro(1.02, 0.05, kit.pared(pal.oscuro ? '#33373c' : '#eceeef', 1, 0.2), 96)
+  plato.position.y = PISO + 0.045
+  const aro = cilindro(0.985, 0.02, kit.pared(pal.oscuro ? '#1b1e21' : '#a9adb1', 1, 0.2), 96)
+  aro.position.y = PISO + 0.01
+  const contacto = sombraContacto(kit, 2.9, 2.9, pal.oscuro ? 0.75 : 0.5)
+  contacto.position.y = PISO + 0.004
+  const tarima = new Group()
+  tarima.add(plato, aro, contacto)
+  escena.add(tarima)
+
+  const giro = new Group()
+  giro.position.y = MESA
+  escena.add(giro)
+
+  const ventana = new VentanaCorrediza(kit)
+  const nuevaCota = (vertical: boolean) => new Cota(pal, vertical, (d) => lienzo(512, 128, d))
+  const otros = [
+    { cuerpo: puerta(kit), w: 0.95, h: 2.1, escala: 0.84 },
+    { cuerpo: division(kit), w: 1.4, h: 1.9, escala: 0.9 },
+    { cuerpo: espejo(kit, crearEspejo(await cargarPaisaje(pal.oscuro), pal.oscuro)), w: 0.9, h: 0.7, escala: 1.75 },
+  ]
+  const productos = [{ cuerpo: ventana as Group, w: 1.8, h: 1.2, escala: 1.16 }, ...otros].map((p) => {
+    const g = new Group()
+    g.scale.setScalar(p.escala)
+    p.cuerpo.position.y = p.h / 2 + 0.002
+    const ancho = nuevaCota(false)
+    const alto = nuevaCota(true)
+    const cotas = new Group()
+    cotas.add(ancho, alto)
+    const sombra = sombraContacto(kit, p.w * 1.14, 0.34, 0.75)
+    sombra.position.y = 0.003
+    g.add(p.cuerpo, cotas, sombra)
+    giro.add(g)
+    return { ...p, g, ancho, alto, cotas, sombra }
+  })
+
+  const papeles = new Group()
+  papeles.position.set(0, 0.02, 0.55)
+  const [centro, izquierda, derecha] = [0, 1, 2].map((i) => papel(i, pal))
+  // Las laterales giran por el canto que las une a la del centro, como un biombo.
+  const bisagraI = new Group()
+  const bisagraD = new Group()
+  izquierda.position.x = -42 * V
+  derecha.position.x = 42 * V
+  bisagraI.add(izquierda)
+  bisagraD.add(derecha)
+  const chapa = lamina(13 * V, 13 * V, chapaElegida())
+  chapa.position.set(32 * V, 52 * V, 0.006)
+  centro.add(chapa)
+  const cel = telefono(kit, pal)
+  papeles.add(centro, bisagraI, bisagraD, cel.g)
+  escena.add(papeles)
+
+  return {
+    escena,
+    camara,
+    encuadrar(e) { encuadrarEnMarco(camara, e, 6.6, 2.62) },
+    mover(p, raton) {
+      // 1. Crece hasta la medida escrita (o la que escogió el visitante, mientras sigue en este paso).
+      const crece = suavizar(tramo(p, 0.005, 0.06))
+      const suya = medidas.tocadas ? 1 - suavizar(tramo(p, 0.12, 0.134)) : 0
+      const cmW = 180 * (0.6 + crece * 0.4) * (1 - suya) + medidas.ancho * suya
+      const cmH = 120 * (0.65 + crece * 0.35) * (1 - suya) + medidas.alto * suya
+
+      // 2. Un producto se va de canto y el siguiente llega.
+      let visible = 0
+      let angulo = REPOSO
+      GIROS.forEach((c, i) => {
+        const t = tramo(p, c - MEDIO_GIRO, c + MEDIO_GIRO)
+        if (t <= 0) return
+        const s = suavizar(t)
+        visible = s < 0.5 ? i : i + 1
+        angulo = s < 0.5 ? REPOSO + (90 - REPOSO) * s * 2 : -90 + (90 + REPOSO) * (s - 0.5) * 2
+      })
+      visible %= 4
+
+      // 3. Se desarma y se vuelve a armar.
+      const separa = suavizar(tramo(p, 0.52, 0.6)) - suavizar(tramo(p, 0.69, 0.745))
+      const guarda = suavizar(tramo(p, 0.73, 0.77))
+      const quieto = 1 - guarda
+
+      if (visible === 0) {
+        ventana.medir(cmW / 100, cmH / 100)
+        ventana.separar(separa)
+      }
+      productos.forEach((q, i) => {
+        q.g.visible = i === visible && guarda < 1
+        if (!q.g.visible) return
+        const w = i ? q.w : cmW / 100
+        const h = i ? q.h : cmH / 100
+        if (!i) q.cuerpo.position.y = h / 2 + 0.002 + separa * 0.26
+        q.cotas.visible = (p < 0.505) && separa === 0
+        const t = 1 / q.escala
+        q.ancho.poner(w, w * 100, 0, h + 0.13 * t, t * 1.1)
+        q.alto.poner(h, h * 100, -w / 2 - 0.13 * t, h / 2, t * 1.1)
+        ;(q.sombra.material as { opacity: number }).opacity = 0.75 * (1 - separa) * quieto
+      })
+      giro.rotation.y = ((angulo - separa * 18) * Math.PI / 180 + raton.x * 0.06) * quieto
+      // 4. Encoge hasta caber en el dibujo de la hoja.
+      const s = 1 - guarda * (1 - (0.7 * V * 100) / (1.8 * 1.16))
+      giro.scale.setScalar(s)
+      giro.position.set(0, MESA * quieto + (0.02 + 20.2 * V - 0.6 * 1.16 * s) * guarda, 0.56 * guarda)
+      // La plataforma baja al piso y les deja el sitio a las hojas.
+      tarima.position.y = -0.12 * suavizar(tramo(p, 0.745, 0.79))
+      tarima.visible = p < 0.79
+
+      const hoja = suavizar(tramo(p, 0.752, 0.772))
+      const biombo = suavizar(tramo(p, 0.777, 0.825))
+      const elige = suavizar(tramo(p, 0.84, 0.885))
+      const chat = suavizar(tramo(p, 0.88, 0.95))
+      const llega = suavizar(tramo(p, 0.95, 0.975))
+      // Abiertas, las tres hojas ocupan más que el recuadro: se alejan un poco mientras tanto.
+      papeles.scale.setScalar(0.96 - 0.1 * biombo * (1 - chat))
+      papeles.rotation.y = raton.x * 0.08
+      papeles.rotation.x = raton.y * 0.04
+      centro.visible = hoja > 0
+      const crecido = (0.6 + hoja * 0.4) * (1 - chat * 0.12) * (1 + 0.06 * elige * (1 - chat))
+      centro.scale.setScalar(crecido)
+      centro.position.set(0, chat * 7 * V, 0.02 + 0.3 * elige * (1 - chat) + 0.055 * chat)
+      chapa.scale.setScalar(Math.max(0.001, elige))
+      const lados = biombo > 0 && elige < 1
+      bisagraI.visible = bisagraD.visible = lados
+      if (lados) {
+        const a = ((104 - biombo * 78 + elige * 60) * Math.PI) / 180
+        bisagraI.position.set(-43 * V, 0, -elige * 0.9)
+        bisagraD.position.set(43 * V, 0, -elige * 0.9)
+        bisagraI.rotation.y = a
+        bisagraD.rotation.y = -a
+        bisagraI.scale.setScalar(1 - elige * 0.5)
+        bisagraD.scale.setScalar(1 - elige * 0.5)
+      }
+      cel.g.visible = chat > 0
+      cel.g.position.set((1 - chat) * 1.5, (1 - chat) * -0.2, -0.05 - (1 - chat) * 1.4)
+      cel.g.rotation.y = (1 - chat) * -1.9
+      cel.respuesta.material.opacity = llega
+      cel.respuesta.position.y = (-74 - (1 - llega) * 5) * V
+      cel.respuesta.visible = llega > 0
+
+      camara.position.set(raton.x * 0.25, 0.5 + separa * 0.5 - raton.y * 0.12, 6.6)
+      camara.lookAt(0, -0.06, 0)
+    },
+  }
+}

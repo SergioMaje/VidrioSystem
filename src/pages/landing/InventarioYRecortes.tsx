@@ -50,7 +50,7 @@ function pintar(el: HTMLElement, p: number) {
 /** La lámina se acuesta en la mesa, se marca, se corta, y los sobrantes vuelan al estante. */
 export function InventarioYRecortes() {
   return (
-    <Escena clase="lp-inventario" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
+    <Escena nombre="inventario" id="inventario" clase="lp-inventario" pasos={PASOS} inicio={INICIO} quietos={QUIETOS} pintar={pintar}>
       <div className="lp-taller">
         <Pieza3D w={236} h={5} d={146} y={4} material="panel" />
         {[-108, 108].flatMap((x) => [-62, 62].map((z) => <Pieza3D key={`${x}${z}`} w={6} h={64} d={6} x={x} y={38} z={z} />))}

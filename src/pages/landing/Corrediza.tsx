@@ -8,6 +8,7 @@ import { PantallaCotizaciones } from './PantallaCotizaciones'
 export function Corrediza({ alTocarManija, children }: { alTocarManija?: () => void; children: ReactNode }) {
   return (
     <div className="lp-fijo">
+      <canvas className="lp-lienzo" aria-hidden />
       <div className="lp-marco">
         <div className="lp-vano">
           <div className="lp-vista" role="img" aria-label="Ejemplo de la lista de cotizaciones de VidrioSystem">

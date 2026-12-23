@@ -4,7 +4,7 @@
  */
 .lp {
   --barra: 60px;
-  --perfil: 44px;
+  --perfil: 34px;
   --alu-claro: #eef0f2;
   --alu-medio: #cdd2d7;
   --alu-oscuro: #a3aab1;
@@ -34,17 +34,107 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   height: var(--barra);
   padding: 0 clamp(16px, 3vw, 40px);
-  background: rgb(var(--superficie) / 0.82);
+}
+/* El vidrio va en una capa aparte: así el menú del celular también puede desenfocar lo de atrás. */
+.lp-barra::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(var(--superficie) / 0.82), rgb(var(--superficie) / 0.64));
   backdrop-filter: blur(24px) saturate(180%);
+  /* Canto de la lámina: filo de luz, línea verde y la sombra que deja sobre la página. */
+  box-shadow:
+    inset 0 -1px 0 rgb(255 255 255 / 0.55),
+    0 1px 0 var(--canto),
+    0 10px 24px -14px rgb(10 25 35 / 0.4);
+}
+.dark .lp-barra::before { box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.1), 0 1px 0 var(--canto), 0 10px 24px -14px rgb(0 0 0 / 0.8); }
+.lp-menu { display: flex; gap: 2px; }
+.lp-menu a {
+  position: relative;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: rgb(var(--gris-700));
+  transition: color 160ms, background-color 160ms;
+}
+.lp-menu a:hover { color: rgb(var(--gris-900)); background: rgb(var(--gris-900) / 0.06); }
+.lp-menu a[aria-current] { color: rgb(var(--gris-900)); font-weight: 500; }
+.lp-menu a::after {
+  content: '';
+  position: absolute;
+  inset: auto 13px 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(var(--apple-azul));
+  transform: scaleX(0);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lp-menu a[aria-current]::after { transform: none; }
+.lp-barra-fin { display: flex; align-items: center; gap: 6px; }
+.lp-entrar {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: rgb(var(--gris-100));
+  background: rgb(var(--gris-900));
+  transition: opacity 160ms, transform 160ms;
+}
+.lp-entrar:hover { opacity: 0.86; }
+.lp-entrar:active { transform: scale(0.97); }
+.lp-barra :is(a, button):focus-visible,
+.lp-pie a:focus-visible { outline: 3px solid rgb(var(--apple-azul)); outline-offset: 2px; }
+.lp-abrir { display: none; }
+
+@media (max-width: 899px) {
+  .lp-abrir {
+    display: grid;
+    place-content: center;
+    gap: 7px;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border-radius: 12px;
+  }
+  .lp-abrir span { width: 20px; height: 2px; border-radius: 2px; background: rgb(var(--gris-900)); transition: transform 240ms; }
+  [data-abierto] .lp-abrir span:first-child { transform: translateY(4.5px) rotate(45deg); }
+  [data-abierto] .lp-abrir span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+  .lp-menu {
+    position: absolute;
+    inset: calc(100% + 1px) 0 auto;
+    z-index: -2;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px clamp(16px, 3vw, 40px) 20px;
+    background: rgb(var(--superficie) / 0.86);
+    backdrop-filter: blur(28px) saturate(180%);
+    border-radius: 0 0 24px 24px;
+    box-shadow: 0 24px 48px -20px rgb(10 25 35 / 0.45);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-12px);
+    transition: opacity 180ms, transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 240ms;
+  }
+  [data-abierto] .lp-menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .lp-menu a { padding: 13px 4px; border-radius: 10px; font-size: 18px; }
+  .lp-menu a::after { inset: auto auto 8px 4px; width: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-barra *, .lp-barra *::after { transition: none !important; }
 }
 
 /* La portada mide más que la pantalla: en ese sobrante corre la hoja y, ya abierta, se queda quieta un rato. */
 .lp-portada {
   --abre: 0;
   --seguro: 0;
-  height: 340vh;
+  position: relative;
+  height: 380vh;
   margin-top: calc(var(--barra) * -1);
 }
 .lp-fijo {
@@ -87,7 +177,7 @@
   bottom: 0;
   width: calc(50% + var(--perfil) / 2);
   border: solid;
-  border-width: 30px var(--perfil);
+  border-width: 28px var(--perfil);
   border-color: var(--alu-claro) var(--alu-medio) var(--alu-oscuro) var(--alu-medio);
   border-image: linear-gradient(100deg, var(--alu-claro), var(--alu-medio) 30%, var(--alu-claro) 55%, var(--alu-oscuro)) 1;
 }
@@ -173,6 +263,7 @@
 }
 .lp-bajada {
   max-width: 34ch;
+  text-wrap: pretty;
   margin-top: clamp(12px, 2.4vh, 24px);
   font-size: clamp(1rem, 1.35vw, 1.25rem);
   line-height: 1.45;
@@ -181,7 +272,7 @@
 
 /* Al final la misma ventana se cierra. */
 .lp-cierre {
-  height: 280vh;
+  height: 240vh;
   margin-top: 0;
 }
 
@@ -212,13 +303,13 @@
 @media (max-width: 899px) {
   .lp {
     --barra: 54px;
-    --perfil: 34px;
+    --perfil: 24px;
   }
   .lp-portada {
-    height: 270vh;
+    height: 340vh;
   }
   .lp-cierre {
-    height: 230vh;
+    height: 210vh;
   }
   .lp-marco {
     padding: 12px 8px;
@@ -289,4 +380,61 @@
   .lp-fijo {
     position: relative;
   }
+}
+
+/*
+ * Con el 3D andando (`data-tres`), el lienzo pinta la ventana y este HTML queda invisible: sigue
+ * ahí porque de él salen las medidas de cada perfil y porque la manija es un botón de verdad.
+ */
+.lp-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-tres] .lp-lienzo {
+  opacity: 1;
+  transition: opacity 500ms ease-out;
+}
+[data-tres] .lp-marco,
+[data-tres] .lp-vano,
+[data-tres] .lp-hoja {
+  background: none;
+  box-shadow: none;
+}
+[data-tres] .lp-hoja {
+  border-color: transparent;
+  border-image: none;
+}
+[data-tres] .lp-vano::after,
+[data-tres] .lp-hoja > .lp-vidrio {
+  display: none;
+}
+[data-tres] .lp-pantalla {
+  opacity: 0;
+}
+[data-tres] .lp-manija {
+  background: none;
+  box-shadow: none;
+}
+[data-tres] .lp-seguro {
+  opacity: 0;
+}
+[data-tres] .lp-bajada {
+  color: rgb(var(--gris-800));
+}
+.lp-marco {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-texto > * {
+    animation: lp-sube 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .lp-texto > :nth-child(2) { animation-delay: 90ms; }
+  .lp-texto > :nth-child(3) { animation-delay: 180ms; }
+}
+@keyframes lp-sube {
+  from { opacity: 0; transform: translateY(26px); }
 }

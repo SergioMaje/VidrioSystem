@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Escena, type Paso } from './Escena'
 import { Cerco, Pieza3D, Ventana3D } from './Pieza3D'
+import { PruebaMedidas } from './PruebaMedidas'
 import { poner, suavizar, tramo } from './useAvanceScroll'
 
 const VENTANA = { ancho: 180, alto: 120 }
@@ -25,7 +26,8 @@ const OPCIONES = [
 const PASOS: Paso[] = [
   {
     titulo: 'Escribe las medidas y la cotización se arma sola',
-    texto: 'Pones el ancho y el alto, y ves el producto dibujado a escala.',
+    texto: 'Pones el ancho y el alto, y ves el producto dibujado a escala. Pruébalo:',
+    extra: <PruebaMedidas />,
   },
   {
     titulo: 'Ventanas, puertas, divisiones y espejos',
@@ -70,7 +72,8 @@ const REPOSO = -20
 
 function pintar(el: HTMLElement, p: number) {
   // 1. La ventana crece hasta la medida escrita.
-  const crece = suavizar(tramo(p, 0.01, 0.12))
+  const crece = suavizar(tramo(p, 0.005, 0.06))
+  poner(el, '--mide', tramo(p, 0.04, 0.065))
   poner(el, '--gx', 0.5 + crece * 0.5)
   poner(el, '--gy', 0.6 + crece * 0.4)
   const cotaAncho = el.querySelector('[data-cota="ancho"]')
@@ -201,7 +204,7 @@ function Tarima() {
 /** De la medida al chat del cliente. */
 export function CotizaPorMedidas() {
   return (
-    <Escena id="como-funciona" clase="lp-medidas" pasos={PASOS} inicio={INICIO_PASO} quietos={QUIETOS} pintar={pintar}>
+    <Escena nombre="medidas" id="como-funciona" clase="lp-medidas" pasos={PASOS} inicio={INICIO_PASO} quietos={QUIETOS} pintar={pintar}>
       <Tarima />
     </Escena>
   )
