@@ -14,14 +14,14 @@ const LEJOS = 4.2
 const FONDO = -14
 
 export interface Paisaje extends Texture {
-  /** `razon`: ancho sobre alto. `horizonte`: a qué altura de la foto está, de abajo (0) a arriba (1). */
-  userData: { razon: number; horizonte: number }
+  /** `razon`: ancho sobre alto. `horizonte`: su altura en la foto, de abajo (0) a arriba (1). `centro`: dónde están las torres, de izquierda a derecha. */
+  userData: { razon: number; horizonte: number; centro: number }
 }
 
-/** La ciudad vista desde un piso alto. Fotos de Tony Hisgett y Darren Johnson, CC BY 2.0: el crédito va en el pie. */
+/** La ciudad vista desde un piso alto. Imágenes generadas, estilo Medellín: de día y de noche con el mismo encuadre. */
 export const cargarPaisaje = async (deNoche: boolean): Promise<Paisaje> => {
   const t = await new TextureLoader().loadAsync(deNoche ? noche : dia) as Texture as Paisaje
-  t.userData = { razon: t.image.width / t.image.height, horizonte: deNoche ? 0.341 : 0.587 }
+  t.userData = { razon: t.image.width / t.image.height, horizonte: 0.575, centro: 0.622 }
   t.colorSpace = SRGBColorSpace
   t.anisotropy = 4
   return t
@@ -184,13 +184,13 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
 
     // El paisaje cubre todo lo que se alcanza a ver, con el centro de la ciudad detrás de la hoja que se
     // abre y el horizonte cerca de la altura de los ojos, como se ve desde un rascacielos.
-    const { razon, horizonte } = mapa.userData
+    const { razon, horizonte, centro } = mapa.userData
     const lejos = (LEJOS - FONDO) / LEJOS
-    const ph = Math.max(ALTO * lejos * (esNoche || movil ? 1.55 : 1.35), (ancho * k * lejos * 1.5) / razon)
+    const ph = Math.max(ALTO * lejos * (movil ? 1.62 : 1.18), (ancho * k * lejos * 1.18) / razon)
     paisaje.scale.set(ph * razon, ph, 1)
     const libre = ph * razon - ancho * k * lejos * 1.08
-    const x = movil ? ph * razon * (esNoche ? -0.02 : 0.07) : destino.x * lejos + ph * razon * (esNoche ? -0.02 : 0.07)
-    paisaje.position.set(Math.max(-libre / 2, Math.min(libre / 2, x)), (0.5 - horizonte) * ph + (movil ? (esNoche ? -2 : -0.9) : esNoche ? -0.4 : 2.3), FONDO)
+    const x = movil ? ph * razon * (0.5 - centro) : destino.x * lejos + ph * razon * (0.5 - centro)
+    paisaje.position.set(Math.max(-libre / 2, Math.min(libre / 2, x)), (0.5 - horizonte) * ph + (movil ? -1.5 : 1.4), FONDO)
   }
 
   return {

@@ -21,14 +21,7 @@ export function Pie() {
         </nav>
       </div>
       <p className="lp-pie-nombre" aria-hidden>VidrioSystem</p>
-      <div className="lp-pie-legal">
-        <p>© {new Date().getFullYear()} VidrioSystem</p>
-        <p>
-          Fotos de la ciudad, recortadas y ajustadas: <a href="https://commons.wikimedia.org/wiki/File:Downtown_Manhattan_panorama_(4694432882).jpg">Tony Hisgett</a> y{' '}
-          <a href="https://commons.wikimedia.org/wiki/File:New_York_City_Panorama_Sunset.jpg">Darren Johnson</a>,{' '}
-          <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
-        </p>
-      </div>
+      <p className="lp-pie-legal">© {new Date().getFullYear()} VidrioSystem</p>
     </footer>
   )
 }
