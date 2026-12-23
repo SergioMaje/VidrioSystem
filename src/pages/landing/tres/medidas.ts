@@ -1,11 +1,11 @@
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, type Material } from 'three'
+import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, type Material } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, seccionHoja, seccionTubo, tirador, vidrio } from './geometria'
-import { crearEspejo, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
+import { crearEspejo, crearVidrio, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { chapaElegida, hojaCotizacion, OPCIONES, pantallaChat, respuestaChat } from './papeles'
 import { bloque, ciclorama, cilindro, Cota, lamina, sol, VentanaCorrediza } from './piezas'
-import { cargarPaisaje } from './portada'
+import { cargarPaisaje, type Paisaje } from './portada'
 import { medidas } from './puente'
 
 const PISO = -1.02
@@ -89,13 +89,17 @@ function espejo(kit: Kit, luna: Material) {
   return g
 }
 
-function papel(i: number, pal: Paleta) {
-  const mapa = hojaCotizacion(OPCIONES[i])
+function papel(i: number, pal: Paleta, ciudad: Paisaje) {
+  const mapa = hojaCotizacion(OPCIONES[i], ciudad)
   const g = new Group()
-  const hoja = new Mesh(losa(84 * V, 124 * V, 0.006, 4 * V, 0.0012, 8), new MeshStandardMaterial({ map: mapa, color: new Color('#f4f4f3'), emissive: new Color('#ffffff'), emissiveMap: mapa, emissiveIntensity: pal.oscuro ? 0.12 : 0.2, roughness: 0.85, envMapIntensity: 0.34, name: MATE }))
+  const hoja = new Mesh(losa(84 * V, 124 * V, 0.006, 4 * V, 0.0012, 8), new MeshStandardMaterial({ map: mapa, color: new Color('#f4f4f3'), emissive: new Color('#ffffff'), emissiveMap: mapa, emissiveIntensity: pal.oscuro ? 0.12 : 0.3, roughness: 0.85, envMapIntensity: 0.34, name: MATE }))
   hoja.castShadow = true
-  g.add(hoja)
-  return g
+  // La misma hoja como imagen en pantalla: brilla sola y no recibe la luz del estudio.
+  const imagen = new Mesh(hoja.geometry, new MeshBasicMaterial({ map: mapa, toneMapped: false, transparent: true, opacity: 0 }))
+  imagen.position.z = 0.0006
+  imagen.renderOrder = 4
+  g.add(hoja, imagen)
+  return { g, hoja, imagen }
 }
 
 function telefono(kit: Kit, pal: Paleta) {
@@ -110,13 +114,19 @@ function telefono(kit: Kit, pal: Paleta) {
   const isla = new Mesh(losa(24 * V, 6.6 * V, 0.001, 3.2 * V, 0.0002, 8), new MeshStandardMaterial({ color: '#000', roughness: 0.3 }))
   isla.position.set(0, 90 * V, 0.0475)
   const respuesta = lamina(97 * V, 40 * V, respuestaChat(pal))
-  respuesta.position.set(0, -74 * V, 0.048)
+  respuesta.position.set(0, -70 * V, 0.048)
+  // El vidrio de la pantalla: apenas un reflejo que se corre con el teléfono.
+  const reflejo = crearVidrio('#ffffff', 0, pal.oscuro ? 0.7 : 0.35)
+  reflejo.roughness = 1
+  const cristal = new Mesh(losa(97 * V, 193 * V, 0.001, 12.6 * V, 0.0002, 12), reflejo)
+  cristal.position.z = 0.082
+  cristal.renderOrder = 6
   for (const [y, h] of [[40, 16], [18, 12]]) {
     const boton = bloque(0.01, h * V, 0.026, kit.aluminioMate, 0.004)
     boton.position.set(52 * V, y * V, 0)
     g.add(boton)
   }
-  g.add(cuerpo, borde, pantalla, isla, respuesta)
+  g.add(cuerpo, borde, pantalla, isla, respuesta, cristal)
   return { g, respuesta }
 }
 
@@ -143,12 +153,13 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
   giro.position.y = MESA
   escena.add(giro)
 
+  const ciudad = await cargarPaisaje(pal.oscuro)
   const ventana = new VentanaCorrediza(kit)
   const nuevaCota = (vertical: boolean) => new Cota(pal, vertical, (d) => lienzo(512, 128, d))
   const otros = [
     { cuerpo: puerta(kit), w: 0.95, h: 2.1, escala: 0.84 },
     { cuerpo: division(kit), w: 1.4, h: 1.9, escala: 0.9 },
-    { cuerpo: espejo(kit, crearEspejo(await cargarPaisaje(pal.oscuro), pal.oscuro)), w: 0.9, h: 0.7, escala: 1.75 },
+    { cuerpo: espejo(kit, crearEspejo(ciudad, pal.oscuro)), w: 0.9, h: 0.7, escala: 1.75 },
   ]
   const productos = [{ cuerpo: ventana as Group, w: 1.8, h: 1.2, escala: 1.16 }, ...otros].map((p) => {
     const g = new Group()
@@ -167,7 +178,7 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
 
   const papeles = new Group()
   papeles.position.set(0, 0.02, 0.55)
-  const [centro, izquierda, derecha] = [0, 1, 2].map((i) => papel(i, pal))
+  const [{ g: centro, hoja: elegida, imagen }, { g: izquierda }, { g: derecha }] = [0, 1, 2].map((i) => papel(i, pal, ciudad))
   // Las laterales giran por el canto que las une a la del centro, como un biombo.
   const bisagraI = new Group()
   const bisagraD = new Group()
@@ -176,11 +187,14 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
   bisagraI.add(izquierda)
   bisagraD.add(derecha)
   const chapa = lamina(13 * V, 13 * V, chapaElegida())
-  chapa.position.set(32 * V, 52 * V, 0.006)
+  chapa.position.set(32 * V, 52 * V, 0.008)
+  chapa.renderOrder = 5
   centro.add(chapa)
   const cel = telefono(kit, pal)
   papeles.add(centro, bisagraI, bisagraD, cel.g)
-  escena.add(papeles)
+  const piso = sombraContacto(kit, 1.7, 0.9, 0)
+  piso.position.set(0.05, PISO + 0.005, 0.5)
+  escena.add(papeles, piso)
 
   return {
     escena,
@@ -241,13 +255,20 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
       const chat = suavizar(tramo(p, 0.88, 0.95))
       const llega = suavizar(tramo(p, 0.95, 0.975))
       // Abiertas, las tres hojas ocupan más que el recuadro: se alejan un poco mientras tanto.
-      papeles.scale.setScalar(0.96 - 0.1 * biombo * (1 - chat))
-      papeles.rotation.y = raton.x * 0.08
+      papeles.scale.setScalar(0.96 - 0.1 * biombo * (1 - chat) - 0.08 * chat)
+      papeles.position.y = 0.02 + 0.07 * chat
+      papeles.rotation.y = raton.x * 0.08 - 0.2 * chat
       papeles.rotation.x = raton.y * 0.04
       centro.visible = hoja > 0
-      const crecido = (0.6 + hoja * 0.4) * (1 - chat * 0.12) * (1 + 0.06 * elige * (1 - chat))
+      const crecido = (0.6 + hoja * 0.4) * (1 - chat * 0.238) * (1 + 0.06 * elige * (1 - chat))
       centro.scale.setScalar(crecido)
-      centro.position.set(0, chat * 7 * V, 0.02 + 0.3 * elige * (1 - chat) + 0.055 * chat)
+      centro.position.set(chat * 10.1 * V, chat * -2.2 * V, 0.02 + 0.3 * elige * (1 - chat) + 0.055 * chat)
+      // Al entrar al chat deja de ser papel bajo la luz del estudio y pasa a ser una imagen en pantalla.
+      imagen.material.opacity = chat
+      imagen.visible = chat > 0
+      elegida.castShadow = chat < 0.9
+      piso.visible = chat > 0
+      ;(piso.material as { opacity: number }).opacity = chat * (pal.oscuro ? 0.7 : 0.45)
       chapa.scale.setScalar(Math.max(0.001, elige))
       const lados = biombo > 0 && elige < 1
       bisagraI.visible = bisagraD.visible = lados
@@ -264,7 +285,7 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
       cel.g.position.set((1 - chat) * 1.5, (1 - chat) * -0.2, -0.05 - (1 - chat) * 1.4)
       cel.g.rotation.y = (1 - chat) * -1.9
       cel.respuesta.material.opacity = llega
-      cel.respuesta.position.y = (-74 - (1 - llega) * 5) * V
+      cel.respuesta.position.y = (-70 - (1 - llega) * 5) * V
       cel.respuesta.visible = llega > 0
 
       camara.position.set(raton.x * 0.25, 0.5 + separa * 0.5 - raton.y * 0.12, 6.6)

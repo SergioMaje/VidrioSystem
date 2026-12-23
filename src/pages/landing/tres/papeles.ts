@@ -1,5 +1,6 @@
 import type { CanvasTexture } from 'three'
-import { lienzo, type Paleta } from './materiales'
+import { azar, lienzo, type Paleta } from './materiales'
+import type { Paisaje } from './portada'
 
 /** Lo que va impreso o en pantalla dentro de las escenas. Todos los datos son inventados. */
 const LETRA = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'
@@ -43,32 +44,83 @@ function chulo(c: C, x: number, y: number, r: number, color: string) {
 }
 
 type Tinte = 'claro' | 'bronce' | 'templado'
-const TINTES: Record<Tinte, [string, string]> = {
-  claro: ['#bfdfeb', '#eaf6fa'], bronce: ['#8d6a4d', '#c4a386'], templado: ['#8fc4b7', '#d3ece5'],
+const TINTES: Record<Tinte, string> = { claro: '#eef7f8', bronce: '#b98f69', templado: '#b5ddd0' }
+
+/** Marco a inglete: cada lado recibe la luz distinto, como un perfil de verdad. */
+function inglete(c: C, x: number, y: number, w: number, h: number, g: number) {
+  const lados: [string, string, number[]][] = [
+    ['#eef1f3', '#c9cfd4', [x, y, x + w, y, x + w - g, y + g, x + g, y + g]],
+    ['#aab1b8', '#c3c9ce', [x + w, y, x + w, y + h, x + w - g, y + h - g, x + w - g, y + g]],
+    ['#b4bbc1', '#8f979f', [x, y + h, x + w, y + h, x + w - g, y + h - g, x + g, y + h - g]],
+    ['#dde1e5', '#c0c6cc', [x, y, x + g, y + g, x + g, y + h - g, x, y + h]],
+  ]
+  lados.forEach(([a, b, p], i) => {
+    const t = i % 2 ? c.createLinearGradient(i === 1 ? x + w : x, 0, i === 1 ? x + w - g : x + g, 0) : c.createLinearGradient(0, i ? y + h - g : y, 0, i ? y + h : y + g)
+    t.addColorStop(0, a); t.addColorStop(0.55, b); t.addColorStop(0.62, a); t.addColorStop(1, b)
+    c.beginPath()
+    for (let k = 0; k < p.length; k += 2) c.lineTo(p[k], p[k + 1])
+    c.closePath()
+    c.fillStyle = t
+    c.fill()
+    c.strokeStyle = 'rgba(40,48,56,.28)'
+    c.lineWidth = 1
+    c.stroke()
+  })
 }
 
-/** Dibujo plano de una ventana corrediza, como sale en la cotización. */
-function ventanaPlana(c: C, x: number, y: number, w: number, h: number, tinte: Tinte) {
-  const g = w * 0.026
-  const marco = c.createLinearGradient(x, y, x + w, y + h)
-  marco.addColorStop(0, '#dfe3e6'); marco.addColorStop(0.5, '#b4bbc1'); marco.addColorStop(1, '#d3d8dc')
-  c.fillStyle = marco
+/** La ventana de la cotización: aluminio con sus ingletes y la ciudad detrás del vidrio de cada opción. */
+function ventanaFoto(c: C, x: number, y: number, w: number, h: number, tinte: Tinte, foto: CanvasImageSource, razon: number, horizonte: number) {
+  c.save()
+  c.shadowColor = 'rgba(25,35,45,.38)'
+  c.shadowBlur = 26
+  c.shadowOffsetY = 12
+  c.fillStyle = '#b4bbc1'
   c.fillRect(x, y, w, h)
-  const hw = (w - g * 2) / 2 + g
+  c.restore()
+  const g = w * 0.03
+  inglete(c, x, y, w, h, g)
+  const hw = (w - g * 2) / 2 + g / 2
   for (const [hx, delante] of [[x + g, false], [x + w - g - hw, true]] as const) {
-    c.fillStyle = delante ? '#c8ced3' : '#b9c0c6'
-    c.fillRect(hx, y + g, hw, h - g * 2)
-    const v = c.createLinearGradient(hx, y, hx + hw, y + h)
-    const [a, b] = TINTES[tinte]
-    v.addColorStop(0, a); v.addColorStop(0.42, b); v.addColorStop(0.43, a); v.addColorStop(1, b)
-    c.fillStyle = v
-    c.fillRect(hx + g, y + g * 2, hw - g * 2, h - g * 4)
-    c.strokeStyle = 'rgba(40,50,60,.35)'
-    c.lineWidth = 2
-    c.strokeRect(hx, y + g, hw, h - g * 2)
+    inglete(c, hx, y + g, hw, h - g * 2, g)
+    const [vx, vy, vw, vh] = [hx + g, y + g * 2, hw - g * 2, h - g * 4]
+    c.save()
+    c.beginPath()
+    c.rect(vx, vy, vw, vh)
+    c.clip()
+    // La foto se encuadra con toda la ventana, así continúa de una hoja a la otra.
+    const alto = h * 1.55
+    c.drawImage(foto, x + w / 2 - alto * razon * 0.5, y + h * 0.36 - alto * (1 - horizonte), alto * razon, alto)
+    c.globalCompositeOperation = 'multiply'
+    c.fillStyle = TINTES[tinte]
+    c.fillRect(vx, vy, vw, vh)
+    c.globalCompositeOperation = 'source-over'
+    for (const [a, b, fuerza] of [[0.12, 0.4, 0.3], [0.46, 0.54, 0.2]]) {
+      const luz = c.createLinearGradient(0, vy, 0, vy + vh)
+      luz.addColorStop(0, `rgba(255,255,255,${fuerza})`)
+      luz.addColorStop(1, 'rgba(255,255,255,.03)')
+      c.beginPath()
+      c.moveTo(vx + vw * (a + 0.4), vy); c.lineTo(vx + vw * (b + 0.4), vy)
+      c.lineTo(vx + vw * b - vw * 0.12, vy + vh); c.lineTo(vx + vw * a - vw * 0.12, vy + vh)
+      c.fillStyle = luz
+      c.fill()
+    }
+    // Empaque y la sombra que el marco deja sobre el vidrio.
+    c.shadowColor = 'rgba(0,0,0,.6)'
+    c.shadowBlur = 12
+    c.shadowOffsetY = 5
+    c.strokeStyle = '#1d2124'
+    c.lineWidth = 4
+    c.strokeRect(vx, vy, vw, vh)
+    c.restore()
+    if (delante) {
+      const s = c.createLinearGradient(hx - 14, 0, hx, 0)
+      s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.32)')
+      c.fillStyle = s
+      c.fillRect(hx - 14, y + g * 2, 14, h - g * 4)
+    }
   }
-  c.strokeRect(x, y, w, h)
-  redondo(c, x + w - g * 1.8, y + h / 2 - h * 0.09, g * 0.6, h * 0.18, g * 0.3, '#22262a')
+  redondo(c, x + w - g * 1.8, y + h / 2 - h * 0.1, g * 0.6, h * 0.2, g * 0.3, '#22262a')
+  redondo(c, x + w - g * 1.66, y + h / 2 - h * 0.085, g * 0.12, h * 0.17, g * 0.06, 'rgba(255,255,255,.35)')
 }
 
 /** Miniatura de cada producto de la lista. */
@@ -144,13 +196,13 @@ export const OPCIONES = [
   { codigo: 'C', vidrio: 'Templado de 6 mm', valor: '$ 1.150.000', tinte: 'templado' as const },
 ]
 
-/** Hoja de cotización de 84 × 124. `conDibujo` en falso deja el hueco para la ventana en 3D. */
-export function hojaCotizacion(o: (typeof OPCIONES)[number]): CanvasTexture {
+/** Hoja de cotización de 84 × 124. */
+export function hojaCotizacion(o: (typeof OPCIONES)[number], ciudad: Paisaje): CanvasTexture {
   return lienzo(840, 1240, (c) => {
-    c.fillStyle = '#fdfdfc'
+    c.fillStyle = '#ffffff'
     c.fillRect(0, 0, 840, 1240)
     texto(c, `Opción ${o.codigo}`, 70, 132, 66, '#1d1d1f', 600)
-    ventanaPlana(c, 70, 185, 700, 467, o.tinte)
+    ventanaFoto(c, 70, 185, 700, 467, o.tinte, ciudad.image as CanvasImageSource, ciudad.userData.razon, ciudad.userData.horizonte)
     texto(c, 'Ventana corrediza', 70, 762, 54, '#1d1d1f', 600)
     texto(c, '180 × 120 cm', 70, 834, 48, '#5f6266')
     texto(c, o.vidrio, 70, 902, 48, '#5f6266')
@@ -164,43 +216,105 @@ export function chapaElegida(): CanvasTexture {
   return lienzo(128, 128, (c) => chulo(c, 64, 64, 62, '#0071e3'))
 }
 
+/** Globo de chat con su punta; `mio` lo pone del lado derecho. */
+function globo(c: C, x: number, y: number, w: number, h: number, color: string, mio: boolean) {
+  c.save()
+  c.shadowColor = 'rgba(0,0,0,.16)'
+  c.shadowBlur = 5
+  c.shadowOffsetY = 2
+  c.fillStyle = color
+  c.beginPath()
+  c.roundRect(x, y, w, h, mio ? [30, 0, 30, 30] : [0, 30, 30, 30])
+  const p = mio ? x + w : x
+  const s = mio ? 1 : -1
+  c.moveTo(p, y); c.lineTo(p + s * 20, y); c.quadraticCurveTo(p + s * 16, y + 14, p, y + 32)
+  c.fill()
+  c.restore()
+}
+
 /** Pantalla del celular: 97 × 193, con el globo donde cae la hoja. */
 export function pantallaChat(pal: Paleta): CanvasTexture {
-  return lienzo(970, 1930, (c) => {
-    c.fillStyle = pal.oscuro ? '#101214' : '#ece7e0'
+  return lienzo(1455, 2895, (c) => {
+    c.scale(1.5, 1.5)
+    const osc = pal.oscuro
+    c.fillStyle = osc ? '#0d1114' : '#efe9e0'
     c.fillRect(0, 0, 970, 1930)
-    c.fillStyle = pal.oscuro ? '#1d2023' : '#f8f8f8'
+    // Fondo del chat: ventanas, reglas y gotas en línea fina.
+    const r = azar(23)
+    c.strokeStyle = osc ? 'rgba(255,255,255,.045)' : 'rgba(90,70,45,.085)'
+    c.lineWidth = 3
+    for (let f = 0; f < 15; f++) for (let k = 0; k < 8; k++) {
+      c.save()
+      c.translate(k * 132 + (f % 2) * 66 + r() * 22, 290 + f * 108 + r() * 22)
+      c.rotate((r() - 0.5) * 0.9)
+      c.beginPath()
+      const tipo = Math.floor(r() * 4)
+      if (tipo === 0) { c.rect(-25, -18, 50, 36); c.moveTo(0, -18); c.lineTo(0, 18) }
+      if (tipo === 1) { c.rect(-30, -9, 60, 18); for (let q = -20; q <= 20; q += 10) { c.moveTo(q, -9); c.lineTo(q, 0) } }
+      if (tipo === 2) { c.moveTo(0, -20); c.bezierCurveTo(20, 4, 14, 20, 0, 20); c.bezierCurveTo(-14, 20, -20, 4, 0, -20) }
+      if (tipo === 3) { c.rect(-14, -24, 28, 48); c.moveTo(7, 0); c.lineTo(7, 7) }
+      c.stroke()
+      c.restore()
+    }
+    c.fillStyle = osc ? '#1b1f22' : '#f9f8f6'
     c.fillRect(0, 0, 970, 250)
-    texto(c, '9:41', 110, 82, 42, pal.tinta, 600)
-    redondo(c, 800, 52, 66, 32, 9, pal.tinta)
-    redondo(c, 870, 61, 6, 14, 3, pal.tinta)
-    for (let i = 0; i < 4; i++) redondo(c, 712 + i * 17, 78 - i * 7, 11, 8 + i * 7, 3, pal.tinta)
-    c.strokeStyle = pal.azul
-    c.lineWidth = 9
+    raya(c, 0, 970, 249, pal.linea)
+    texto(c, '9:41', 100, 82, 42, pal.tinta, 600)
+    for (let i = 0; i < 4; i++) redondo(c, 690 + i * 15, 78 - i * 7, 10, 8 + i * 7, 3, pal.tinta)
+    c.strokeStyle = pal.tinta
+    c.lineWidth = 6
     c.lineCap = c.lineJoin = 'round'
-    c.beginPath(); c.moveTo(74, 160); c.lineTo(50, 186); c.lineTo(74, 212); c.stroke()
-    punto(c, 156, 186, 42, '#8fb6a8')
-    texto(c, 'LR', 156, 199, 36, '#fff', 600, 'center')
-    texto(c, 'Laura Restrepo', 222, 181, 44, pal.tinta, 600)
-    texto(c, 'en línea', 222, 224, 32, pal.tinta2)
-    redondo(c, 84, 302, 802, 1296, 46, pal.oscuro ? '#134d37' : '#d9f6cc')
-    redondo(c, 40, 1800, 760, 88, 44, pal.oscuro ? '#1d2023' : '#fff')
-    texto(c, 'Mensaje', 88, 1858, 38, pal.tinta2)
-    punto(c, 876, 1844, 44, '#25a862')
-    c.beginPath(); c.moveTo(860, 1822); c.lineTo(900, 1844); c.lineTo(860, 1866); c.closePath(); c.fillStyle = '#fff'; c.fill()
+    for (const q of [10, 20, 30]) { c.beginPath(); c.arc(778, 84, q, -Math.PI * 0.75, -Math.PI * 0.25); c.stroke() }
+    c.lineWidth = 3
+    c.beginPath(); c.roundRect(820, 53, 62, 31, 9); c.stroke()
+    redondo(c, 825, 58, 44, 21, 5, pal.tinta)
+    redondo(c, 885, 62, 5, 13, 3, pal.tinta)
+    c.strokeStyle = pal.azul
+    c.lineWidth = 8
+    c.beginPath(); c.moveTo(68, 162); c.lineTo(46, 186); c.lineTo(68, 210); c.stroke()
+    const foto = c.createLinearGradient(100, 140, 190, 230)
+    foto.addColorStop(0, '#9cc7b8'); foto.addColorStop(1, '#5f9384')
+    c.beginPath(); c.arc(146, 186, 43, 0, 7); c.fillStyle = foto; c.fill()
+    texto(c, 'LR', 146, 198, 35, '#fff', 600, 'center')
+    texto(c, 'Laura Restrepo', 212, 180, 43, pal.tinta, 600)
+    texto(c, 'en línea', 212, 222, 31, pal.tinta2)
+    // Videollamada y llamada.
+    c.strokeStyle = pal.azul
+    c.lineWidth = 5
+    c.beginPath(); c.roundRect(738, 168, 48, 36, 9); c.moveTo(790, 181); c.lineTo(806, 171); c.lineTo(806, 201); c.lineTo(790, 191); c.stroke()
+    c.beginPath(); c.moveTo(862, 172); c.bezierCurveTo(858, 196, 878, 216, 902, 212); c.lineTo(904, 198); c.lineTo(890, 192); c.lineTo(884, 198)
+    c.bezierCurveTo(878, 195, 875, 191, 873, 186); c.lineTo(879, 180); c.lineTo(874, 168); c.closePath(); c.stroke()
+
+    redondo(c, 430, 280, 110, 52, 18, osc ? '#1b1f22' : 'rgba(255,255,255,.92)')
+    texto(c, 'Hoy', 485, 317, 29, pal.tinta2, 500, 'center')
+    globo(c, 48, 362, 640, 108, osc ? '#20262a' : '#ffffff', false)
+    texto(c, '¿Cuánto vale la ventana?', 78, 430, 42, pal.tinta)
+    texto(c, '9:38', 664, 452, 26, pal.tinta2, 400, 'right')
+    globo(c, 250, 502, 672, 1040, osc ? '#134d37' : '#d9fdd3', true)
+
+    c.strokeStyle = pal.azul
+    c.lineWidth = 6
+    c.beginPath(); c.moveTo(56, 1802); c.lineTo(56, 1838); c.moveTo(38, 1820); c.lineTo(74, 1820); c.stroke()
+    redondo(c, 108, 1776, 710, 88, 44, osc ? '#20262a' : '#ffffff')
+    texto(c, 'Mensaje', 146, 1833, 38, pal.tinta2)
+    punto(c, 886, 1820, 44, '#1fa855')
+    c.beginPath(); c.moveTo(870, 1799); c.lineTo(908, 1820); c.lineTo(870, 1841); c.lineTo(877, 1820); c.closePath(); c.fillStyle = '#fff'; c.fill()
+    redondo(c, 325, 1900, 320, 11, 6, pal.tinta)
   })
 }
 /** Lo que aparece al llegar: pie del envío y la respuesta. */
 export function respuestaChat(pal: Paleta): CanvasTexture {
-  return lienzo(970, 400, (c) => {
-    texto(c, 'Tu cotización COT-00128', 120, 52, 42, pal.tinta)
-    texto(c, '9:41', 778, 52, 30, pal.tinta2, 400, 'right')
-    c.strokeStyle = '#2f9be0'
-    c.lineWidth = 5
+  return lienzo(1455, 600, (c) => {
+    c.scale(1.5, 1.5)
+    texto(c, 'Tu cotización COT-00128', 280, 54, 38, pal.tinta)
+    texto(c, '9:41', 844, 56, 27, pal.tinta2, 400, 'right')
+    c.strokeStyle = '#34a5e8'
+    c.lineWidth = 4.5
     c.lineCap = c.lineJoin = 'round'
-    for (const x of [792, 808]) { c.beginPath(); c.moveTo(x, 42); c.lineTo(x + 9, 51); c.lineTo(x + 27, 29); c.stroke() }
-    redondo(c, 84, 128, 560, 104, 40, pal.oscuro ? '#24282c' : '#fff')
-    texto(c, 'Perfecto, hagámosla', 122, 194, 46, pal.tinta)
+    for (const x of [856, 869]) { c.beginPath(); c.moveTo(x, 46); c.lineTo(x + 8, 54); c.lineTo(x + 24, 34); c.stroke() }
+    globo(c, 48, 118, 570, 108, pal.oscuro ? '#20262a' : '#ffffff', false)
+    texto(c, 'Perfecto, hagámosla', 78, 186, 42, pal.tinta)
+    texto(c, '9:42', 594, 208, 26, pal.tinta2, 400, 'right')
   })
 }
 
