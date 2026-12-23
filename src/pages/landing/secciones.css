@@ -1,0 +1,222 @@
+/* Escenas del pedido, el inventario, la caja y el equipo. Usan las piezas de medidas.css. */
+.lp-pedido { height: 800vh; }
+.lp-inventario { height: 620vh; }
+.lp-caja { height: 620vh; }
+.lp-equipo { height: 640vh; }
+
+.lp-esmerilado {
+  --cara: linear-gradient(115deg, var(--esmeril-a), var(--esmeril-b) 38%, var(--esmeril-a) 39%, var(--esmeril-a));
+  --cara-lado: rgb(64 145 132 / 0.75);
+  --cara-canto: rgb(64 145 132 / 0.6);
+}
+.lp-esmerilado .lp-cara-frente { box-shadow: inset 0 0 0 1px var(--canto); }
+.lp { --sep: 0; --esmeril-a: rgb(222 237 242 / 0.985); --esmeril-b: rgb(243 249 251 / 0.985); }
+.dark .lp { --esmeril-a: rgb(33 46 54 / 0.985); --esmeril-b: rgb(46 60 69 / 0.985); }
+
+.lp-pasillo,
+.lp-puerta,
+.lp-batiente,
+.lp-instalada,
+.lp-taller,
+.lp-lamina,
+.lp-pedazo,
+.lp-proyectante,
+.lp-hoja-proyecta,
+.lp-divisiones,
+.lp-division {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.lp-pasillo,
+.lp-taller,
+.lp-proyectante,
+.lp-divisiones {
+  left: 50%;
+  top: 50%;
+}
+
+/* Pasillo de puertas: la cámara avanza y cada hoja gira sobre sus bisagras de la derecha. */
+.lp-pasillo { transform: translateZ(calc(var(--camara) * var(--u))); }
+.lp-puerta { transform: translateZ(calc(var(--k) * -300 * var(--u))); }
+/* Se desvanecen las caras y no el grupo: con opacity el grupo perdería el 3D. */
+.lp-puerta .lp-cara,
+.lp-puerta .lp-vinilo { opacity: var(--queda, 1); }
+.lp-batiente { transform: translate3d(calc(52 * var(--u)), 0, calc(3 * var(--u))) rotateY(calc(var(--abre) * 108deg)); }
+.lp-instalada { transform: translateZ(calc(-1300 * var(--u))); }
+.lp-vinilo {
+  position: absolute;
+  width: calc(90 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  font-size: calc(8 * var(--u));
+  line-height: 1.3;
+  color: rgb(var(--gris-900));
+  transform: translate(-50%, -50%) translate3d(calc(-52 * var(--u)), calc(-18 * var(--u)), calc(1.2 * var(--u)));
+  backface-visibility: hidden;
+}
+.lp-vinilo-titulo { font-size: 1.7em; font-weight: 600; letter-spacing: -0.03em; }
+.lp-vinilo-numero { margin-top: 0.3em; color: rgb(var(--gris-600)); white-space: nowrap; }
+.lp-vinilo-valor { margin-top: 1.2em; font-size: 1.35em; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-vinilo-estado { display: flex; align-items: center; gap: 0.45em; margin-top: 0.5em; white-space: nowrap; }
+.lp-vinilo-estado span { display: grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; color: #fff; }
+.lp-vinilo-estado svg { width: 66%; height: 66%; }
+
+/* Mesa de corte y estante. */
+.lp-taller { transform: translateY(calc(26 * var(--u))) scale3d(0.82, 0.82, 0.82) rotateX(-30deg) rotateY(-30deg); }
+.lp-lamina {
+  transform: translateZ(calc(-65 * var(--u))) rotateX(calc((1 - var(--cae)) * 82deg)) translateZ(calc(65 * var(--u)));
+}
+.lp-pedazo {
+  --dx: 0;
+  --dy: 0;
+  --dz: 0;
+  --acostado: 1;
+  transform:
+    translate3d(calc((var(--px) + var(--dx)) * var(--u)), calc(var(--dy) * var(--u)), calc((var(--pz) + var(--dz)) * var(--u)))
+    rotateX(calc(var(--acostado) * 90deg));
+}
+.lp-pedazo-a { --dx: calc(var(--corta) * -5); --dz: calc(var(--corta) * 5); }
+.lp-pedazo-b { --dx: calc(var(--corta) * 2); --dz: calc(var(--corta) * 5); }
+.lp-pedazo-c {
+  --dx: calc(var(--corta) * 9 - var(--sube) * 7);
+  --dy: calc(var(--sube) * -65 - var(--sube) * (1 - var(--sube)) * 160);
+  --dz: calc(var(--sube) * -94);
+  --acostado: calc(1 - var(--sube));
+}
+.lp-pedazo-d {
+  --dx: calc(var(--corta) * -3);
+  --dy: calc(var(--sube) * -13 - var(--sube) * (1 - var(--sube)) * 110);
+  --dz: calc(var(--corta) * -5 - var(--sube) * 37);
+  --acostado: calc(1 - var(--sube));
+}
+.lp-pedazo-medida {
+  position: absolute;
+  font-size: calc(9 * var(--u));
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(var(--gris-900));
+  opacity: var(--corta);
+  transform: translate(-50%, -50%) translateZ(calc(1.4 * var(--u)));
+}
+.lp-marca {
+  position: absolute;
+  background: repeating-linear-gradient(90deg, rgb(var(--apple-azul)) 0 calc(5 * var(--u)), transparent 0 calc(8 * var(--u)));
+  height: calc(1.6 * var(--u));
+  opacity: calc(1 - var(--corta));
+  transform-origin: 0 50%;
+}
+.lp-marca-1 { --l: 130; --t: 0; transform: translate3d(calc(54 * var(--u)), calc(-1.4 * var(--u)), calc(65 * var(--u))) rotateY(90deg) rotateX(90deg); }
+.lp-marca-2 { --l: 164; --t: 1; transform: translate3d(calc(-110 * var(--u)), calc(-1.4 * var(--u)), calc(-39 * var(--u))) rotateX(90deg); }
+.lp-marca-3 { --l: 104; --t: 2; transform: translate3d(calc(-28 * var(--u)), calc(-1.4 * var(--u)), calc(65 * var(--u))) rotateY(90deg) rotateX(90deg); }
+.lp-marca { width: calc(var(--l) * var(--u) * clamp(0, var(--marca) * 3 - var(--t), 1)); }
+
+/* Ventana proyectante: bisagras arriba. */
+.lp-proyectante { transform: translateY(calc(6 * var(--u))) rotateX(4deg) rotateY(-14deg); }
+.lp-hoja-proyecta {
+  transform:
+    translateY(calc(var(--alto) * -0.5 * var(--u)))
+    rotateX(calc(var(--levanta) * 100deg))
+    translateY(calc(var(--alto) * 0.5 * var(--u)));
+}
+.lp-tablero {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: calc(196 * var(--u));
+  height: calc(136 * var(--u));
+  padding: calc(11 * var(--u)) calc(14 * var(--u));
+  background: rgb(var(--superficie));
+  color: rgb(var(--gris-900));
+  font-size: calc(7.6 * var(--u));
+  line-height: 1.3;
+  transform: translate(-50%, -50%) rotateX(var(--volteo, 0deg));
+}
+.lp-tablero-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: auto;
+  font-size: 1.4em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lp-tablero-titulo span { display: flex; align-items: center; gap: 0.4em; font-size: 0.7em; font-weight: 500; letter-spacing: 0; color: rgb(var(--gris-600)); }
+.lp-tablero-titulo i { width: 0.6em; height: 0.6em; border-radius: 50%; }
+.lp-tablero-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(3.4 * var(--u)) 0;
+  border-top: 1px solid rgb(var(--gris-900) / 0.08);
+}
+.lp-tablero-fila small { display: block; font-size: 0.82em; color: rgb(var(--gris-500)); }
+.lp-tablero-fila b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-tablero-total,
+.lp-tablero-total b { font-weight: 600; }
+
+/* Hojas en fila: la del frente corre y las demás avanzan. */
+.lp-divisiones { transform: translate3d(calc(-14 * var(--u)), 0, 0) rotateY(-24deg) translateZ(calc(var(--idas) * 48 * var(--u))); }
+.lp-division {
+  --corre: 0;
+  transform: translate3d(calc(var(--i) * 13 * var(--u) - var(--idas) * 13 * var(--u) + var(--corre) * 330 * var(--u)), 0, calc(var(--i) * -48 * var(--u)));
+}
+.lp-division-texto {
+  position: absolute;
+  width: calc(132 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(20 * var(--u));
+  font-size: calc(7.8 * var(--u));
+  line-height: 1.3;
+  color: rgb(var(--gris-700));
+  transform: translate(-50%, -50%) translateZ(calc(1.6 * var(--u)));
+}
+.lp-division-titulo { margin-bottom: 0.7em; font-size: 1.75em; font-weight: 600; letter-spacing: -0.03em; color: rgb(var(--gris-900)); }
+.lp-division-texto p:not(.lp-division-titulo) {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(4 * var(--u)) 0;
+  border-top: 1px solid rgb(var(--gris-900) / 0.1);
+}
+.lp-division-texto b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lp-division-total,
+.lp-division-total b { font-weight: 600 !important; color: rgb(var(--gris-900)); }
+
+.lp-preguntas {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 4vw, 64px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(72px, 14vh, 160px) clamp(20px, 4.5vw, 72px);
+}
+.lp-preguntas details { border-bottom: 1px solid rgb(var(--gris-900) / 0.1); }
+.lp-preguntas summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 4px;
+  font-size: 18px;
+  font-weight: 500;
+  color: rgb(var(--gris-900));
+  cursor: pointer;
+  list-style: none;
+}
+.lp-preguntas summary::-webkit-details-marker { display: none; }
+.lp-preguntas summary:focus-visible { outline: 3px solid rgb(var(--apple-azul)); outline-offset: 2px; border-radius: 8px; }
+.lp-preguntas summary svg { flex: none; width: 18px; height: 18px; color: rgb(var(--gris-500)); transition: transform 200ms; }
+.lp-preguntas details[open] summary svg { transform: rotate(180deg); }
+.lp-preguntas details p { max-width: 60ch; padding: 0 4px 22px; font-size: 16px; line-height: 1.55; color: rgb(var(--gris-600)); }
+
+.lp-pie { padding: 28px; text-align: center; font-size: 13px; color: rgb(var(--gris-500)); }
+
+@media (max-width: 899px) {
+  .lp-pedido { height: 640vh; }
+  .lp-inventario,
+  .lp-caja,
+  .lp-equipo { height: 500vh; }
+  .lp-preguntas { grid-template-columns: minmax(0, 1fr); }
+  .lp-preguntas summary { font-size: 16px; }
+}
