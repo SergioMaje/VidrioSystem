@@ -54,7 +54,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell titulo="Iniciar sesión" descripcion="Entra con tu correo y tu contraseña">
+    <AuthShell titulo="Iniciar sesión" descripcion="Entra con tu correo y tu contraseña" volverAlSitio>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {porOtroDispositivo && !error && (
           <Alert>
