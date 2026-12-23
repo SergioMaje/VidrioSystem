@@ -110,10 +110,10 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   alfeizar.position.set(0, -0.447, 0.06)
   fin.add(instalada, alfeizar)
   const mapa = await cargarPaisaje(pal.oscuro)
-  const { razon, horizonte } = mapa.userData
+  const { razon, horizonte, centro } = mapa.userData
   const afuera = new Mesh(new PlaneGeometry(8.5 * razon, 8.5), new MeshBasicMaterial({ map: mapa, toneMapped: false }))
   if (pal.oscuro) afuera.material.color.setRGB(0.86, 0.86, 0.9)
-  afuera.position.set(pal.oscuro ? 0 : 1.2, 0.3 + (0.5 - horizonte) * 8.5, -7)
+  afuera.position.set((0.5 - centro) * 8.5 * razon, 0.3 + (0.5 - horizonte) * 8.5, -7)
   fin.add(afuera)
   // Un mueble bajo con una matera: da la escala de una sala.
   const roble = new MeshStandardMaterial({ map: madera, color: pal.oscuro ? '#c9a37d' : '#e4c39d', roughness: 0.55 })

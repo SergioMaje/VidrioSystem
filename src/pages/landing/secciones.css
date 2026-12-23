@@ -234,7 +234,7 @@
   position: absolute;
   inset: -40px;
   z-index: -2;
-  background: var(--noche) 40% 60% / cover;
+  background: var(--noche) 50% 40% / cover;
   filter: blur(26px) saturate(1.1);
 }
 .lp-pie::after {
@@ -259,15 +259,14 @@
   letter-spacing: -0.05em;
   white-space: nowrap;
   color: transparent;
-  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12)), var(--noche) 50% 64% / cover;
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12)), var(--noche) 50% 22% / cover;
   background-clip: text;
   -webkit-background-clip: text;
   /* Canto pulido del corte: luz abajo, sombra arriba. */
-  filter: brightness(1.35) drop-shadow(0 1px 0 rgb(255 255 255 / 0.35)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.45));
+  filter: brightness(1.6) drop-shadow(0 1px 0 rgb(255 255 255 / 0.35)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.45));
   user-select: none;
 }
-.lp-pie-legal a { text-decoration: underline; text-underline-offset: 3px; }
-.lp-pie-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; margin-top: 20px; font-size: 13px; color: rgb(255 255 255 / 0.74); }
+.lp-pie-legal { margin-top: 20px; font-size: 13px; color: rgb(255 255 255 / 0.74); }
 
 @media (max-width: 899px) {
   .lp-pedido { height: 620vh; }
