@@ -9,6 +9,7 @@ import { InventarioYRecortes } from './InventarioYRecortes'
 import { CajaYCartera } from './CajaYCartera'
 import { TuEquipo } from './TuEquipo'
 import { Cierre, Preguntas } from './PreguntasYCierre'
+import { Recorrido } from './Recorrido'
 import { encender3D, puede3D } from './encender3D'
 import './landing.css'
 import './medidas.css'
@@ -34,6 +35,7 @@ export function LandingPage() {
         <Cierre />
       </main>
       <Pie />
+      <Recorrido />
     </div>
   )
 }

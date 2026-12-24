@@ -512,8 +512,12 @@
     max-width: 13ch;
     font-size: clamp(2rem, 9.6vw, 2.75rem);
   }
-  .lp-texto :is(a) {
+  .lp-texto :is(a, button) {
     padding-inline: 18px;
+  }
+  /* En pantallas angostas basta con el de la barra, que siempre está a la vista. */
+  .lp-botones .lp-ya-en-barra {
+    display: none;
   }
 }
 
@@ -644,3 +648,40 @@ html:has(.lp) { scrollbar-width: thin; scrollbar-color: rgb(120 128 136 / 0.45) 
 @keyframes lp-recorre {
   to { transform: translateY(calc(100vh - var(--barra) - 68px)); }
 }
+
+/* Control del recorrido guiado. */
+.lp-guia {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgb(var(--superficie) / 0.94);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 10px 30px -6px rgb(10 25 35 / 0.4);
+  font-size: 15px;
+  color: rgb(var(--gris-900));
+  transform: translateX(-50%);
+  animation: lp-guia-entra 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dark .lp-guia { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.2), 0 10px 30px -6px rgb(0 0 0 / 0.7); }
+.lp-guia span { min-width: 84px; padding: 0 4px; text-align: center; color: rgb(var(--gris-700)); }
+.lp-guia button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 108px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgb(var(--gris-900) / 0.08);
+  font-weight: 500;
+}
+.lp-guia button:hover { background: rgb(var(--gris-900) / 0.14); }
+.lp-guia button:focus-visible { outline: 3px solid rgb(var(--apple-azul)); outline-offset: 2px; }
+.lp-guia svg { width: 16px; height: 16px; }
+.lp-guia .lp-guia-cerrar { min-width: 44px; background: none; }
+@keyframes lp-guia-entra { from { opacity: 0; transform: translate(-50%, 24px); } }
