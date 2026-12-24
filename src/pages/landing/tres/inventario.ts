@@ -4,8 +4,9 @@ import { losa, perfil, seccionTubo, vidrio } from './geometria'
 import { copiarAluminio, crearVidrio, sombraContacto } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { rotulo } from './papeles'
-import { bloque, ciclorama, cilindro, lamina, sol } from './piezas'
-import { pano } from './texturas'
+import { bodega, fieltro, local } from './bodega'
+import { bloque, cilindro, lamina, sol } from './piezas'
+import { banoDeLuz } from './texturas'
 
 /** Pedazos de la lámina de 220 × 130 cm, con su centro sobre la mesa. */
 const PEDAZOS = [
@@ -22,6 +23,7 @@ const CORTES = [
 ]
 const PISO = -0.86
 const MESA = 0.03
+const PARED = -1.75
 
 export const inventario: Constructor = (kit, pal, ambiente) => {
   const escena = new Scene()
@@ -30,7 +32,7 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
   const camara = new PerspectiveCamera(24, 1, 0.5, 40)
   const taller = new Group()
   escena.add(taller)
-  taller.add(ciclorama(kit.pared(pal.oscuro ? '#303439' : '#e6e8e9', 1, 0.6), PISO, -1.75, 0.5))
+  taller.add(local(kit, pal, PISO, PARED, banoDeLuz(pal.oscuro, true)))
   const luz = sol(escena, pal, -2.4, 4.4, 2.8, 2.9, 1.9)
   luz.shadow.radius = 4
 
@@ -38,7 +40,7 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
   const pintura = new MeshStandardMaterial({ color: pal.oscuro ? '#454b51' : '#59636b', metalness: 0.35, roughness: 0.48 })
   const tapa = bloque(2.4, 0.045, 1.5, pintura, 0.008)
   tapa.position.y = -0.03
-  const tela = new Mesh(losa(2.36, 1.46, 0.006, 0.006, 0.002), new MeshStandardMaterial({ map: pano(pal.oscuro), roughness: 0.96 }))
+  const tela = new Mesh(losa(2.36, 1.46, 0.006, 0.006, 0.002), new MeshStandardMaterial({ map: fieltro(pal.oscuro), roughness: 0.96 }))
   tela.rotation.x = -Math.PI / 2
   tela.position.y = -0.004
   tela.receiveShadow = true
@@ -59,6 +61,8 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
   sombra.position.y = PISO + 0.004
   taller.add(sombra)
 
+  taller.add(bodega(kit, pal, PISO, PARED, pintura))
+
   // Estante de recortes: repisa con caucho y dos parales.
   const repisa = bloque(2.4, 0.045, 0.2, pintura)
   repisa.position.set(0, -0.03, -0.95)
@@ -78,17 +82,17 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
     taller.add(barra)
   }
   // Perfiles de aluminio recostados contra la pared, y láminas de vidrio en su caballete.
-  const tonos = ['#dfe2e5', '#3a3d40', '#b99b74', '#dfe2e5', '#3a3d40', '#dfe2e5']
+  const tonos = ['#e6e8ea', '#85827f', '#d8b98f', '#e6e8ea', '#85827f', '#f4f4f2']
   tonos.forEach((t, i) => {
     const m = copiarAluminio(kit.aluminio)
     m.color = new Color(t)
-    const barra = new Mesh(perfil(seccionTubo(0.045, 0.06, 0.003, 2), 1.95 + (i % 3) * 0.12, false), m)
+    const barra = new Mesh(perfil(seccionTubo(0.045, 0.06, 0.003, 2), 1.72 + (i % 3) * 0.1, false), m)
     barra.castShadow = barra.receiveShadow = true
     barra.rotation.set(0, 0, Math.PI / 2)
     const g = new Group()
     g.add(barra)
     g.rotation.x = -0.13
-    g.position.set(1.5 + i * 0.085, PISO + 1.0 + (i % 3) * 0.06, -1.5)
+    g.position.set(1.5 + i * 0.085, PISO + 0.87 + (i % 3) * 0.05, -1.55)
     taller.add(g)
   })
 
@@ -100,6 +104,11 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
   const lamina3 = new Group()
   lamina3.position.z = 0.65
   bisagra.add(lamina3)
+  // Mientras no se corta es una sola lámina, sin divisiones.
+  const entera = vidrio(2.2, 1.3, 0.012, material, kit.canto)
+  entera.castShadow = false
+  entera.rotation.x = -Math.PI / 2
+  lamina3.add(entera)
   const pedazos = PEDAZOS.map((d) => {
     const g = new Group()
     const v = vidrio(d.w - 0.002, d.h - 0.002, 0.012, material, kit.canto)
@@ -148,6 +157,7 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
 
       // Arco de los sobrantes: suben, se paran y quedan en la repisa.
       const arco = sube * (1 - sube)
+      entera.visible = corta === 0
       pedazos.forEach(({ n, g, t, x, z, h }) => {
         const alza = n === 'c' || n === 'd' ? sube : 0
         let dx = 0
@@ -159,6 +169,7 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
         if (n === 'd') { dx = corta * -0.03; dy = sube * (h / 2 - 0.004) + arco * 1.1; dz = corta * -0.05 + sube * -0.38 }
         g.position.set(x + dx, dy, z + dz)
         g.rotation.x = -Math.PI / 2 * (1 - alza) - alza * 0.1
+        g.visible = corta > 0
         t.material.opacity = corta
         t.visible = corta > 0
       })

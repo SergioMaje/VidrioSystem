@@ -279,6 +279,6 @@
 
 .lp-pedido[data-cruza] .lp-paso { opacity: 0; transition: opacity .16s linear; }
 
-/* Las paredes de este recorrido llevan color: los grises van un tono más firmes. */
-.lp-pedido { --gris-600: 60 60 64; --gris-700: 50 50 54; }
-.dark .lp-pedido { --gris-600: 186 186 192; --gris-700: 204 204 210; }
+/* Las paredes de estos recorridos llevan color: los grises van un tono más firmes. */
+.lp-pedido, .lp-inventario { --gris-600: 56 56 60; --gris-700: 50 50 54; }
+.dark :is(.lp-pedido, .lp-inventario) { --gris-600: 186 186 192; --gris-700: 204 204 210; }

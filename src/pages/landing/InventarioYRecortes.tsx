@@ -21,7 +21,7 @@ const PASOS: Paso[] = [
         {EXISTENCIAS.map((e, k) => (
           <li key={e.nombre} style={{ '--k': k } as CSSProperties}>
             <span>{e.nombre}</span>
-            <b className={e.aviso ? '!text-apple-naranja-texto' : undefined}>{e.cantidad}</b>
+            <b className={e.aviso ? '!text-[#8a3a00] dark:!text-apple-naranja-texto' : undefined}>{e.cantidad}</b>
           </li>
         ))}
       </ul>

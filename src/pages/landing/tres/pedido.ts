@@ -7,7 +7,7 @@ import { vinilo, type Vinilo } from './papeles'
 import { bloque, cilindro, Hoja, lamina, sol, VentanaCorrediza } from './piezas'
 import { cargarPaisaje } from './portada'
 import { sala } from './sala'
-import { tablones } from './texturas'
+import { banoDeLuz, tablones } from './texturas'
 
 const PUERTAS: Vinilo[] = [
   { titulo: 'Cotización', numero: 'COT-00128', valor: '$ 860.000', estado: 'Aprobada', color: 'verde' },
@@ -59,23 +59,6 @@ function bisagra(acero: Material, negro: Material) {
   }
   return g
 }
-
-/** Luz de techo que baña la pared y se apaga hacia el piso y los lados. */
-const banoDeLuz = (oscuro: boolean) => lienzo(512, 512, (c) => {
-  const s = c.createLinearGradient(0, 0, 0, 512)
-  const n = oscuro ? '0,0,0' : '38,46,54'
-  s.addColorStop(0, `rgba(${n},.05)`)
-  s.addColorStop(0.55, `rgba(${n},.03)`)
-  s.addColorStop(0.93, `rgba(${n},.17)`)
-  s.addColorStop(1, `rgba(${n},.36)`)
-  c.fillStyle = s
-  c.fillRect(0, 0, 512, 512)
-  const l = c.createRadialGradient(256, 60, 10, 256, 150, 250)
-  l.addColorStop(0, `rgba(255,246,230,${oscuro ? 0.17 : 0.6})`)
-  l.addColorStop(1, 'rgba(255,246,230,0)')
-  c.fillStyle = l
-  c.fillRect(0, 0, 512, 512)
-})
 
 /** Reflejo de una ventana en el vidrio: dos franjas inclinadas que se desvanecen. */
 const destello = () => lienzo(512, 1024, (c) => {

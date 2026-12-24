@@ -98,18 +98,20 @@ export function baldosas(oscuro: boolean, relieve: boolean) {
   return t
 }
 
-/** Paño de la mesa de corte, con la cuadrícula que usan los vidrieros para medir. */
-export function pano(oscuro: boolean) {
-  return lienzo(1180, 730, (c) => {
-    const r = azar(9)
-    c.fillStyle = oscuro ? '#23312e' : '#4f6b64'
-    c.fillRect(0, 0, 1180, 730)
-    for (let i = 0; i < 26000; i++) {
-      c.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`
-      c.fillRect(r() * 1180, r() * 730, 1 + r() * 3, 1)
-    }
-    c.fillStyle = 'rgba(255,255,255,.13)'
-    for (let x = 90; x < 1180; x += 50) c.fillRect(x, 0, x % 250 === 90 ? 2.5 : 1, 730)
-    for (let y = 40; y < 730; y += 50) c.fillRect(0, y, 1180, y % 250 === 40 ? 2.5 : 1)
-  })
-}
+/** Luz de techo que baña la pared y se apaga hacia el piso y los lados. */
+export const banoDeLuz = (oscuro: boolean, suelta = false) => lienzo(512, 512, (c) => {
+  const s = c.createLinearGradient(0, 0, 0, 512)
+  const n = oscuro ? '0,0,0' : '38,46,54'
+  // Suelta: se apaga antes de llegar a los bordes, para muros más altos que ella.
+  s.addColorStop(0, `rgba(${n},${suelta ? 0 : 0.05})`)
+  s.addColorStop(0.55, `rgba(${n},${suelta ? 0 : 0.03})`)
+  s.addColorStop(0.93, `rgba(${n},${suelta ? 0.05 : 0.17})`)
+  s.addColorStop(1, `rgba(${n},${suelta ? 0.12 : 0.36})`)
+  c.fillStyle = s
+  c.fillRect(0, 0, 512, 512)
+  const l = suelta ? c.createRadialGradient(256, 256, 10, 256, 256, 250) : c.createRadialGradient(256, 60, 10, 256, 150, 250)
+  l.addColorStop(0, `rgba(255,246,230,${oscuro ? 0.17 : 0.6})`)
+  l.addColorStop(1, 'rgba(255,246,230,0)')
+  c.fillStyle = l
+  c.fillRect(0, 0, 512, 512)
+})
