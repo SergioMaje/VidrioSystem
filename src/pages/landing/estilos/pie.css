@@ -1,0 +1,48 @@
+/* Pie: vidrio esmerilado frente a la ciudad de noche. Las letras muestran nítida la misma imagen
+   que alrededor está borrosa. */
+.lp-pie {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(56px, 9vh, 104px) var(--margen) 28px;
+  color: #fff;
+  background: #10141f;
+}
+.lp-pie::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background: var(--noche) 50% 40% / cover;
+  filter: blur(26px) saturate(1.1);
+}
+.lp-pie::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(12 16 30 / 0.74), rgb(12 16 30 / 0.5) 60%, rgb(12 16 30 / 0.72));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 2px 0 var(--canto);
+}
+.lp-pie-arriba { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; }
+.lp-pie-marca { display: grid; justify-items: start; gap: 16px; }
+.lp-pie-marca p { max-width: 30ch; font-size: var(--t-texto); line-height: 1.5; color: rgb(255 255 255 / 0.82); }
+.lp-pie nav { display: grid; grid-template-columns: repeat(2, auto); grid-auto-rows: min-content; gap: 2px 56px; }
+.lp-pie nav a { padding: 9px 0; font-size: var(--t-detalle); color: rgb(255 255 255 / 0.82); border-radius: 6px; }
+.lp-pie nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.lp-pie-nombre {
+  margin: clamp(40px, 9vh, 104px) 0 0 -0.04em;
+  font-size: calc((100vw - 2 * var(--margen)) * 0.182);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.12)), var(--noche) 50% 22% / cover;
+  background-clip: text;
+  -webkit-background-clip: text;
+  /* Canto pulido del corte: luz abajo, sombra arriba. */
+  filter: brightness(1.6) drop-shadow(0 1px 0 rgb(255 255 255 / 0.35)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.45));
+  user-select: none;
+}
+.lp-pie-legal { margin-top: 20px; font-size: var(--t-nota); color: rgb(255 255 255 / 0.74); }

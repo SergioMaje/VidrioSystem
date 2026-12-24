@@ -1,9 +1,9 @@
 import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { tirador, vidrio } from './geometria'
-import { bano, terrazo } from './bano'
+import { bano, ESPEJO, terrazo } from './bano'
 import { MATE } from './materiales'
-import { encuadrarEnMarco, type Constructor } from './motor'
+import { encuadrarEnMarco, enVertical, type Constructor } from './motor'
 import { textoRol, type HojaRol } from './papeles'
 import { bloque, cilindro, lamina, sol } from './piezas'
 import { baldosas, banoDeLuz } from './texturas'
@@ -33,7 +33,7 @@ export const equipo: Constructor = (kit, pal, ambiente) => {
   const relieve = baldosas(pal.oscuro, true)
   for (const t of [color, relieve]) t.repeat.set(12, 2.05)
   // La zona húmeda va enchapada; del lado del texto sigue el muro liso.
-  const muro = new Mesh(new PlaneGeometry(24, 9.6), kit.pared(pal.oscuro ? '#322f2b' : '#e6dccd', 3, 0.5))
+  const muro = new Mesh(new PlaneGeometry(24, 9.6), kit.pared(pal.oscuro ? '#4a4339' : '#e6dccd', 3, 0.5))
   muro.position.set(0, 1.2, -2.76)
   muro.receiveShadow = true
   const remate = bloque(0.02, 2.48, 0.07, kit.aluminio, 0.003)
@@ -55,7 +55,9 @@ export const equipo: Constructor = (kit, pal, ambiente) => {
   luzMuro.renderOrder = 1
   const guarda = bloque(11, 0.09, 0.014, kit.pared(pal.oscuro ? '#45413b' : '#f4f0e8', 1, 0.1), 0.003)
   guarda.position.set(-5.9, PISO + 0.045, -2.753)
-  escena.add(pared, piso, luzMuro, guarda, bano(kit, pal, PISO, -2.76))
+  const ducha = bano(kit, pal, PISO, -2.76)
+  const espejo = ducha.getObjectByName(ESPEJO)!
+  escena.add(pared, piso, luzMuro, guarda, ducha)
 
   const esmerilado = kit.esmerilado.clone()
   esmerilado.roughness = 0.5
@@ -102,7 +104,11 @@ export const equipo: Constructor = (kit, pal, ambiente) => {
   return {
     escena,
     camara,
-    encuadrar(e) { encuadrarEnMarco(camara, e, 6.2, 2.62) },
+    encuadrar(e) {
+      encuadrarEnMarco(camara, e, 6.2, 2.62)
+      // En vertical solo asomaría un pedazo por el borde.
+      espejo.visible = !enVertical(e)
+    },
     mover(p, raton) {
       let idas = 0
       hojas.forEach(({ g, obra }, i) => {

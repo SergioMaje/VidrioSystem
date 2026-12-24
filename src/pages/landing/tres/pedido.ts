@@ -1,11 +1,11 @@
-import { Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, type Material } from 'three'
+import { Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, type Material, type Texture } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { Marco, paredConVano, seccionTubo } from './geometria'
 import { copiarAluminio, lienzo, MATE, sombraContacto } from './materiales'
-import { encuadrarEnMarco, type Constructor } from './motor'
+import { encuadrarEnMarco, enVertical, type Constructor } from './motor'
 import { vinilo, type Vinilo } from './papeles'
 import { bloque, cilindro, Hoja, lamina, sol, VentanaCorrediza } from './piezas'
-import { cargarPaisaje } from './portada'
+import { cargarPaisaje } from './ciudad'
 import { sala } from './sala'
 import { banoDeLuz, tablones } from './texturas'
 
@@ -71,6 +71,17 @@ const destello = () => lienzo(512, 1024, (c) => {
   }
 })
 
+const ANCHO = 24
+/** La luz de la pared: el dibujo mide 9 m y su borde se estira hasta el final del muro, para que no se vea dónde acaba. */
+function luzDePared(mapa: Texture) {
+  const l = lamina(ANCHO, TECHO - PISO, mapa)
+  const { uv } = l.geometry.attributes
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - 0.5) * (ANCHO / 9) + 0.5)
+  l.position.set(0, (TECHO + PISO) / 2, 0.003)
+  l.renderOrder = 1
+  return l
+}
+
 /** Un recorrido de cuartos: cada puerta es un paso y detrás de la última está la ventana instalada. */
 export const pedido: Constructor = async (kit, pal, ambiente) => {
   const escena = new Scene()
@@ -81,11 +92,11 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const camara = new PerspectiveCamera(44, 1, 0.08, 60)
 
   const madera = tablones(pal.oscuro)
-  const piso = new Mesh(new PlaneGeometry(16, 26), new MeshStandardMaterial({ map: madera, roughness: 0.5, bumpMap: madera, bumpScale: 0.35, envMapIntensity: 0.5, name: MATE }))
+  const piso = new Mesh(new PlaneGeometry(ANCHO, 26), new MeshStandardMaterial({ map: madera, roughness: 0.5, bumpMap: madera, bumpScale: 0.35, envMapIntensity: 0.5, name: MATE }))
   piso.rotation.x = -Math.PI / 2
   piso.position.set(0, PISO, -8)
   piso.receiveShadow = true
-  const techo = new Mesh(new PlaneGeometry(16, 26), kit.pared(pal.oscuro ? '#1c1f22' : '#eeefef', 4))
+  const techo = new Mesh(new PlaneGeometry(ANCHO, 26), kit.pared(pal.oscuro ? '#1c1f22' : '#eeefef', 4))
   techo.rotation.x = Math.PI / 2
   techo.material.emissive = new Color(pal.oscuro ? '#0c0d0e' : '#5c5e60')
   techo.position.set(0, TECHO, -8)
@@ -97,10 +108,10 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const rebote = new DirectionalLight(pal.oscuro ? '#ffd3a1' : '#ffffff', 0)
   escena.add(rebote, rebote.target)
 
-  const tonos = pal.oscuro ? ['#31363c', '#2d3339', '#34373a', '#2e3238'] : ['#c9d6dc', '#c8d7cf', '#e0d3c1', '#d3cfd9']
+  const tonos = pal.oscuro ? ['#4a5963', '#475c51', '#5f503e', '#554c5d'] : ['#c9d6dc', '#c8d7cf', '#e0d3c1', '#d3cfd9']
   const muro = (z: number, color: string, vano: { x: number; y: number; w: number; h: number }) => {
     const g = new Group()
-    const pared = new Mesh(paredConVano(16, TECHO - PISO, { ...vano, y: vano.y - (TECHO + PISO) / 2 }, 0.14), kit.pared(color, 0.5, 0.6))
+    const pared = new Mesh(paredConVano(ANCHO, TECHO - PISO, { ...vano, y: vano.y - (TECHO + PISO) / 2 }, 0.14), kit.pared(color, 0.5, 0.6))
     pared.position.y = (TECHO + PISO) / 2
     pared.castShadow = pared.receiveShadow = true
     g.add(pared)
@@ -126,8 +137,8 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const tapete = kit.pared(pal.oscuro ? '#15171a' : '#4d5257', 8, 1.6)
   const puertas = PUERTAS.map((d, i) => {
     const g = muro(-CUARTO * i, tonos[i], { x: 0, y: -0.0, w: 1.13, h: 2.258 })
-    zocalo(g, -8, -0.6)
-    zocalo(g, 0.6, 8)
+    zocalo(g, -ANCHO / 2, -0.6)
+    zocalo(g, 0.6, ANCHO / 2)
     const marco = new Marco(seccionTubo(0.042, 0.16, 0.003, 2), anodizado, 1.16, 2.26)
     marco.position.z = -0.065
     g.add(marco)
@@ -152,15 +163,12 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
       eje.add(b)
     }
     g.add(eje)
-    const luzPared = lamina(9, TECHO - PISO, bano)
-    luzPared.position.set(0, (TECHO + PISO) / 2, 0.003)
-    luzPared.renderOrder = 1
     const pie = sombraContacto(kit, 1.7, 0.5, pal.oscuro ? 0.7 : 0.5)
     pie.position.set(0, PISO + 0.003, 0.06)
     const alfombra = bloque(1.02, 0.012, 0.5, tapete, 0.005)
     alfombra.position.set(0, PISO + 0.007, 0.42)
     alfombra.receiveShadow = true
-    g.add(luzPared, pie, alfombra)
+    g.add(luzDePared(bano), pie, alfombra)
     // Riel de luz en el techo de cada cuarto.
     const tubo = new Mesh(new PlaneGeometry(2.6, 0.05), new MeshBasicMaterial({ color: pal.oscuro ? '#ffe8c8' : '#ffffff', toneMapped: false }))
     tubo.rotation.x = Math.PI / 2
@@ -171,7 +179,7 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
 
   // El último cuarto: la ventana ya instalada y la luz que entra por ella.
   const fin = muro(FINAL, tonos[1], { x: 0, y: 0.17, w: 1.796, h: 1.196 })
-  zocalo(fin, -8, 8)
+  zocalo(fin, -ANCHO / 2, ANCHO / 2)
   const instalada = new VentanaCorrediza(kit)
   // Metida en el muro, no pegada encima: se ve el grueso de la pared.
   instalada.position.set(0, 0.17, -0.085)
@@ -185,16 +193,16 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   afuera.position.set((0.5 - centro) * 8.5 * razon, 0.3 + (0.5 - horizonte) * 8.5, -7)
   fin.add(afuera)
   fin.add(sala(kit, pal, PISO))
-  const luzFinal = lamina(9, TECHO - PISO, bano)
-  luzFinal.position.set(0, (TECHO + PISO) / 2, 0.003)
-  luzFinal.renderOrder = 1
-  fin.add(luzFinal)
+  fin.add(luzDePared(bano))
+
+  /** En vertical la puerta se acerca para llenar el alto; la sala del final necesita todo el ancho. */
+  let acerca = 0
 
   return {
     escena,
     camara,
     exposicion: 1,
-    encuadrar(e) { encuadrarEnMarco(camara, e, LEJOS, 2.62) },
+    encuadrar(e) { encuadrarEnMarco(camara, e, LEJOS, 2.62); acerca = enVertical(e) ? 0.32 : 0 },
     mover(p, raton) {
       let avance = 0
       puertas.forEach(({ eje }, k) => {
@@ -207,6 +215,8 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
       puertas.forEach(({ g }, k) => { g.visible = z > -CUARTO * k + 0.02 && z < -CUARTO * k + LEJOS + CUARTO * 1.25 })
       fin.visible = z < -CUARTO * 2 + LEJOS + 0.4
       const llega = suavizar(tramo(p, 0.72, 0.9))
+      camara.zoom = 1 + acerca * (1 - llega)
+      camara.updateProjectionMatrix()
       // Al final el sol entra de afuera: la sombra de la ventana cae en el piso.
       luz.position.set(-2.2 + llega * 4.6, 3.2 + llega * 6.2, z + 0.1 - llega * 9)
       luz.target.position.set(llega * -0.4, -0.2 - llega * 0.8, z - LEJOS + llega * 0.7)

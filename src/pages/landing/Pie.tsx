@@ -1,14 +1,27 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Marca } from '@/components/shared/FondoApple'
 import { BotonDemostracion } from './BotonDemostracion'
 import { SECCIONES } from './secciones'
-import noche from './tres/img/ciudad-noche.webp'
+import { urlCiudad } from './fotosCiudad'
 
 /** Un vidrio esmerilado frente a la ciudad de noche: el nombre está recortado y por ahí se ve nítido. */
 export function Pie() {
+  const ref = useRef<HTMLElement>(null)
+  // La foto se pide unas pantallas antes de llegar: al abrir la página solo le quitaría red al 3D.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const o = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      el.style.setProperty('--noche', `url(${urlCiudad(true)})`)
+      o.disconnect()
+    }, { rootMargin: '400% 0px' })
+    o.observe(el)
+    return () => o.disconnect()
+  }, [])
   return (
-    <footer className="lp-pie dark" style={{ '--noche': `url(${noche})` } as CSSProperties}>
+    <footer ref={ref} className="lp-pie dark">
       <div className="lp-pie-arriba">
         <div className="lp-pie-marca">
           <Marca />

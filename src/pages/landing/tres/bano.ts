@@ -94,6 +94,9 @@ function repisa(kit: Kit, pal: Paleta) {
   return g
 }
 
+/** Nombre del espejo dentro del grupo, para poder quitarlo donde no cabe. */
+export const ESPEJO = 'espejo'
+
 /** Lo que amuebla el baño. `piso` es la altura del suelo y `pared` la profundidad del muro. */
 export function bano(kit: Kit, pal: Paleta, piso: number, pared: number): Group {
   const g = new Group()
@@ -159,6 +162,7 @@ export function bano(kit: Kit, pal: Paleta, piso: number, pared: number): Group 
   aro.castShadow = true
   const bisel = new Mesh(new RingGeometry(0.335, 0.338, 96), new MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.6 }))
   bisel.position.z = 0.018
+  espejo.name = ESPEJO
   espejo.add(luna, aro, bisel)
   espejo.position.set(-1.3, 0.42, pared)
   g.add(espejo)

@@ -4,7 +4,7 @@ import {
   PMREMGenerator, RepeatWrapping, BackSide, Scene, ShaderChunk, SRGBColorSpace, type Texture, type WebGLRenderer,
 } from 'three'
 
-import type { Paisaje } from './portada'
+import type { Paisaje } from './ciudad'
 
 /** Colores de cada tema: de día la luz entra; en oscuro es la misma sala de noche. */
 export interface Paleta {
@@ -176,7 +176,7 @@ export function crearEspejo(paisaje: Paisaje, oscuro: boolean): MeshStandardMate
   vec2 borde = smoothstep(vec2(1.0), vec2(0.985), abs(v));
   float dentro = borde.x * borde.y;
   float marco = smoothstep(0.93, 0.915, abs(v.x)) * smoothstep(0.9, 0.88, abs(v.y)) * smoothstep(0.022, 0.034, abs(v.x));
-  vec3 afuera = texture2D(uPaisaje, vec2(${centro.toFixed(3)} + v.x * 0.16, ${(horizonte - 0.03).toFixed(3)} + v.y * ${(0.0922 * razon).toFixed(3)})).rgb${oscuro ? ' * 0.85' : ' * 1.12'};
+  vec3 afuera = texture2D(uPaisaje, vec2(${centro.toFixed(3)} + v.x * ${(0.284 / razon).toFixed(3)}, ${(horizonte - 0.03).toFixed(3)} + v.y * 0.164)).rgb${oscuro ? ' * 0.85' : ' * 1.12'};
   sala = mix(sala, mix(vec3(0.3, 0.32, 0.34) * (luz + 0.3), afuera, marco), dentro);
   gl_FragColor = vec4(sala * vec3(0.95, 0.985, 0.975) + totalSpecular * 0.05, 1.0);`)
   }
