@@ -33,6 +33,8 @@ function pintar(el: HTMLElement, p: number) {
   })
   abiertas.forEach((a, k) => poner(el, `--p${k}`, a))
   poner(el, '--camara', camara)
+  // Mientras el marco de la puerta pasa por delante, el texto se quita.
+  el.toggleAttribute('data-cruza', PUERTAS.some((_, k) => camara > k * FONDO + 182 && camara < k * FONDO + 262))
   // Solo se ven la puerta que sigue y la que ya se asoma detrás; la que quedó atrás se desvanece.
   el.querySelectorAll<HTMLElement>('.lp-puerta').forEach((puerta, k) => {
     const pasada = tramo(camara - k * FONDO, 130, 270)
