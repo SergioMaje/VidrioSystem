@@ -38,12 +38,37 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
   const camara = new PerspectiveCamera(32, 1.6, 0.1, 60)
   const esNoche = alCierre || pal.oscuro
 
-  const mapa = await cargarPaisaje(esNoche)
+  // De día, el cierre empieza con sol y atardece mientras la ventana se cierra.
+  const atardece = alCierre && !pal.oscuro
+  const [mapa, anochecer] = await Promise.all([cargarPaisaje(esNoche && !atardece), atardece ? cargarPaisaje(true) : null])
   const paisaje = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: mapa, toneMapped: false }))
+  const uTarde = { value: 0 }
+  if (anochecer) {
+    // Como propiedad del material, el motor la sube a la gráfica antes de llegar a esta escena.
+    Object.assign(paisaje.material, { anochecer })
+    paisaje.material.onBeforeCompile = (s) => {
+      s.uniforms.uTarde = uTarde
+      s.uniforms.uAnochecer = { value: anochecer }
+      s.fragmentShader = s.fragmentShader
+        .replace('void main() {', 'uniform float uTarde;\nuniform sampler2D uAnochecer;\nvoid main() {')
+        .replace('#include <map_fragment>', `
+  vec3 dia = texture2D(map, vMapUv).rgb;
+  vec3 tarde = texture2D(uAnochecer, vMapUv).rgb;
+  // Primero cae la luz; las ventanas y las calles se encienden después, cada cuadra a su hora.
+  float foco = smoothstep(0.02, 0.2, tarde.r - dia.r * 0.62) * smoothstep(0.605, 0.57, vMapUv.y);
+  float hora = 0.5 + 0.4 * fract(sin(dot(floor(vMapUv * vec2(150.0, 84.0)), vec2(127.1, 311.7))) * 43758.5453);
+  float cielo = smoothstep(0.0, 0.85, uTarde);
+  float luces = smoothstep(hora - 0.05, hora + 0.05, uTarde);
+  vec3 apagada = min(tarde, dia * vec3(0.34, 0.32, 0.42));
+  diffuseColor.rgb *= mix(dia, mix(tarde, mix(apagada, tarde, luces), foco), cielo);`)
+    }
+  }
   if (pal.oscuro) paisaje.material.color = new Color(0.86, 0.86, 0.9)
   escena.add(paisaje)
 
   const luz = sol(escena, pal, -2.4, 3, 3.4, 3.4, esNoche ? 1.5 : 2.2, esNoche ? '#ffd3a6' : '#fff6ea')
+  const sol0 = { color: new Color('#fff6ea'), fuerza: luz.intensity * (2.2 / 1.5) }
+  const sol1 = { color: luz.color.clone(), fuerza: luz.intensity }
   luz.shadow.radius = 5
   luz.shadow.normalBias = 0.03
 
@@ -81,7 +106,7 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
   vidrioMate.roughness = 0.56
   // La hoja que corre es transparente: la ciudad se ve desde que abre la página. Es áspera para la
   // luz del estudio, que si no quema la pantalla blanca de atrás; el reflejo lo pone la franja.
-  const claro = crearVidrio('#8fb9b6', 0.06, 1.9)
+  const claro = crearVidrio('#8fb9b6', 0.06, alCierre ? 1.05 : 1.9)
   claro.roughness = 0.9
   const velo = new MeshBasicMaterial({ color: pal.oscuro ? '#0f1215' : '#ffffff', transparent: true, opacity: pal.oscuro ? 0.55 : 0.58, depthWrite: false, toneMapped: false })
 
@@ -206,6 +231,12 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     mover(p, raton) {
       const abre = alCierre ? 1 - suavizar(tramo(p, 0.05, 0.75)) : suavizar(tramo(p, 0.06, 0.55))
       const gira = alCierre ? 1 - tramo(p, 0.75, 0.85) : tramo(p, 0, 0.1)
+      if (atardece) {
+        const t = suavizar(tramo(p, 0.04, 0.8))
+        uTarde.value = t
+        luz.color.lerpColors(sol0.color, sol1.color, t)
+        luz.intensity = sol0.fuerza + (sol1.fuerza - sol0.fuerza) * t
+      }
       corre.position.x = correX + abre * recorrido
       seguro.rotation.z = -gira * Math.PI
       const llega = alCierre ? 1 : 1 - (1 - tramo(p, 0.08, 0.62)) ** 3

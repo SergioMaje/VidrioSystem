@@ -26,7 +26,7 @@ const OPCIONES = [
 const PASOS: Paso[] = [
   {
     titulo: 'Escribe las medidas y la cotización se arma sola',
-    texto: 'Pones el ancho y el alto, y ves el producto dibujado a escala. Pruébalo:',
+    texto: 'Pones el ancho y el alto, y ves el producto dibujado a escala. Arma tu ventana:',
     extra: <PruebaMedidas />,
   },
   {
@@ -62,7 +62,7 @@ const PASOS: Paso[] = [
 /** En qué punto del recorrido empieza cada texto. */
 const INICIO_PASO = [0, 0.13, 0.51, 0.73, 0.875]
 /** Un momento representativo de cada paso, para quien pide menos movimiento. */
-const QUIETOS = [0.125, 0.32, 0.68, 0.83, 1]
+const QUIETOS = [0.12, 0.32, 0.68, 0.83, 1]
 
 /** Centro de cada giro y cuánto dura hacia cada lado. */
 const GIROS = [0.17, 0.27, 0.37, 0.47]

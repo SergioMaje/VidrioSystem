@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, type Material } from 'three'
+import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, type Material } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, seccionHoja, seccionTubo, tirador, vidrio } from './geometria'
 import { crearEspejo, crearVidrio, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
@@ -6,7 +6,7 @@ import { encuadrarEnMarco, type Constructor } from './motor'
 import { chapaElegida, hojaCotizacion, OPCIONES, pantallaChat, respuestaChat } from './papeles'
 import { bloque, ciclorama, cilindro, Cota, lamina, sol, VentanaCorrediza } from './piezas'
 import { cargarPaisaje, type Paisaje } from './portada'
-import { medidas } from './puente'
+import { acabado, ACABADO_INICIAL, medidas } from './puente'
 
 const PISO = -1.02
 const MESA = PISO + 0.07
@@ -154,7 +154,18 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
   escena.add(giro)
 
   const ciudad = await cargarPaisaje(pal.oscuro)
-  const ventana = new VentanaCorrediza(kit)
+  // Materiales propios: el color que escoge el visitante no toca las ventanas de las otras escenas.
+  const aluminio = kit.aluminio.clone()
+  const cristal = crearVidrio('#8fb9b6', 0.11, 3)
+  const ventana = new VentanaCorrediza({ ...kit, aluminio, vidrio: cristal })
+  /** Deja `material` entre el acabado del ejemplo y el que escogió el visitante; devuelve el cuarto valor. */
+  const tenir = (que: 'vidrio' | 'aluminio', material: MeshStandardMaterial, parte: number) => {
+    const base = ACABADO_INICIAL[que]
+    const suyo = acabado[que] ?? base
+    const [r, g, b, x] = base.map((n, i) => n + (suyo[i] - n) * parte)
+    material.color.setRGB(r, g, b, SRGBColorSpace)
+    return x
+  }
   const nuevaCota = (vertical: boolean) => new Cota(pal, vertical, (d) => lienzo(512, 128, d))
   const otros = [
     { cuerpo: puerta(kit), w: 0.95, h: 2.1, escala: 0.84 },
@@ -226,6 +237,8 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
 
       if (visible === 0) {
         ventana.medir(cmW / 100, cmH / 100)
+        aluminio.metalness = tenir('aluminio', aluminio, suya)
+        cristal.opacity = tenir('vidrio', cristal, suya)
         ventana.separar(separa)
       }
       productos.forEach((q, i) => {
