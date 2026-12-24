@@ -71,21 +71,22 @@ export function tablones(oscuro: boolean) {
 export function baldosas(oscuro: boolean, relieve: boolean) {
   const t = lienzo(1024, 1024, (c) => {
     const r = azar(5)
-    c.fillStyle = relieve ? '#404040' : oscuro ? '#15181a' : '#aeb7b8'
+    c.fillStyle = relieve ? '#404040' : oscuro ? '#101513' : '#d5dbd6'
     c.fillRect(0, 0, 1024, 1024)
     const w = 256
     const h = 128
     for (let f = 0; f < 8; f++) for (let k = -1; k < 4; k++) {
       const x = k * w + (f % 2 ? w / 2 : 0)
-      const l = (oscuro ? 21 : 80) + (r() - 0.5) * 2.2
+      const l = (oscuro ? 25 : 45) + (r() - 0.5) * (oscuro ? 5 : 11)
+      const matiz = 157 + r() * 14
       const dibujar = (dx: number) => {
         c.beginPath()
         c.roundRect(x + dx + 3, f * h + 3, w - 6, h - 6, 5)
         if (relieve) c.fillStyle = `rgb(${200 + r() * 12},${200},${200})`
         else {
           const g = c.createLinearGradient(x + dx, f * h, x + dx, f * h + h)
-          g.addColorStop(0, `hsl(195 ${oscuro ? 9 : 12}% ${l + 1.5}%)`)
-          g.addColorStop(1, `hsl(195 ${oscuro ? 9 : 12}% ${l - 1.5}%)`)
+          g.addColorStop(0, `hsl(${matiz} ${oscuro ? 20 : 19}% ${l + 3}%)`)
+          g.addColorStop(1, `hsl(${matiz} ${oscuro ? 20 : 21}% ${l - 2.5}%)`)
           c.fillStyle = g
         }
         c.fill()

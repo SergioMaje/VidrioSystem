@@ -60,7 +60,7 @@ function cortina(w: number, h: number, m: MeshStandardMaterial, semilla: number)
 }
 
 /** Lengua de suegra en su matera. */
-function mata(kit: Kit, pal: Paleta) {
+export function mata(kit: Kit, pal: Paleta) {
   const r = azar(9)
   const g = new Group()
   const barro = kit.pared(pal.oscuro ? '#8d8a85' : '#f1eee8', 3, 0.5)
