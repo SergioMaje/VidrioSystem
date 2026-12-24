@@ -162,9 +162,7 @@
   font-weight: 500;
   white-space: nowrap;
   color: #fff;
-  /* Herraje negro mate atornillado al riel. */
-  background: linear-gradient(#3b3f43, #17191b 45%, #24272a);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 0 0 1px rgb(8 10 12 / 0.75), 0 2px 4px rgb(10 20 28 / 0.4);
+  background: rgb(var(--apple-azul));
   transition: opacity 160ms, transform 160ms;
 }
 .lp-entrar:hover { opacity: 0.86; }
@@ -481,6 +479,21 @@
  * Con el 3D andando (`data-tres`), el lienzo pinta la ventana y este HTML queda invisible: sigue
  * ahí porque de él salen las medidas de cada perfil y porque la manija es un botón de verdad.
  */
+/* Mientras carga, la portada se ve desenfocada: es una miniatura de la misma escena en 3D, y al llegar se aclara. */
+.lp-con3d .lp-portada:not([data-sin-tres]) .lp-fijo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--borrosa) 0 0 / 100% 100%;
+  filter: blur(22px);
+}
+.lp-con3d .lp-portada .lp-fijo { overflow: hidden; }
+.lp-con3d { --borrosa: url("data:image/webp;base64,UklGRgoBAABXRUJQVlA4IP4AAABwBgCdASooABYAPrVSok0nJKMiJWsw4BaJQBdkHzEqcB48b4FQNZ/d0LckWz6kKpFpE8vr48YorTYJO0AA/vmJ99sYsTxmne78kmW97XTY/HIopzvwUn25xuvRZDxraQOS77wo0gRkyNZcHZDICvCO0h9skNcdDibGRWJlqeCwBLmvFOxRj0apfkgWnZqHmow+NpU0/mc7qiKtX60bBtMMoZfsGfcPJppItQndIjofyqAkhEQCOrxZ5omXfehqKEV4/4F4L+R80hT/RQtW+JR78O0lgl2JW8L1OVXCi5M52iSl2b9o0HN5sGnB340kUL9pt43CgTwkS9WNpQoAAA=="); }
+.dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAACwBgCdASooABYAPrVOn0unJCKhpW5g4BaJZQC9af/l3D5r8YBs0e0lVAqQNra8A0ajheBOrqDErTGPdw+ygAD+9sv4Zg7WgtEjvmpKuyMegSiNZqO13F0jPOJo3rYgWyXYLCBQnI2Z/O4tT+89TU2MSAKqxN56SRJ97qpTrB5oJzkg6MxfQ1joewq0V2OQT6vxt0wDQDy9hTOCm924W7nUDcpVQffavAeweX59uIdUCcU4klHD2aMKmkqtZf2O2rnlEorhKLj48zQ06sbTQU1k4CiD1YBKwp6Xxjwzu+DEq0Sv7yVHuFsP9eZUsngbSSAAAA=="); }
+@media (max-width: 899px) {
+  .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAAAwBgCdASoUACsAPrVKnUmnJCKhKq344BaJQBbdr/AjCbFEUeHqbuu04RtG2064N6Q0ZLuMF5S1zgzoAP72NHI1K+pNjnL8sEBCO4A2OY67AbEPpBGQ09+MzhSEHv8outan7rV+vzJD5f3PK1x8EL3JwnLRbz9Fx82iruHQj+jmH1yA8PL5N5GmiRf8I4jqJ1UmJcskpiQRJO/CYwW7bwYi75sjAvgk/btOpYFLX7R60IcQlYgcuUgCinRiB3RYg+tvKK8K/kOzPzPX0m7CXjj6qQMw5DxZR1D7aQskSNm12/AfCZ0V8QASzl3rwMVgAAA="); }
+  .dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRhABAABXRUJQVlA4IAQBAACwBgCdASoUACsAPrVInEonJCKhsBVdUOAWiUAXYj8CyVQiOCQw6a7x7CFi/lZl9QjQ/4RPSCOpMD3l9t4sAAD++d5vX4m8VgbuO5DFDRAnwIPMdZ5+MXlUIVtbDV420aqokp32/2lMjNHJHr3gi/aaimwNK4XMXQ3TUuV7eD+VF9fApbR7Bh6G8H6bPpC8xjlu/8Io/UuGSL1b5HEz5e+IIM2+SeGMNtOV0GZsU+9sNqzLNb2Q7dxh1jcZ5ogDJAw5sZnbFVz9TpZ7+llIKrOMu7XBIzXBrGJrGzc1TH00Hr/XdbQCGYN7rAZCLZ43aa7RjcOsdp7oDJVW77LLrHVOYGAAAA=="); }
+}
 .lp-lienzo {
   position: absolute;
   inset: 0;
@@ -493,31 +506,31 @@
   opacity: 1;
   transition: opacity 500ms ease-out;
 }
-[data-tres] .lp-marco,
-[data-tres] .lp-vano,
-[data-tres] .lp-hoja {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-marco,
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-vano,
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-hoja {
   background: none;
   box-shadow: none;
 }
-[data-tres] .lp-hoja {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-hoja {
   border-color: transparent;
   border-image: none;
 }
-[data-tres] .lp-vano::after,
-[data-tres] .lp-hoja > .lp-vidrio {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-vano::after,
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-hoja > .lp-vidrio {
   display: none;
 }
-[data-tres] .lp-pantalla {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-pantalla {
   opacity: 0;
 }
-[data-tres] .lp-manija {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-manija {
   background: none;
   box-shadow: none;
 }
-[data-tres] .lp-seguro {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-seguro {
   opacity: 0;
 }
-[data-tres] .lp-bajada {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-bajada {
   color: rgb(var(--gris-800));
 }
 .lp-marco {
