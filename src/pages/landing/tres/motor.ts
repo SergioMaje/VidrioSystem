@@ -17,6 +17,8 @@ export interface Escena3D {
   /** `raton` va de -1 a 1 en cada eje. */
   mover(avance: number, raton: { x: number; y: number }): void
   exposicion?: number
+  /** Animación de llegada: se llama en cada cuadro y devuelve si todavía hay algo que mover. */
+  llegar?(ahora: number, sinAnimar: boolean): boolean
 }
 
 export type Constructor = (kit: Kit, paleta: Paleta, ambiente: ReturnType<Kit['ambiente']>) => Escena3D | Promise<Escena3D>
@@ -254,6 +256,13 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
       }
     }
     let dibujadas = 0
+    puestas.forEach((p) => {
+      const e = escenas.get(clave(p.tarima.nombre))
+      if (!p.visible || !e || e === 'armando' || !e.llegar?.(ahora, quieto.matches)) return
+      // Mientras una escena llega, las demás esperan para armarse: así la entrada no se traba.
+      ultimoAvance = performance.now()
+      p.sucia = sigue = true
+    })
     puestas.forEach((p) => {
       if (!p.sucia || !p.visible || tapada(p.tarima.raiz)) return
       const e = escenas.get(clave(p.tarima.nombre))
