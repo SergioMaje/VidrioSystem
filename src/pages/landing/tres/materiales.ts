@@ -1,7 +1,7 @@
 import {
   AddEquation, BoxGeometry, CanvasTexture, Color, CustomBlending, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh,
   MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry,
-  PMREMGenerator, RepeatWrapping, BackSide, Scene, SRGBColorSpace, type Texture, type WebGLRenderer,
+  PMREMGenerator, RepeatWrapping, BackSide, Scene, ShaderChunk, SRGBColorSpace, type Texture, type WebGLRenderer,
 } from 'three'
 
 import type { Paisaje } from './portada'
@@ -183,6 +183,30 @@ export function crearEspejo(paisaje: Paisaje, oscuro: boolean): MeshStandardMate
   return m
 }
 
+/**
+ * El reflejo de fábrica supone que las luces están infinitamente lejos, y una cara plana sale de un
+ * solo gris. Aquí el estudio tiene tamaño: cada punto del perfil ve los ventanales desde su sitio y
+ * el brillo se desliza a lo largo de la pieza, como en el metal de verdad.
+ */
+function reflejoCercano(m: MeshStandardMaterial): MeshStandardMaterial {
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ShaderChunk.envmap_physical_pars_fragment
+      .replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );', `
+      vec3 sitio = cameraPosition + inverseTransformDirection( - vViewPosition, viewMatrix ) * length( vViewPosition );
+      vec3 sala = vec3( 3.4, 2.3, 3.4 );
+      sitio = clamp( sitio, - sala * 0.86, sala * 0.86 );
+      vec3 pared = ( sign( reflectVec ) * sala - sitio ) / ( abs( reflectVec ) + 1e-4 ) * sign( reflectVec );
+      reflectVec = normalize( sitio + reflectVec * min( min( pared.x, pared.y ), pared.z ) );
+      vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );
+      // Los ventanales no queman el metal: se alcanza a ver la ranura dentro del brillo.
+      envMapColor.rgb *= 1.12 / ( 1.0 + 0.3 * max( envMapColor.r, envMapColor.b ) );`))
+  }
+  return m
+}
+
+/** Copia de un aluminio con su reflejo: `clone` no se lleva el cambio del sombreador. */
+export const copiarAluminio = (m: MeshStandardMaterial) => reflejoCercano(m.clone())
+
 /** Muros y pisos reciben menos luz de ambiente que el metal; si no, el piso se quema y no hay sombras. */
 export const MATE = 'mate'
 
@@ -221,12 +245,12 @@ export function crearKit(render: WebGLRenderer) {
   }
 
   const metal = (color: string, roughness: number, extra = {}) =>
-    new MeshStandardMaterial({ color, metalness: 1, roughness: roughness * 1.9, roughnessMap: tVetas, bumpMap: tVetas, bumpScale: 0.25, ...extra })
+    reflejoCercano(new MeshStandardMaterial({ color, metalness: 1, roughness: roughness * 1.9, roughnessMap: tVetas, bumpMap: tVetas, bumpScale: 0.07, ...extra }))
 
   return {
     tPanete, tSombra, ambiente, repetir,
-    aluminio: metal('#dfe2e5', 0.34),
-    aluminioMate: metal('#c3c7cb', 0.5),
+    aluminio: metal('#e6e8ea', 0.27),
+    aluminioMate: metal('#c9cdd1', 0.42),
     herraje: new MeshStandardMaterial({ color: '#17191b', metalness: 0.65, roughness: 0.36 }),
     acero: new MeshStandardMaterial({ color: '#e6e8ea', metalness: 1, roughness: 0.2 }),
     caucho: new MeshStandardMaterial({ color: '#2a2c2e', metalness: 0, roughness: 0.82 }),

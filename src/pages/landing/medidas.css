@@ -699,3 +699,7 @@
   .lp-prueba-valor b { font-size: 24px; }
   .lp-prueba-enviar { height: 44px; margin-top: 8px; }
 }
+
+/* El fondo de esta sección cambia de color con cada producto: los grises van un tono más firmes. */
+.lp-medidas { --gris-600: 66 66 70; --gris-700: 52 52 56; }
+.dark .lp-medidas { --gris-600: 186 186 192; --gris-700: 204 204 210; }
