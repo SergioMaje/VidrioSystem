@@ -276,3 +276,9 @@
   .lp-preguntas { grid-template-columns: minmax(0, 1fr); }
   .lp-preguntas summary { font-size: 16px; }
 }
+
+.lp-pedido[data-cruza] .lp-paso { opacity: 0; transition: opacity .16s linear; }
+
+/* Las paredes de este recorrido llevan color: los grises van un tono más firmes. */
+.lp-pedido { --gris-600: 60 60 64; --gris-700: 50 50 54; }
+.dark .lp-pedido { --gris-600: 186 186 192; --gris-700: 204 204 210; }

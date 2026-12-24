@@ -1,7 +1,7 @@
-import { Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three'
+import { Color, DirectionalLight, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, type Material } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
-import { Marco, paredConVano, seccionTubo, tirador } from './geometria'
-import { MATE, sombraContacto } from './materiales'
+import { Marco, paredConVano, seccionTubo } from './geometria'
+import { copiarAluminio, lienzo, MATE, sombraContacto } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { vinilo, type Vinilo } from './papeles'
 import { bloque, cilindro, Hoja, lamina, sol, VentanaCorrediza } from './piezas'
@@ -21,6 +21,71 @@ const PISO = -1.13
 const TECHO = 4.4
 /** Pared donde queda instalada la ventana, y lo que avanza la cámara en el último cuarto. */
 const FINAL = -CUARTO * 3 - 4.9
+
+/** Manija de barra: tubo de acero separado del marco por dos apoyos, y el cilindro de la llave. */
+function manija(acero: Material, negro: Material) {
+  const g = new Group()
+  const barra = cilindro(0.0125, 0.86, acero, 32)
+  barra.position.z = 0.062
+  g.add(barra)
+  for (const y of [-0.31, 0.31]) {
+    const apoyo = cilindro(0.008, 0.062, acero, 20)
+    apoyo.rotation.x = Math.PI / 2
+    apoyo.position.set(0, y, 0.031)
+    const roseta = cilindro(0.017, 0.006, acero, 32)
+    roseta.rotation.x = Math.PI / 2
+    roseta.position.set(0, y, 0.004)
+    g.add(apoyo, roseta)
+  }
+  const chapa = cilindro(0.015, 0.008, acero, 32)
+  chapa.rotation.x = Math.PI / 2
+  chapa.position.set(0, -0.5, 0.004)
+  const ojo = bloque(0.0035, 0.012, 0.002, negro, 0.0005)
+  ojo.position.set(0, -0.5, 0.009)
+  g.add(chapa, ojo)
+  g.traverse((o) => { o.castShadow = true })
+  return g
+}
+
+/** Bisagra de tres nudos con su pasador. */
+function bisagra(acero: Material, negro: Material) {
+  const g = new Group()
+  g.add(cilindro(0.0065, 0.122, negro, 16))
+  for (const y of [-0.04, 0, 0.04]) {
+    const nudo = cilindro(0.0095, 0.037, acero, 24)
+    nudo.position.y = y
+    g.add(nudo)
+  }
+  return g
+}
+
+/** Luz de techo que baña la pared y se apaga hacia el piso y los lados. */
+const banoDeLuz = (oscuro: boolean) => lienzo(512, 512, (c) => {
+  const s = c.createLinearGradient(0, 0, 0, 512)
+  const n = oscuro ? '0,0,0' : '38,46,54'
+  s.addColorStop(0, `rgba(${n},.05)`)
+  s.addColorStop(0.55, `rgba(${n},.03)`)
+  s.addColorStop(0.93, `rgba(${n},.17)`)
+  s.addColorStop(1, `rgba(${n},.36)`)
+  c.fillStyle = s
+  c.fillRect(0, 0, 512, 512)
+  const l = c.createRadialGradient(256, 60, 10, 256, 150, 250)
+  l.addColorStop(0, `rgba(255,246,230,${oscuro ? 0.17 : 0.6})`)
+  l.addColorStop(1, 'rgba(255,246,230,0)')
+  c.fillStyle = l
+  c.fillRect(0, 0, 512, 512)
+})
+
+/** Reflejo de una ventana en el vidrio: dos franjas inclinadas que se desvanecen. */
+const destello = () => lienzo(512, 1024, (c) => {
+  const g = c.createLinearGradient(0, 0, 0, 1024)
+  g.addColorStop(0, 'rgba(255,255,255,.5)')
+  g.addColorStop(0.75, 'rgba(255,255,255,0)')
+  c.fillStyle = g
+  for (const [a, b] of [[250, 420], [446, 482]]) {
+    c.beginPath(); c.moveTo(a, 0); c.lineTo(b, 0); c.lineTo(b - 330, 1024); c.lineTo(a - 330, 1024); c.fill()
+  }
+})
 
 /** Un recorrido de cuartos: cada puerta es un paso y detrás de la última está la ventana instalada. */
 export const pedido: Constructor = async (kit, pal, ambiente) => {
@@ -48,7 +113,7 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const rebote = new DirectionalLight('#ffffff', 0)
   escena.add(rebote, rebote.target)
 
-  const tonos = pal.oscuro ? ['#31363c', '#2d3339', '#34373a', '#2e3238'] : ['#e6e8ea', '#e2e7e9', '#e9e8e5', '#e4e7ea']
+  const tonos = pal.oscuro ? ['#31363c', '#2d3339', '#34373a', '#2e3238'] : ['#c9d6dc', '#c8d7cf', '#e0d3c1', '#d3cfd9']
   const muro = (z: number, color: string, vano: { x: number; y: number; w: number; h: number }) => {
     const g = new Group()
     const pared = new Mesh(paredConVano(16, TECHO - PISO, { ...vano, y: vano.y - (TECHO + PISO) / 2 }, 0.14), kit.pared(color, 0.5, 0.6))
@@ -68,31 +133,50 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const esmerilado = kit.esmerilado.clone()
   esmerilado.roughness = 0.52
   const velo = new MeshBasicMaterial({ color: pal.oscuro ? '#15191c' : '#ffffff', transparent: true, opacity: pal.oscuro ? 0.42 : 0.4, depthWrite: false, toneMapped: false })
+  // Aluminio anodizado grafito: recorta la puerta contra la pared clara. De noche va al natural.
+  const anodizado = copiarAluminio(kit.aluminio)
+  if (!pal.oscuro) anodizado.color.set('#85827f')
+  const kitPuerta = { ...kit, aluminio: anodizado }
+  const bano = banoDeLuz(pal.oscuro)
+  const brillo = destello()
+  const tapete = kit.pared(pal.oscuro ? '#15171a' : '#4d5257', 8, 1.6)
   const puertas = PUERTAS.map((d, i) => {
     const g = muro(-CUARTO * i, tonos[i], { x: 0, y: -0.0, w: 1.13, h: 2.258 })
     zocalo(g, -8, -0.6)
     zocalo(g, 0.6, 8)
-    const marco = new Marco(seccionTubo(0.06, 0.16, 0.003, 2), kit.aluminio, 1.16, 2.26)
+    const marco = new Marco(seccionTubo(0.042, 0.16, 0.003, 2), anodizado, 1.16, 2.26)
     marco.position.z = -0.065
     g.add(marco)
     const eje = new Group()
-    eje.position.set(0.52, 0, 0.0)
-    const hoja = new Hoja(kit, 1.036, 2.13, 0.07, 0.045, esmerilado)
-    hoja.position.x = -0.52
-    const pelicula = new Mesh(new PlaneGeometry(0.896, 1.99), velo)
+    eje.position.set(0.536, 0, 0)
+    const hoja = new Hoja(kitPuerta, 1.068, 2.168, 0.056, 0.045, esmerilado)
+    hoja.position.x = -0.536
+    const pelicula = new Mesh(new PlaneGeometry(0.956, 2.056), velo)
     pelicula.position.z = 0.005
     const letras = lamina(0.9, 1.1, vinilo(d, pal))
-    letras.position.set(0, 0.22, 0.008)
-    const barra = tirador(0.42, kit.acero, 0.05)
-    barra.position.set(-0.483, -0.06, 0.022)
-    hoja.add(pelicula, letras, barra)
+    letras.position.set(0.035, 0.24, 0.008)
+    const reflejo = lamina(0.956, 2.056, brillo)
+    reflejo.material.opacity = pal.oscuro ? 0.14 : 0.6
+    reflejo.position.z = 0.0065
+    const barra = manija(kit.acero, kit.herraje)
+    barra.position.set(-0.506, -0.08, 0.022)
+    hoja.add(pelicula, reflejo, letras, barra)
     eje.add(hoja)
     for (const y of [0.8, 0, -0.8]) {
-      const b = cilindro(0.011, 0.11, kit.herraje)
-      b.position.set(0.006, y, 0.026)
+      const b = bisagra(kit.acero, kit.herraje)
+      b.position.set(0.003, y, 0.027)
       eje.add(b)
     }
     g.add(eje)
+    const luzPared = lamina(9, TECHO - PISO, bano)
+    luzPared.position.set(0, (TECHO + PISO) / 2, 0.003)
+    luzPared.renderOrder = 1
+    const pie = sombraContacto(kit, 1.7, 0.5, pal.oscuro ? 0.7 : 0.5)
+    pie.position.set(0, PISO + 0.003, 0.06)
+    const alfombra = bloque(1.02, 0.012, 0.5, tapete, 0.005)
+    alfombra.position.set(0, PISO + 0.007, 0.42)
+    alfombra.receiveShadow = true
+    g.add(luzPared, pie, alfombra)
     // Riel de luz en el techo de cada cuarto.
     const tubo = new Mesh(new PlaneGeometry(2.6, 0.05), new MeshBasicMaterial({ color: pal.oscuro ? '#ffe8c8' : '#ffffff', toneMapped: false }))
     tubo.rotation.x = Math.PI / 2
