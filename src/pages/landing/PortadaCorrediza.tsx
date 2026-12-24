@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { BotonDemostracion } from './BotonDemostracion'
 import { Corrediza } from './Corrediza'
+import { reflejarEnBarra } from './reflejoBarra'
 import { registrarTarima } from './tres/puente'
 import { menosMovimiento, suavizar, tramo, useAvanceScroll } from './useAvanceScroll'
 
@@ -20,7 +21,9 @@ export function PortadaCorrediza() {
     ref,
     useCallback((el: HTMLElement, p: number) => {
       el.style.setProperty('--seguro', String(tramo(p, 0, 0.1)))
-      el.style.setProperty('--abre', String(suavizar(tramo(p, 0.06, ABIERTA))))
+      const abre = suavizar(tramo(p, 0.06, ABIERTA))
+      el.style.setProperty('--abre', String(abre))
+      reflejarEnBarra(abre)
     }, []),
     180,
   )

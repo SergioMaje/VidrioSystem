@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BotonDemostracion } from './BotonDemostracion'
 import { Corrediza } from './Corrediza'
+import { reflejarEnBarra } from './reflejoBarra'
 import { registrarTarima } from './tres/puente'
 import { poner, suavizar, tramo, useAvanceScroll } from './useAvanceScroll'
 
@@ -54,7 +55,10 @@ export function Cierre() {
   useAvanceScroll(
     ref,
     useCallback((el: HTMLElement, p: number) => {
-      poner(el, '--abre', 1 - suavizar(tramo(p, 0.05, 0.75)))
+      const abre = 1 - suavizar(tramo(p, 0.05, 0.75))
+      poner(el, '--abre', abre)
+      // En cero todavía no se ha llegado aquí: la barra le pertenece a la portada.
+      if (p > 0) reflejarEnBarra(abre, suavizar(tramo(p, 0.04, 0.8)))
       poner(el, '--seguro', 1 - tramo(p, 0.75, 0.85))
     }, []),
     260,
