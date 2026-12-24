@@ -1,0 +1,513 @@
+/*
+ * «Cotiza por medidas»: escena en 3D hecha con CSS. --u es un centímetro del dibujo.
+ * Los grupos en 3D no llevan opacity ni filter: aplanan a sus hijos.
+ */
+.lp {
+  --carcasa: #1c1f22;
+}
+.dark .lp {
+  --carcasa: #5a6067;
+}
+.lp-medidas {
+  height: 960vh;
+}
+/* Escenario */
+.lp [data-lejos] .lp-mundo,
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-mundo {
+  display: none;
+}
+.lp-tarima {
+  container-type: size;
+  height: min(100%, 760px);
+  min-height: 0;
+}
+.lp-quieta .lp-tarima {
+  height: 560px;
+}
+.lp-mundo {
+  --u: min(100cqw / 262, 100cqh / 262);
+  --v: min(100cqw / 200, 100cqh / 226, 2.7px);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: calc(var(--u) * 620);
+}
+.lp-giro,
+.lp-producto,
+.lp-cuerpo,
+.lp-pieza,
+.lp-papeles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.lp-producto,
+.lp-cuerpo,
+.lp-pieza {
+  left: 0;
+  top: 0;
+}
+.lp-giro {
+  transform:
+    translate3d(0, calc(var(--guarda) * var(--v) * -21), 0)
+    scale3d(calc(1 - var(--guarda) * 0.62), calc(1 - var(--guarda) * 0.62), calc(1 - var(--guarda) * 0.62))
+    rotateX(calc((1 - var(--guarda)) * var(--inclina) * 1deg))
+    rotateY(calc((1 - var(--guarda)) * var(--giro) * 1deg));
+}
+.lp-producto {
+  visibility: hidden;
+  transform: scale3d(var(--escala), var(--escala), var(--escala));
+}
+[data-producto='0'] .lp-producto[data-n='0'],
+[data-producto='1'] .lp-producto[data-n='1'],
+[data-producto='2'] .lp-producto[data-n='2'],
+[data-producto='3'] .lp-producto[data-n='3'] {
+  visibility: visible;
+}
+[data-guardada='si'] .lp-producto[data-n] {
+  visibility: hidden;
+}
+.lp-crece .lp-cuerpo {
+  transform: scale3d(var(--gx), var(--gy), 1);
+}
+
+.lp-pieza {
+  transform: translate3d(
+    calc((var(--x) + var(--ex) * var(--sep)) * var(--u)),
+    calc((var(--y) + var(--ey) * var(--sep)) * var(--u)),
+    calc((var(--z) + var(--ez) * var(--sep)) * var(--u))
+  );
+}
+.lp-cara {
+  position: absolute;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  background: var(--cara);
+}
+.lp-cara-frente { transform: translate(-50%, -50%) translateZ(calc(var(--d) * var(--u) / 2)); }
+.lp-cara-izquierda,
+.lp-cara-derecha { width: calc(var(--d) * var(--u)); background: var(--cara-lado); }
+.lp-cara-izquierda { transform: translate(-50%, -50%) rotateY(-90deg) translateZ(calc(var(--w) * var(--u) / 2)); }
+.lp-cara-derecha { transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--w) * var(--u) / 2)); }
+.lp-cara-arriba,
+.lp-cara-abajo { height: calc(var(--d) * var(--u)); background: var(--cara-canto); }
+.lp-cara-arriba { transform: translate(-50%, -50%) rotateX(90deg) translateZ(calc(var(--h) * var(--u) / 2)); }
+.lp-cara-abajo { transform: translate(-50%, -50%) rotateX(-90deg) translateZ(calc(var(--h) * var(--u) / 2)); }
+
+/* Materiales */
+.lp-aluminio {
+  --cara: linear-gradient(120deg, var(--alu-claro), var(--alu-medio) 45%, var(--alu-claro) 70%, var(--alu-medio));
+  --cara-lado: var(--alu-oscuro);
+  --cara-canto: var(--alu-claro);
+}
+.lp-aluminio .lp-cara-frente {
+  box-shadow: inset 0 0 0 0.5px var(--alu-linea);
+}
+.lp-panel {
+  --cara: linear-gradient(var(--alu-medio), var(--alu-oscuro));
+  --cara-lado: var(--alu-oscuro);
+  --cara-canto: var(--alu-medio);
+}
+.lp-pieza.lp-vidrio {
+  --cara: linear-gradient(115deg, rgb(150 208 226 / 0.34), rgb(255 255 255 / 0.5) 34%, rgb(150 208 226 / 0.26) 35%, rgb(120 190 214 / 0.36));
+  --cara-lado: rgb(64 145 132 / 0.75);
+  --cara-canto: rgb(64 145 132 / 0.6);
+}
+.lp-pieza.lp-vidrio .lp-cara-frente {
+  box-shadow: inset 0 0 0 1px var(--canto);
+}
+.dark .lp-pieza.lp-vidrio {
+  --cara: linear-gradient(115deg, rgb(120 180 205 / 0.2), rgb(220 240 250 / 0.26) 34%, rgb(120 180 205 / 0.14) 35%, rgb(100 165 195 / 0.24));
+}
+.lp-espejo {
+  --cara: linear-gradient(118deg, #dfe9ef, #f9fcfd 28%, #b9cad5 29%, #d3e0e7 58%, #f4f9fb 59%, #c3d2db);
+  --cara-lado: rgb(64 145 132 / 0.8);
+  --cara-canto: rgb(110 170 160);
+}
+.lp-espejo .lp-cara-frente {
+  box-shadow: inset 0 0 0 calc(var(--u) * 2.4) rgb(255 255 255 / 0.4), inset 0 0 0 1px var(--canto);
+}
+.lp-herraje {
+  --cara: linear-gradient(90deg, #6d747b, #3c4248);
+  --cara-lado: #2d3237;
+  --cara-canto: #848b92;
+}
+
+/* Cotas: siguen el tamaño que va tomando la ventana. */
+.lp-cota {
+  --cx: 1;
+  --cy: 1;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(var(--apple-azul));
+  clip-path: inset(-40px calc(var(--sep) * 50%));
+}
+.lp-crece .lp-cota {
+  --cx: var(--gx);
+  --cy: var(--gy);
+}
+[data-paso='2'] .lp-cota,
+[data-paso='3'] .lp-cota {
+  visibility: hidden;
+}
+.lp-cota::before {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+.lp-cota b {
+  position: relative;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgb(var(--gris-100));
+  font-size: calc(clamp(13px, var(--u) * 7, 17px) / var(--escala));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lp-cota-ancho {
+  width: calc(var(--w) * var(--cx) * var(--u));
+  height: 20px;
+  border: solid currentColor;
+  border-width: 0 1.5px;
+  transform: translate(-50%, -50%) translateY(calc((var(--h) * var(--cy) / -2 - 13 / var(--escala)) * var(--u)));
+}
+.lp-cota-ancho::before { inset: calc(50% - 0.75px) 0 auto; height: 1.5px; }
+.lp-cota-alto {
+  width: 20px;
+  height: calc(var(--h) * var(--cy) * var(--u));
+  border: solid currentColor;
+  border-width: 1.5px 0;
+  transform: translate(-50%, -50%) translateX(calc((var(--w) * var(--cx) / -2 - 13 / var(--escala)) * var(--u)));
+}
+.lp-cota-alto::before { inset: 0 auto 0 calc(50% - 0.75px); width: 1.5px; }
+.lp-cota-alto b { writing-mode: vertical-rl; rotate: 180deg; padding: 8px 1px; }
+
+.lp-sombra {
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  width: calc(var(--u) * 190);
+  height: calc(var(--u) * 16);
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(20 40 55 / 0.26), transparent);
+}
+.dark .lp-sombra {
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+}
+
+/* Las tres opciones: hojas unidas por un canto, como un biombo. */
+.lp-cotizacion {
+  position: absolute;
+  width: calc(var(--v) * 84);
+  height: calc(var(--v) * 124);
+  margin: calc(var(--v) * -62) 0 0 calc(var(--v) * -42);
+  padding: calc(var(--v) * 7);
+  border-radius: calc(var(--v) * 4);
+  background: rgb(var(--superficie));
+  color: rgb(var(--gris-900));
+  font-size: calc(var(--v) * 5.6);
+  line-height: 1.35;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 calc(var(--v) * 8) calc(var(--v) * 24) calc(var(--v) * -8) rgb(10 40 60 / 0.4);
+  opacity: var(--hoja);
+  backface-visibility: hidden;
+}
+.lp-cotizacion-centro {
+  transform:
+    translate3d(0, calc(var(--chat) * var(--v) * -7), calc(var(--v) * (20 * var(--elige) * (1 - var(--chat)) + 2)))
+    scale(calc(1 - var(--chat) * 0.12));
+}
+.lp-cotizacion-izquierda,
+.lp-cotizacion-derecha {
+  opacity: calc(var(--biombo) * 1.6 * (1 - var(--elige)));
+}
+.lp-cotizacion-izquierda {
+  transform-origin: 100% 50%;
+  transform: translate3d(calc(var(--v) * -86), 0, calc(var(--elige) * var(--v) * -60)) rotateY(calc(100deg - var(--biombo) * 66deg + var(--elige) * 40deg));
+}
+.lp-cotizacion-derecha {
+  transform-origin: 0 50%;
+  transform: translate3d(calc(var(--v) * 86), 0, calc(var(--elige) * var(--v) * -60)) rotateY(calc(-100deg + var(--biombo) * 66deg - var(--elige) * 40deg));
+}
+.lp-cot-titulo { font-size: 1.25em; font-weight: 600; letter-spacing: -0.01em; }
+.lp-cot-dibujo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--v) * 1.6);
+  height: calc(var(--v) * 47);
+  margin: calc(var(--v) * 4) 0 calc(var(--v) * 6);
+  padding: calc(var(--v) * 2);
+  background: linear-gradient(120deg, var(--alu-claro), var(--alu-medio));
+  box-shadow: 0 0 0 0.5px var(--alu-linea);
+}
+.lp-cot-dibujo span { background: var(--tinte); }
+.lp-tinte-claro { --tinte: linear-gradient(115deg, #c9e6f0, #f2fafc 40%, #bfe0ec 41%, #d3ebf3); }
+.lp-tinte-bronce { --tinte: linear-gradient(115deg, #a98465, #cfb096 40%, #987254 41%, #b08c6e); }
+.lp-tinte-templado { --tinte: linear-gradient(115deg, #a6d3c8, #e0f3ee 40%, #97c9bd 41%, #b4dbd1); }
+.lp-cot-nombre { font-weight: 600; }
+.lp-cot-detalle { color: rgb(var(--gris-500)); white-space: nowrap; }
+.lp-cot-valor { margin-top: calc(var(--v) * 4); font-size: 1.45em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lp-cot-elegida {
+  position: absolute;
+  top: calc(var(--v) * 6);
+  right: calc(var(--v) * 6);
+  display: grid;
+  place-items: center;
+  width: calc(var(--v) * 11);
+  height: calc(var(--v) * 11);
+  border-radius: 50%;
+  background: rgb(var(--apple-azul));
+  color: #fff;
+  transform: scale(var(--elige));
+}
+.lp-cot-elegida svg { width: 60%; height: 60%; }
+
+/* El celular del cliente gira hasta quedar de frente y recibe la hoja. */
+.lp-telefono {
+  position: absolute;
+  width: calc(var(--v) * 104);
+  height: calc(var(--v) * 200);
+  margin: calc(var(--v) * -100) 0 0 calc(var(--v) * -52);
+  border: calc(var(--v) * 3.4) solid var(--carcasa);
+  border-radius: calc(var(--v) * 16);
+  background: rgb(var(--gris-200));
+  font-size: calc(var(--v) * 5.6);
+  color: rgb(var(--gris-900));
+  opacity: clamp(0, calc(var(--chat) * 3), 1);
+  transform: translate3d(calc((1 - var(--chat)) * var(--v) * 50), 0, calc((1 - var(--chat)) * var(--v) * -160)) rotateY(calc((1 - var(--chat)) * -75deg));
+  box-shadow: 0 calc(var(--v) * 14) calc(var(--v) * 34) calc(var(--v) * -12) rgb(10 30 45 / 0.55);
+}
+.lp-chat-nombre {
+  padding: calc(var(--v) * 9) 0 calc(var(--v) * 6);
+  border-radius: calc(var(--v) * 12) calc(var(--v) * 12) 0 0;
+  background: rgb(var(--superficie));
+  text-align: center;
+  font-weight: 600;
+}
+.lp-chat-globo {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--v) * 30.2);
+  width: calc(var(--v) * 80);
+  height: calc(var(--v) * 130);
+  margin-left: calc(var(--v) * -40);
+  border-radius: calc(var(--v) * 6);
+  background: rgb(var(--apple-verde) / 0.35);
+}
+.lp-chat-pie {
+  position: absolute;
+  inset: auto calc(var(--v) * 5) calc(var(--v) * 3);
+  opacity: var(--llega);
+}
+.lp-chat-respuesta {
+  position: absolute;
+  left: calc(var(--v) * 8);
+  bottom: calc(var(--v) * 12);
+  padding: calc(var(--v) * 3.5) calc(var(--v) * 5);
+  border-radius: calc(var(--v) * 6);
+  background: rgb(var(--superficie));
+  font-size: 0.92em;
+  white-space: nowrap;
+  opacity: var(--llega);
+  transform: translateY(calc((1 - var(--llega)) * var(--v) * 8));
+}
+
+/* Escenas del pedido, el inventario, la caja y el equipo. Usan las piezas de medidas.css. */
+.lp-pedido { height: 720vh; }
+.lp-inventario { height: 560vh; }
+.lp-caja { height: 540vh; }
+.lp-equipo { height: 580vh; }
+
+.lp-esmerilado {
+  --cara: linear-gradient(115deg, var(--esmeril-a), var(--esmeril-b) 38%, var(--esmeril-a) 39%, var(--esmeril-a));
+  --cara-lado: rgb(64 145 132 / 0.75);
+  --cara-canto: rgb(64 145 132 / 0.6);
+}
+.lp-esmerilado .lp-cara-frente { box-shadow: inset 0 0 0 1px var(--canto); }
+.lp { --sep: 0; --esmeril-a: rgb(222 237 242 / 0.985); --esmeril-b: rgb(243 249 251 / 0.985); }
+.dark .lp { --esmeril-a: rgb(33 46 54 / 0.985); --esmeril-b: rgb(46 60 69 / 0.985); }
+
+.lp-pasillo,
+.lp-puerta,
+.lp-batiente,
+.lp-instalada,
+.lp-taller,
+.lp-lamina,
+.lp-pedazo,
+.lp-proyectante,
+.lp-hoja-proyecta,
+.lp-divisiones,
+.lp-division {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.lp-pasillo,
+.lp-taller,
+.lp-proyectante,
+.lp-divisiones {
+  left: 50%;
+  top: 50%;
+}
+
+/* Pasillo de puertas: la cámara avanza y cada hoja gira sobre sus bisagras de la derecha. */
+.lp-pasillo { transform: translateZ(calc(var(--camara) * var(--u))); }
+.lp-puerta { transform: translateZ(calc(var(--k) * -300 * var(--u))); }
+/* Se desvanecen las caras y no el grupo: con opacity el grupo perdería el 3D. */
+.lp-puerta .lp-cara,
+.lp-puerta .lp-vinilo { opacity: var(--queda, 1); }
+.lp-batiente { transform: translate3d(calc(52 * var(--u)), 0, calc(3 * var(--u))) rotateY(calc(var(--abre) * 108deg)); }
+.lp-instalada { transform: translateZ(calc(-1300 * var(--u))); }
+.lp-vinilo {
+  position: absolute;
+  width: calc(90 * var(--u));
+  padding: 0 calc(9 * var(--u));
+  font-size: calc(8 * var(--u));
+  line-height: 1.3;
+  color: rgb(var(--gris-900));
+  transform: translate(-50%, -50%) translate3d(calc(-52 * var(--u)), calc(-18 * var(--u)), calc(1.2 * var(--u)));
+  backface-visibility: hidden;
+}
+.lp-vinilo-titulo { font-size: 1.7em; font-weight: 600; letter-spacing: -0.03em; }
+.lp-vinilo-numero { margin-top: 0.3em; color: rgb(var(--gris-600)); white-space: nowrap; }
+.lp-vinilo-valor { margin-top: 1.2em; font-size: 1.35em; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-vinilo-estado { display: flex; align-items: center; gap: 0.45em; margin-top: 0.5em; white-space: nowrap; }
+.lp-vinilo-estado span { display: grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; color: #fff; }
+.lp-vinilo-estado svg { width: 66%; height: 66%; }
+
+/* Mesa de corte y estante. */
+.lp-taller { transform: translateY(calc(26 * var(--u))) scale3d(0.82, 0.82, 0.82) rotateX(-30deg) rotateY(-30deg); }
+.lp-lamina {
+  transform: translateZ(calc(-65 * var(--u))) rotateX(calc((1 - var(--cae)) * 82deg)) translateZ(calc(65 * var(--u)));
+}
+.lp-pedazo {
+  --dx: 0;
+  --dy: 0;
+  --dz: 0;
+  --acostado: 1;
+  transform:
+    translate3d(calc((var(--px) + var(--dx)) * var(--u)), calc(var(--dy) * var(--u)), calc((var(--pz) + var(--dz)) * var(--u)))
+    rotateX(calc(var(--acostado) * 90deg));
+}
+.lp-pedazo-a { --dx: calc(var(--corta) * -5); --dz: calc(var(--corta) * 5); }
+.lp-pedazo-b { --dx: calc(var(--corta) * 2); --dz: calc(var(--corta) * 5); }
+.lp-pedazo-c {
+  --dx: calc(var(--corta) * 9 - var(--sube) * 7);
+  --dy: calc(var(--sube) * -65 - var(--sube) * (1 - var(--sube)) * 160);
+  --dz: calc(var(--sube) * -94);
+  --acostado: calc(1 - var(--sube));
+}
+.lp-pedazo-d {
+  --dx: calc(var(--corta) * -3);
+  --dy: calc(var(--sube) * -13 - var(--sube) * (1 - var(--sube)) * 110);
+  --dz: calc(var(--corta) * -5 - var(--sube) * 37);
+  --acostado: calc(1 - var(--sube));
+}
+.lp-pedazo-medida {
+  position: absolute;
+  font-size: calc(9 * var(--u));
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(var(--gris-900));
+  opacity: var(--corta);
+  transform: translate(-50%, -50%) translateZ(calc(1.4 * var(--u)));
+}
+.lp-marca {
+  position: absolute;
+  background: repeating-linear-gradient(90deg, rgb(var(--apple-azul)) 0 calc(5 * var(--u)), transparent 0 calc(8 * var(--u)));
+  height: calc(1.6 * var(--u));
+  opacity: calc(1 - var(--corta));
+  transform-origin: 0 50%;
+}
+.lp-marca-1 { --l: 130; --t: 0; transform: translate3d(calc(54 * var(--u)), calc(-1.4 * var(--u)), calc(65 * var(--u))) rotateY(90deg) rotateX(90deg); }
+.lp-marca-2 { --l: 164; --t: 1; transform: translate3d(calc(-110 * var(--u)), calc(-1.4 * var(--u)), calc(-39 * var(--u))) rotateX(90deg); }
+.lp-marca-3 { --l: 104; --t: 2; transform: translate3d(calc(-28 * var(--u)), calc(-1.4 * var(--u)), calc(65 * var(--u))) rotateY(90deg) rotateX(90deg); }
+.lp-marca { width: calc(var(--l) * var(--u) * clamp(0, var(--marca) * 3 - var(--t), 1)); }
+
+/* Ventana proyectante: bisagras arriba. */
+.lp-proyectante { transform: translateY(calc(6 * var(--u))) rotateX(4deg) rotateY(-14deg); }
+.lp-hoja-proyecta {
+  transform:
+    translateY(calc(var(--alto) * -0.5 * var(--u)))
+    rotateX(calc(var(--levanta) * 100deg))
+    translateY(calc(var(--alto) * 0.5 * var(--u)));
+}
+.lp-tablero {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: calc(196 * var(--u));
+  height: calc(136 * var(--u));
+  padding: calc(11 * var(--u)) calc(14 * var(--u));
+  background: rgb(var(--superficie));
+  color: rgb(var(--gris-900));
+  font-size: calc(7.6 * var(--u));
+  line-height: 1.3;
+  transform: translate(-50%, -50%) rotateX(var(--volteo, 0deg));
+}
+.lp-tablero-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: auto;
+  font-size: 1.4em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.lp-tablero-titulo span { display: flex; align-items: center; gap: 0.4em; font-size: 0.7em; font-weight: 500; letter-spacing: 0; color: rgb(var(--gris-600)); }
+.lp-tablero-titulo i { width: 0.6em; height: 0.6em; border-radius: 50%; }
+.lp-tablero-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(3.4 * var(--u)) 0;
+  border-top: 1px solid rgb(var(--gris-900) / 0.08);
+}
+.lp-tablero-fila small { display: block; font-size: 0.82em; color: rgb(var(--gris-500)); }
+.lp-tablero-fila b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lp-tablero-total,
+.lp-tablero-total b { font-weight: 600; }
+
+/* Hojas en fila: la del frente corre y las demás avanzan. */
+.lp-divisiones { transform: translate3d(calc(-14 * var(--u)), 0, 0) rotateY(-24deg) translateZ(calc(var(--idas) * 48 * var(--u))); }
+.lp-division {
+  --corre: 0;
+  transform: translate3d(calc(var(--i) * 13 * var(--u) - var(--idas) * 13 * var(--u) + var(--corre) * 330 * var(--u)), 0, calc(var(--i) * -48 * var(--u)));
+}
+.lp-division-texto {
+  position: absolute;
+  width: calc(132 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(20 * var(--u));
+  font-size: calc(7.8 * var(--u));
+  line-height: 1.3;
+  color: rgb(var(--gris-700));
+  transform: translate(-50%, -50%) translateZ(calc(1.6 * var(--u)));
+}
+.lp-division-titulo { margin-bottom: 0.7em; font-size: 1.75em; font-weight: 600; letter-spacing: -0.03em; color: rgb(var(--gris-900)); }
+.lp-division-texto p:not(.lp-division-titulo) {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(4 * var(--u)) 0;
+  border-top: 1px solid rgb(var(--gris-900) / 0.1);
+}
+.lp-division-texto b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lp-division-texto .lp-division-total,
+.lp-division-texto .lp-division-total b { font-weight: 600; color: rgb(var(--gris-900)); }
+
+@media (max-width: 899px) {
+  .lp-pedido { height: 620vh; }
+  .lp-inventario,
+  .lp-caja,
+  .lp-equipo { height: 480vh; }
+}
+
+.lp-pedido[data-cruza] .lp-paso { opacity: 0; transition: opacity .16s linear; }

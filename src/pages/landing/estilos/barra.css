@@ -1,0 +1,254 @@
+.lp-barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--barra);
+  padding: 0 var(--margen);
+}
+/*
+ * El perfil de arriba de la ventana. Sobre la portada es liso y se une con el marco; al llegar a una
+ * sección aparece la ranura por donde rueda la hoja de vidrio (`data-riel`).
+ */
+.lp-barra {
+  --riel-a: #f3f5f6;
+  --riel-b: #ccd1d6;
+  --riel-c: #dfe3e6;
+  --riel-veta: rgb(40 50 60 / 0.045);
+  --riel-filo: rgb(255 255 255 / 0.95);
+  --ranura: linear-gradient(#3c4349, #858d94 60%, #f7f8f9 75%);
+}
+.dark .lp-barra {
+  --riel-a: #44484d;
+  --riel-b: #2a2d31;
+  --riel-c: #363a3e;
+  --riel-veta: rgb(0 0 0 / 0.16);
+  --riel-filo: rgb(255 255 255 / 0.26);
+  --ranura: linear-gradient(#050607, #16181a 60%, #565b60 75%);
+}
+.lp-barra::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--riel-filo), transparent 3px),
+    repeating-linear-gradient(transparent 0 1px, var(--riel-veta) 1px 2px, transparent 2px 5px, rgb(255 255 255 / 0.07) 5px 6px),
+    linear-gradient(180deg, transparent 78%, rgb(20 28 36 / 0.13)),
+    linear-gradient(97deg, var(--riel-b), var(--riel-a) 17%, var(--riel-c) 34%, var(--riel-a) 52%, var(--riel-b) 71%, var(--riel-a) 88%, var(--riel-c));
+}
+.lp-barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ranura) 50% 5px / 0% 5px no-repeat;
+  box-shadow:
+    inset 0 -1px 0 rgb(255 255 255 / 0.35),
+    0 1px 0 rgb(20 28 36 / 0.5),
+    0 12px 22px -12px rgb(10 25 35 / 0.5);
+  opacity: 0;
+  transition: opacity 260ms, background-size 620ms var(--curva);
+}
+/* La ranura se abre del centro hacia los lados cuando baja la hoja de vidrio. */
+.lp-barra[data-riel]::after { opacity: 1; background-size: 100% 5px; }
+
+/* Lo que el metal refleja de la ventana de abajo. Solo sobre la portada y el cierre. */
+.lp-reflejo {
+  --corre: 0;
+  --tarde: 0%;
+  --dia: rgb(92 168 246);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 260ms;
+}
+.dark .lp-reflejo { --dia: rgb(255 138 84); }
+.lp-barra[data-riel] .lp-reflejo { opacity: 0; }
+/* El cielo entra por donde la hoja se va corriendo y tiñe el borde de abajo. */
+.lp-cielo {
+  position: absolute;
+  inset: 30% 0 0 50%;
+  background: linear-gradient(to top, color-mix(in srgb, rgb(255 138 84) var(--tarde), var(--dia)), transparent);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 60px);
+  mask: linear-gradient(90deg, transparent, #000 60px);
+  opacity: 0.5;
+  transform: scaleX(var(--corre));
+  transform-origin: 100% 50%;
+}
+/* Una franja de luz, con la misma inclinación que la del vidrio, que va con el canto de la hoja. */
+.lp-brillo {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(38% - var(--corre) * 50%));
+}
+.lp-brillo::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 260px;
+  margin-left: -130px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95) 38%, rgb(255 255 255 / 0.35) 55%, rgb(255 255 255 / 0.8) 66%, transparent);
+  transform: skewX(24deg);
+}
+.dark .lp-brillo::before { opacity: 0.2; }
+.lp-menu { position: relative; display: flex; gap: 2px; height: 100%; align-items: center; }
+.lp-menu a {
+  position: relative;
+  padding: 10px clamp(9px, 1vw, 16px);
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: rgb(var(--gris-800));
+  /* Letra grabada en el metal. */
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.65);
+  transition: color 160ms;
+}
+.dark .lp-menu a { text-shadow: 0 -1px 0 rgb(0 0 0 / 0.7); }
+.lp-menu a:hover,
+.lp-menu a[aria-current] { color: rgb(var(--gris-900)); }
+/* La palabra activa se lee por encima del reflejo; el puntero pasa a la hoja, que se puede arrastrar. */
+.lp-menu a[aria-current] { z-index: 1; }
+@media (min-width: 900px) { .lp-menu a[aria-current] { pointer-events: none; } }
+
+/* La hoja: un vidrio colgado de dos rodachinas que corre hasta la sección que se está viendo. */
+.lp-corredera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 90px);
+  height: 74px;
+  transform: translate3d(var(--x, 0px), var(--y, -112px), 0) rotate(var(--giro, 0deg));
+  transform-origin: 50% 8px;
+  touch-action: none;
+  cursor: grab;
+}
+.lp-corredera:active { cursor: grabbing; }
+.lp-corredera-vidrio {
+  position: absolute;
+  inset: 13px 0 0;
+  overflow: hidden;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.62) 22.5% 37%, transparent 37.5% 43%, rgb(255 255 255 / 0.4) 43.5% 48%, transparent 48.5%),
+    linear-gradient(rgb(214 240 238 / 0.32), rgb(196 230 226 / 0.2));
+  backdrop-filter: brightness(1.07) saturate(1.25);
+  /* Canto pulido: filo blanco arriba, verde en los lados y más grueso abajo. */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 1px 0 0 rgb(120 190 176 / 0.75),
+    inset -1px 0 0 rgb(74 150 135 / 0.8),
+    inset 0 -3px 0 -1px rgb(66 158 138 / 0.85),
+    inset 0 -4px 3px -1px rgb(255 255 255 / 0.55),
+    0 1px 1px rgb(10 30 35 / 0.25),
+    0 10px 14px -5px rgb(10 30 35 / 0.42);
+}
+.dark .lp-corredera-vidrio {
+  background:
+    linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.17) 22.5% 37%, transparent 37.5% 43%, rgb(255 255 255 / 0.1) 43.5% 48%, transparent 48.5%),
+    linear-gradient(rgb(150 205 200 / 0.13), rgb(120 180 172 / 0.09));
+}
+.lp-rodachina {
+  position: absolute;
+  top: 1px;
+  left: 18%;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #23272a 0 1.6px, transparent 2px),
+    conic-gradient(from var(--rueda, 0deg), #fff, #8d959c, #f4f6f7, #7d858c, #fff, #8d959c, #f4f6f7, #7d858c, #fff);
+  box-shadow: 0 0 0 1px rgb(20 28 36 / 0.55), 0 1px 2px 1px rgb(10 20 28 / 0.4);
+}
+.lp-rodachina + .lp-rodachina { left: 82%; }
+/* La grapa que une la rodachina con el vidrio. */
+.lp-rodachina::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 3.5px;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px 1px 2px 2px;
+  background: linear-gradient(90deg, #8b939a, #f2f4f5 45%, #9aa2a9);
+  box-shadow: 0 0 0 0.5px rgb(20 28 36 / 0.5);
+}
+
+.lp-barra-fin { display: flex; align-items: center; gap: 6px; }
+.lp-entrar {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #fff;
+  background: rgb(var(--apple-azul));
+  transition: opacity 160ms, transform 160ms;
+}
+.lp-entrar:hover { opacity: 0.86; }
+.lp-entrar:active { transform: scale(0.97); }
+.lp-abrir { display: none; }
+
+@media (max-width: 899px) {
+  /* En vertical la hoja que corre no toca la barra: solo queda la luz. */
+  .lp-cielo { display: none; }
+  /* Sin hoja de vidrio en la barra tampoco hay ranura. */
+  .lp-barra::after { background: none; }
+  .lp-abrir {
+    display: grid;
+    place-content: center;
+    gap: 7px;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border-radius: 12px;
+  }
+  .lp-abrir span { width: 20px; height: 2px; border-radius: 2px; background: rgb(var(--gris-900)); transition: transform 240ms; }
+  [data-abierto] .lp-abrir span:first-child { transform: translateY(4.5px) rotate(45deg); }
+  [data-abierto] .lp-abrir span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
+  .lp-corredera { display: none; }
+  /* El menú baja como una persiana: cada enlace es una lama que gira hasta quedar de frente. */
+  .lp-menu {
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: -2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: auto;
+    padding: 6px 10px 12px;
+    perspective: 700px;
+    visibility: hidden;
+    transition: visibility 0s 420ms;
+  }
+  [data-abierto] .lp-menu { visibility: visible; transition-delay: 0s; }
+  .lp-menu a {
+    padding: 14px 18px;
+    border-radius: 4px;
+    font-size: 18px;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.55), transparent 3px, transparent calc(100% - 4px), rgb(20 28 36 / 0.22)),
+      repeating-linear-gradient(transparent 0 1px, var(--riel-veta) 1px 2px, transparent 2px 5px),
+      linear-gradient(97deg, var(--riel-b), var(--riel-a) 26%, var(--riel-c) 58%, var(--riel-a) 80%, var(--riel-b));
+    box-shadow: 0 6px 14px -4px rgb(10 25 35 / 0.45), 0 0 0 0.5px rgb(20 28 36 / 0.4);
+    opacity: 0;
+    transform: rotateX(-86deg);
+    transform-origin: 50% 0;
+    transition: transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1.15), opacity 120ms;
+    transition-delay: calc((5 - var(--i)) * 18ms);
+  }
+  [data-abierto] .lp-menu a { opacity: 1; transform: none; transition-delay: calc(var(--i) * 45ms); }
+  .lp-menu a[aria-current] { box-shadow: inset 4px 0 0 rgb(var(--apple-azul)), 0 6px 14px -4px rgb(10 25 35 / 0.45), 0 0 0 0.5px rgb(20 28 36 / 0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-barra *, .lp-barra *::after { transition: none !important; }
+}

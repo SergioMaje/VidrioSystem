@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
 import { Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BotonDemostracion } from './BotonDemostracion'
@@ -56,9 +55,6 @@ export function PortadaCorrediza() {
           {/* Quien pide menos movimiento no lo ve: es puro movimiento. */}
           <Button type="button" size="lg" variant="outline" className="motion-reduce:hidden" onClick={seguirRecorrido}>
             <Play aria-hidden />Ver recorrido
-          </Button>
-          <Button asChild size="lg" variant="outline" className="lp-ya-en-barra">
-            <Link to="/login">Iniciar sesión</Link>
           </Button>
         </div>
       </Corrediza>

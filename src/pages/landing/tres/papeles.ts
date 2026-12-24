@@ -1,6 +1,6 @@
 import type { CanvasTexture } from 'three'
 import { azar, lienzo, type Paleta } from './materiales'
-import type { Paisaje } from './portada'
+import type { Paisaje } from './ciudad'
 
 /** Lo que va impreso o en pantalla dentro de las escenas. Todos los datos son inventados. */
 const LETRA = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'

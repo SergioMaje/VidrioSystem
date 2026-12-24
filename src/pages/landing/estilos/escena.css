@@ -1,0 +1,160 @@
+/* Cada sección se queda quieta al final y la siguiente la cubre, como una hoja que corre sobre otra. */
+.lp-recorrido {
+  position: relative;
+  margin-top: -100vh;
+}
+.lp-cuadro {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 560px;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: rgb(var(--gris-100));
+  box-shadow: 0 -24px 60px -20px rgb(10 25 35 / 0.35);
+}
+.lp-escena {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 48px);
+  height: 100%;
+  padding: var(--barra) var(--margen) 0;
+}
+.lp-quieta {
+  position: relative;
+  height: auto;
+  min-height: 640px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Textos: todos en el mismo sitio, se ve el del paso actual. */
+.lp-pasos {
+  position: relative;
+  z-index: 1;
+  display: grid;
+}
+.lp-paso {
+  grid-area: 1 / 1;
+  align-self: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-18px);
+  transition: opacity 240ms, visibility 240ms, transform 240ms;
+}
+.lp-quieta .lp-paso,
+[data-paso='0'] .lp-paso[data-i='0'],
+[data-paso='1'] .lp-paso[data-i='1'],
+[data-paso='2'] .lp-paso[data-i='2'],
+[data-paso='3'] .lp-paso[data-i='3'],
+[data-paso='4'] .lp-paso[data-i='4'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 520ms 130ms, visibility 0s 130ms, transform 700ms 130ms var(--curva);
+}
+/* El que viene espera abajo y el que se va sale hacia arriba. */
+[data-paso='0'] .lp-paso:not([data-i='0']),
+[data-paso='1'] .lp-paso:is([data-i='2'], [data-i='3'], [data-i='4']),
+[data-paso='2'] .lp-paso:is([data-i='3'], [data-i='4']),
+[data-paso='3'] .lp-paso[data-i='4'] {
+  transform: translateY(28px);
+}
+.lp-paso-titulo {
+  max-width: 16ch;
+  font-size: var(--t-titulo);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+  color: rgb(var(--gris-900));
+}
+.lp-paso-texto {
+  max-width: 38ch;
+  margin-top: var(--aire-texto);
+  font-size: var(--t-texto);
+  line-height: 1.5;
+  color: rgb(var(--gris-600));
+}
+/* Aquí el banco y el espejo quedan cerca del texto. */
+.lp-equipo .lp-paso-texto { max-width: 30ch; }
+.lp-cortes {
+  max-width: 440px;
+  margin-top: var(--aire-bloque);
+  font-size: var(--t-detalle);
+  color: rgb(var(--gris-700));
+}
+.lp-cortes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgb(var(--gris-900) / 0.08);
+  opacity: clamp(0, calc(var(--lista) * 5 - var(--k)), 1);
+}
+.lp-cortes li > :last-child {
+  white-space: nowrap;
+}
+.lp-cortes b {
+  font-weight: 600;
+  color: rgb(var(--gris-900));
+}
+.lp-materiales {
+  margin-top: 14px;
+  font-size: var(--t-detalle);
+  color: rgb(var(--gris-600));
+  opacity: clamp(0, calc(var(--lista) * 8 - 7), 1);
+}
+
+@media (max-width: 899px) {
+  .lp-medidas {
+    height: 820vh;
+  }
+  .lp-escena {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: calc(var(--barra) + 24px) var(--margen) 12px;
+  }
+  .lp-quieta .lp-escena {
+    padding-block: 32px;
+  }
+  .lp-paso {
+    align-self: start;
+  }
+  .lp-paso-titulo {
+    max-width: 20ch;
+  }
+  .lp-paso-lista .lp-paso-texto {
+    display: none;
+  }
+  .lp-cortes {
+    max-width: none;
+    margin-top: 8px;
+    font-size: var(--t-nota);
+  }
+  .lp-cortes li {
+    padding: 4px 0;
+  }
+  .lp-materiales {
+    margin-top: 6px;
+    font-size: var(--t-nota);
+  }
+  .lp-tarima {
+    height: 100%;
+  }
+  .lp-mundo {
+    --v: min(100cqw / 226, 100cqh / 210);
+  }
+  .lp-quieta .lp-tarima {
+    height: 380px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp :is(#como-funciona, #pedidos, #inventario, #caja, #equipo) {
+    scroll-margin-top: var(--barra);
+  }
+}

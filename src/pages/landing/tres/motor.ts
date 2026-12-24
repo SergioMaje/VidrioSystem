@@ -35,6 +35,9 @@ export function encuadrarEnMarco(camara: PerspectiveCamera, e: Encuadre, distanc
   camara.setViewOffset(m.w, m.h, -m.x, -m.y, e.w, e.h)
 }
 
+/** El texto va arriba y el objeto abajo, como en el celular. */
+export const enVertical = ({ marco, w }: Encuadre) => marco.x < w * 0.25
+
 interface Puesta {
   tarima: Tarima
   lienzo: HTMLCanvasElement

@@ -3,10 +3,10 @@ import { roble } from './texturas'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, seccionHoja, seccionTubo, tirador, vidrio } from './geometria'
 import { copiarAluminio, crearEspejo, crearVidrio, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
-import { encuadrarEnMarco, type Constructor } from './motor'
+import { encuadrarEnMarco, enVertical, type Constructor, type Encuadre } from './motor'
 import { chapaElegida, hojaCotizacion, OPCIONES, pantallaChat, respuestaChat } from './papeles'
 import { bloque, ciclorama, cilindro, Cota, lamina, sol, VentanaCorrediza } from './piezas'
-import { cargarPaisaje, type Paisaje } from './portada'
+import { cargarPaisaje, type Paisaje } from './ciudad'
 import { acabado, ACABADO_INICIAL, medidas } from './puente'
 
 const PISO = -1.02
@@ -221,10 +221,18 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
   piso.position.set(0.05, PISO + 0.005, 0.5)
   escena.add(papeles, piso)
 
+  /** En vertical, píxeles que sube la escena cuando se van los controles del primer paso y queda el hueco. */
+  let hueco = 0
+  let encuadre: Encuadre
+
   return {
     escena,
     camara,
-    encuadrar(e) { encuadrarEnMarco(camara, e, 6.6, 2.62) },
+    encuadrar(e) {
+      encuadre = e
+      hueco = enVertical(e) ? e.h * 0.09 : 0
+      encuadrarEnMarco(camara, e, 6.6, 2.62)
+    },
     mover(p, raton) {
       // 1. Crece hasta la medida escrita (o la que escogió el visitante, mientras sigue en este paso).
       const crece = suavizar(tramo(p, 0.005, 0.06))
@@ -319,6 +327,10 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
       cel.respuesta.position.y = (-70 - (1 - llega) * 5) * V
       cel.respuesta.visible = llega > 0
 
+      if (hueco) {
+        const { marco: m, w, h } = encuadre
+        camara.setViewOffset(m.w, m.h, -m.x, -m.y + hueco * suavizar(tramo(p, 0.12, 0.17)), w, h)
+      }
       camara.position.set(raton.x * 0.25, 0.5 + separa * 0.5 - raton.y * 0.12, 6.6)
       camara.lookAt(0, -0.06, 0)
     },

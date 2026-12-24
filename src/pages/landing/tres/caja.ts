@@ -44,7 +44,7 @@ export const caja3D: Constructor = (kit, pal, ambiente) => {
   const luz = sol(escena, pal, -2.8, 4.2, 4.2, 2.7, 1.9)
   luz.shadow.radius = 4
 
-  const muro = new Mesh(paredConVano(24, 14, { x: 0, y: 0, w: W - 0.02, h: H - 0.02 }, 0.2), kit.pared(pal.oscuro ? '#34373b' : '#e0c4ae', 0.8, 1.3))
+  const muro = new Mesh(paredConVano(24, 14, { x: 0, y: 0, w: W - 0.02, h: H - 0.02 }, 0.2), kit.pared(pal.oscuro ? '#54463b' : '#dccbbb', 0.8, 1.3))
   muro.receiveShadow = muro.castShadow = true
   escena.add(muro)
   const nicho = new Mesh(new BoxGeometry(W, H, 1.7), new MeshStandardMaterial({ color: pal.oscuro ? '#141719' : '#5d666b', side: BackSide, roughness: 1 }))

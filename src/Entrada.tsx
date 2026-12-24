@@ -15,11 +15,18 @@ export function Entrada() {
   const { pathname } = useLocation()
   const publica = pathname === '/' && !haySesionGuardada()
 
-  // Con la página pública ya lista, se adelanta la app para que «Iniciar sesión» abra enseguida.
+  // La app pesa más que toda la página pública: se adelanta solo cuando alguien va hacia «Iniciar sesión».
   useEffect(() => {
     if (!publica) return
-    const espera = window.setTimeout(() => { cargarApp().catch(() => {}) }, 4000)
-    return () => window.clearTimeout(espera)
+    const alAcercarse = (e: Event) => {
+      if (!(e.target instanceof Element) || !e.target.closest('a[href$="/login"]')) return
+      cargarApp().catch(() => {})
+      soltar()
+    }
+    const gestos = ['pointerover', 'pointerdown', 'focusin'] as const
+    const soltar = () => gestos.forEach((g) => document.removeEventListener(g, alAcercarse))
+    gestos.forEach((g) => document.addEventListener(g, alAcercarse, { passive: true }))
+    return soltar
   }, [publica])
 
   return <Suspense fallback={<PageLoader />}>{publica ? <LandingPage /> : <App />}</Suspense>
