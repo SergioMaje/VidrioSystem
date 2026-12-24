@@ -1,7 +1,7 @@
-import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, TextureLoader, type Texture } from 'three'
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, SRGBColorSpace, TextureLoader, type Texture } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, paredConVano, seccionRiel } from './geometria'
-import { crearVidrio, lienzo } from './materiales'
+import { azar, crearVidrio, lienzo } from './materiales'
 import type { Constructor, Encuadre } from './motor'
 import { pantallaCotizaciones } from './papeles'
 import { desagues, Hoja, lamina, sol, tornillo } from './piezas'
@@ -27,6 +27,53 @@ export const cargarPaisaje = async (deNoche: boolean): Promise<Paisaje> => {
   return t
 }
 
+/** Lo que tarda la bruma en despejarse al llegar (ms). */
+const DESPEJA = 2300
+
+/** Nubes en una textura pequeña que se repite: calcularlas en cada píxel le cuesta mucho a una gráfica integrada. */
+const nubes = () => {
+  const n = 256
+  const t = lienzo(n, n, (c) => {
+    const r = azar(29)
+    const capas = [[8, 0.62], [18, 0.27], [40, 0.11]].map(([lado, peso]) => ({ lado, peso, v: Array.from({ length: lado * lado }, r) }))
+    const suave = (x: number) => x * x * (3 - 2 * x)
+    const img = c.createImageData(n, n)
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let total = 0
+      for (const { lado, peso, v } of capas) {
+        const [px, py] = [(x / n) * lado, (y / n) * lado]
+        const [i, j] = [Math.floor(px), Math.floor(py)]
+        const [fx, fy] = [suave(px - i), suave(py - j)]
+        const en = (a: number, b: number) => v[(b % lado) * lado + (a % lado)]
+        total += peso * ((en(i, j) * (1 - fx) + en(i + 1, j) * fx) * (1 - fy) + (en(i, j + 1) * (1 - fx) + en(i + 1, j + 1) * fx) * fy)
+      }
+      const k = (y * n + x) * 4
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = total * 255
+      img.data[k + 3] = 255
+    }
+    c.putImageData(img, 0, 0)
+  }, false)
+  t.wrapS = t.wrapT = RepeatWrapping
+  return t
+}
+
+/** Aire entre quien mira y la ciudad: lo lejano se aclara y se enfría, y las nubes dejan su sombra al pasar. */
+const AIRE = `
+uniform float uTarde, uBruma, uNube;
+uniform sampler2D uAnochecer, uManchas;
+float manchas(vec2 p) { return texture2D(uManchas, p * 0.125).r; }
+vec3 airear(vec3 c, vec2 uv, float lejania) {
+  float gris = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(gris), c, 0.93);
+  // La sombra se aplasta hacia el horizonte, como cae sobre un valle.
+  float nube = smoothstep(0.46, 0.68, manchas(vec2(uv.x * 4.2 + uNube, uv.y * 11.0 / (1.15 - uv.y))));
+  c *= mix(vec3(1.0), vec3(0.6, 0.66, 0.76), nube * 0.46 * smoothstep(0.66, 0.54, uv.y));
+  c *= mix(vec3(1.05, 1.02, 0.96), vec3(1.0), lejania);
+  float aire = lejania * smoothstep(0.86, 0.62, uv.y);
+  return mix(c, vec3(0.7, 0.8, 0.9), aire * 0.26);
+}
+void main() {`
+
 /**
  * La corrediza de la portada. La página manda en la composición: cada perfil toma la medida y el
  * lugar de su elemento en HTML, y por eso el título queda pegado al vidrio en cualquier pantalla.
@@ -41,27 +88,35 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
   // De día, el cierre empieza con sol y atardece mientras la ventana se cierra.
   const atardece = alCierre && !pal.oscuro
   const [mapa, anochecer] = await Promise.all([cargarPaisaje(esNoche && !atardece), atardece ? cargarPaisaje(true) : null])
+  const mapaDeDia = !esNoche || atardece
   const paisaje = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: mapa, toneMapped: false }))
   const uTarde = { value: 0 }
-  if (anochecer) {
-    // Como propiedad del material, el motor la sube a la gráfica antes de llegar a esta escena.
-    Object.assign(paisaje.material, { anochecer })
-    paisaje.material.onBeforeCompile = (s) => {
-      s.uniforms.uTarde = uTarde
-      s.uniforms.uAnochecer = { value: anochecer }
-      s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'uniform float uTarde;\nuniform sampler2D uAnochecer;\nvoid main() {')
-        .replace('#include <map_fragment>', `
-  vec3 dia = texture2D(map, vMapUv).rgb;
+  // Como propiedad del material, el motor la sube a la gráfica antes de llegar a esta escena.
+  if (anochecer) Object.assign(paisaje.material, { anochecer })
+  const uBruma = { value: 0 }
+  const tNubes = nubes()
+  const uNube = { value: 0 }
+  // Sin esta clave, la portada y el cierre compartirían un solo sombreador y no atardecería.
+  paisaje.material.customProgramCacheKey = () => `paisaje-${mapaDeDia}-${!!anochecer}-${pal.oscuro}`
+  paisaje.material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uTarde, uBruma, uNube, uAnochecer: { value: anochecer }, uManchas: { value: tNubes } })
+    s.fragmentShader = s.fragmentShader.replace('void main() {', AIRE).replace('#include <map_fragment>', `
+  float lejania = smoothstep(0.24, 0.6, vMapUv.y);
+  // Con bruma también se pierde el foco: se lee la foto desde sus copias más pequeñas.
+  vec3 cruda = texture2D(map, vMapUv, uBruma * 5.0).rgb;
+  vec3 dia = ${mapaDeDia ? 'airear(cruda, vMapUv, lejania)' : 'cruda'};
+${anochecer ? `
   vec3 tarde = texture2D(uAnochecer, vMapUv).rgb;
   // Primero cae la luz; las ventanas y las calles se encienden después, cada cuadra a su hora.
-  float foco = smoothstep(0.02, 0.2, tarde.r - dia.r * 0.62) * smoothstep(0.605, 0.57, vMapUv.y);
+  float foco = smoothstep(0.02, 0.2, tarde.r - cruda.r * 0.62) * smoothstep(0.605, 0.57, vMapUv.y);
   float hora = 0.5 + 0.4 * fract(sin(dot(floor(vMapUv * vec2(150.0, 84.0)), vec2(127.1, 311.7))) * 43758.5453);
   float cielo = smoothstep(0.0, 0.85, uTarde);
   float luces = smoothstep(hora - 0.05, hora + 0.05, uTarde);
   vec3 apagada = min(tarde, dia * vec3(0.34, 0.32, 0.42));
-  diffuseColor.rgb *= mix(dia, mix(tarde, mix(apagada, tarde, luces), foco), cielo);`)
-    }
+  dia = mix(dia, mix(tarde, mix(apagada, tarde, luces), foco), cielo);` : ''}
+  // La niebla se levanta de cerca hacia lejos.
+  float niebla = smoothstep(0.0, 1.0, uBruma * (0.75 + 0.7 * lejania) + (manchas(vMapUv * vec2(4.0, 7.0) + uNube) - 0.5) * 0.35 * uBruma);
+  diffuseColor.rgb *= mix(dia, ${pal.oscuro ? 'vec3(0.075, 0.08, 0.13)' : 'vec3(0.78, 0.86, 0.94)'}, niebla * 0.8);`)
   }
   if (pal.oscuro) paisaje.material.color = new Color(0.86, 0.86, 0.9)
   escena.add(paisaje)
@@ -88,6 +143,11 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
   let recorrido = 0
   let movil = false
   let destino = { x: 0, y: 0 }
+  /** Cuánto baja la pantalla para que, con la ventana cerrada, solo se asome su parte de arriba. */
+  let baja = 0
+  /** Llegada: 0 con bruma, 1 despejado. */
+  let llegada = alCierre ? 1 : 0
+  let nacio = 0
   let k = 1
 
   const tSello = lienzo(512, 128, (c) => {
@@ -189,7 +249,7 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     }
     // El sello que trae todo vidrio templado en una esquina.
     const sello = lamina(0.17, 0.0425, tSello)
-    sello.position.set(-c.w / 2 + perfil + 0.12, -c.h / 2 + perfil + 0.055, 0.008)
+    sello.position.set(-c.w / 2 + perfil + 0.12, c.h / 2 - perfil - 0.055, 0.008)
     corre.add(sello)
     desagues(marco, kit, 0.0853, -g * 0.6, v.w * 0.3, 0.045)
     ventana.add(fija, corre)
@@ -207,6 +267,12 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     halo.renderOrder = 0
     pantalla.add(halo, cuerpo, cara)
     destino = { x: X(ui.left - caja.left + ui.width / 2), y: Y(ui.top - caja.top + ui.height / 2) }
+
+    // Se asoma hasta donde termina una fila entera: las cifras, o la primera cotización si no caben.
+    const cifras = q('.lp-cifras').getBoundingClientRect()
+    const corte = cifras.height ? cifras : uiEl.querySelector('li')?.getBoundingClientRect()
+    const asoma = corte ? (corte.bottom - ui.top) * k : uh * 0.36
+    baja = destino.y + uh / 2 - (c.cy - c.h / 2 + perfil + asoma + 0.055)
 
     // El paisaje cubre todo lo que se alcanza a ver, con el centro de la ciudad detrás de la hoja que se
     // abre y el horizonte cerca de la altura de los ojos, como se ve desde un rascacielos.
@@ -229,7 +295,17 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
       camara.fov = (2 * Math.atan(ALTO / 2 / LEJOS) * 180) / Math.PI
       camara.aspect = e.w / e.h
     },
+    llegar(ahora, sinAnimar) {
+      if (llegada >= 1) return false
+      nacio ||= ahora
+      llegada = sinAnimar ? 1 : Math.min(1, (ahora - nacio) / DESPEJA)
+      return true
+    },
     mover(p, raton) {
+      const despeja = 1 - (1 - llegada) ** 3
+      uBruma.value = 1 - despeja
+      // El tiempo pasa rápido al llegar y después avanza con el scroll.
+      uNube.value = (1 - despeja) * -1.1 + p * 0.9
       const abre = alCierre ? 1 - suavizar(tramo(p, 0.05, 0.75)) : suavizar(tramo(p, 0.06, 0.55))
       const gira = alCierre ? 1 - tramo(p, 0.75, 0.85) : tramo(p, 0, 0.1)
       if (atardece) {
@@ -243,9 +319,9 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
       const llega = alCierre ? 1 : 1 - (1 - tramo(p, 0.08, 0.62)) ** 3
       const z = -0.32 - (1 - llega) * 1.1
       const s = (LEJOS - z) / LEJOS
-      pantalla.position.set(destino.x * s, destino.y * s - (1 - llega) * 3.4, z)
+      pantalla.position.set(destino.x * s, (destino.y - (1 - llega) * (baja + (1 - suavizar(tramo(llegada, 0.25, 0.85))) * 0.9)) * s, z)
       pantalla.scale.setScalar(s)
-      pantalla.rotation.set(raton.y * 0.03, raton.x * 0.05 - (1 - llega) * 0.2, 0)
+      pantalla.rotation.set(raton.y * 0.03, raton.x * 0.05 - (1 - llega) * 0.04, 0)
       // La cámara se corre pero el plano del vidrio queda fijo en la página: se mueve la
       // profundidad (el paisaje, los perfiles, el panel) y el título no.
       const ex = raton.x * 0.24 + (1 - abre) * -0.1
