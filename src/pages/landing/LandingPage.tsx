@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { Barra } from './Barra'
 import { Pie } from './Pie'
 import { PortadaCorrediza } from './PortadaCorrediza'
@@ -8,17 +9,19 @@ import { InventarioYRecortes } from './InventarioYRecortes'
 import { CajaYCartera } from './CajaYCartera'
 import { TuEquipo } from './TuEquipo'
 import { Cierre, Preguntas } from './PreguntasYCierre'
-import { encender3D } from './encender3D'
+import { encender3D, puede3D } from './encender3D'
 import './landing.css'
 import './medidas.css'
 import './secciones.css'
 
 /** Página pública de vidriosystem.co. Quien ya tiene sesión no la ve: entra directo al Inicio. */
 export function LandingPage() {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => (ref.current ? encender3D(ref.current) : undefined), [])
+  // Se sabe antes de pintar: si va a haber 3D, los dibujos en CSS no alcanzan a verse.
+  const [con3D, setCon3D] = useState(puede3D)
+  const [intenta] = useState(con3D)
+  useEffect(() => (intenta ? encender3D(() => setCon3D(false)) : undefined), [intenta])
   return (
-    <div ref={ref} className="lp panel-apple bg-gris-100">
+    <div className={cn('lp panel-apple bg-gris-100', con3D && 'lp-con3d')}>
       <Barra />
       <main>
         <PortadaCorrediza />

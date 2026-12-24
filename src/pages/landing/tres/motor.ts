@@ -157,6 +157,7 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
     } catch (error) {
       // Sin 3D la sección sigue con su dibujo en CSS.
       console.warn(`La escena «${n}» no se pudo armar en 3D`, error)
+      puestas.forEach((p) => { if (p.tarima.nombre === n) p.tarima.raiz.dataset.sinTres = 'si' })
     }
   }
 
@@ -233,6 +234,7 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
     p.pincel.globalAlpha = i > 0 ? 1 / (i + 1) : 1
     p.pincel.drawImage(render.domElement, 0, 0)
     raiz.dataset.tres = 'si'
+    delete raiz.dataset.sinTres
     return true
   }
 
@@ -342,7 +344,11 @@ export function arrancar(constructores: Record<NombreEscena, Constructor>): () =
     oscuro = nuevo
     ensuciar()
   })
-  const perdido = (ev: Event) => { ev.preventDefault(); apagar() }
+  const perdido = (ev: Event) => {
+    ev.preventDefault()
+    apagar()
+    puestas.forEach((p) => { p.tarima.raiz.dataset.sinTres = 'si' })
+  }
   const recuperado = () => ensuciar()
 
   if (conRaton) window.addEventListener('pointermove', alMover, { passive: true })

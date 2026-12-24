@@ -123,7 +123,7 @@
 
 /* Escenario */
 .lp [data-lejos] .lp-mundo,
-[data-tres] .lp-mundo {
+:is([data-tres], .lp-con3d section:not([data-sin-tres])) .lp-mundo {
   display: none;
 }
 .lp-tarima {
