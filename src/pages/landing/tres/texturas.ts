@@ -2,6 +2,35 @@ import { RepeatWrapping } from 'three'
 import { azar, lienzo } from './materiales'
 
 /** Piso de tablones de roble: cada tabla con su tono, su veta y sus juntas. */
+/** Disco de roble: una sola lámina de madera, con la veta corrida de lado a lado. */
+export function roble(oscuro: boolean) {
+  return lienzo(1024, 1024, (c) => {
+    const r = azar(23)
+    c.fillStyle = oscuro ? '#5a4330' : '#bd9a72'
+    c.fillRect(0, 0, 1024, 1024)
+    // Bandas anchas de tono y encima la veta fina, que ondula apenas.
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = `rgba(${r() > 0.5 ? '255,226,184' : '86,50,20'},${0.03 + r() * 0.07})`
+      c.fillRect(0, r() * 1024, 1024, 10 + r() * 60)
+    }
+    for (let i = 0; i < 520; i++) {
+      const y = r() * 1024
+      const onda = 2 + r() * 7
+      const fase = r() * 6.28
+      c.strokeStyle = `rgba(${r() > 0.35 ? '92,54,22' : '255,232,196'},${0.05 + r() * 0.16})`
+      c.lineWidth = 0.6 + r() * 1.6
+      c.beginPath()
+      for (let x = 0; x <= 1024; x += 64) c.lineTo(x, y + Math.sin(x / 190 + fase) * onda)
+      c.stroke()
+    }
+    // Poros: rayitas cortas y oscuras a lo largo de la veta.
+    for (let i = 0; i < 1500; i++) {
+      c.fillStyle = `rgba(66,36,12,${0.1 + r() * 0.2})`
+      c.fillRect(r() * 1024, r() * 1024, 6 + r() * 26, 1)
+    }
+  })
+}
+
 export function tablones(oscuro: boolean) {
   const t = lienzo(1024, 1024, (c) => {
     const r = azar(23)

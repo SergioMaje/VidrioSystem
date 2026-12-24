@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { enlaceWhatsApp } from './contacto'
 import { cambiarAcabado, cambiarMedidas, type Acabado } from './tres/puente'
 import { menosMovimiento } from './useAvanceScroll'
@@ -26,28 +26,51 @@ const ALUMINIOS = [
 
 interface Opcion { nombre: string; detalle: string; valor: number; muestra: string; tono: Acabado }
 
-function valor(ancho: number, alto: number, porMetro: number, porMetro2: number): number {
+/** Metros de aluminio y metros cuadrados de vidrio que gasta la ventana, como los saca el sistema. */
+function materiales(ancho: number, alto: number) {
   const w = ancho / 100
   const h = alto / 100
   const hoja = (w - 0.08) / 2 + 0.04
-  const aluminio = 2 * (w + h) + 4 * (hoja + h - 0.08)
-  const vidrio = 2 * (hoja - 0.08) * (h - 0.16)
-  return Math.round((aluminio * porMetro + vidrio * porMetro2 + 247400) / 1000) * 1000
+  return { aluminio: 2 * (w + h) + 4 * (hoja + h - 0.08), vidrio: 2 * (hoja - 0.08) * (h - 0.16) }
 }
 
-function Muestras({ titulo, opciones, elegida, elegir }: { titulo: string; opciones: Opcion[]; elegida: number; elegir: (i: number) => void }) {
+const decimal = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** El valor cuenta hasta la cifra nueva. Escribe en el elemento directo, sin volver a dibujar en cada cuadro. */
+function Valor({ total }: { total: number }) {
+  const ref = useRef<HTMLElement>(null)
+  const visto = useRef(total)
+  useEffect(() => {
+    const el = ref.current!
+    const desde = visto.current
+    const inicio = performance.now()
+    let cuadro = 0
+    const paso = (ahora: number) => {
+      const t = menosMovimiento() ? 1 : Math.min(1, Math.max(0, (ahora - inicio) / 380))
+      visto.current = Math.round((desde + (total - desde) * (1 - (1 - t) ** 3)) / 1000) * 1000
+      el.textContent = pesos(visto.current)
+      if (t < 1) cuadro = requestAnimationFrame(paso)
+    }
+    paso(inicio)
+    return () => cancelAnimationFrame(cuadro)
+  }, [total])
+  return <b ref={ref} />
+}
+const pesos = (n: number) => `$ ${n.toLocaleString('es-CO')}`
+
+function Muestras({ titulo, clase, opciones, elegida, elegir }: { titulo: string; clase: string; opciones: Opcion[]; elegida: number; elegir: (i: number) => void }) {
   return (
-    <fieldset className="lp-muestras">
+    <fieldset className={`lp-muestras ${clase}`}>
       <legend>{titulo}</legend>
       <div>
         {opciones.map((o, i) => (
           <label key={o.nombre} style={{ '--muestra': o.muestra } as CSSProperties}>
-            <input type="radio" name={`lp-${titulo}`} aria-label={o.nombre} checked={i === elegida} onChange={() => elegir(i)} />
-            <span />
+            <input type="radio" name={`lp-${titulo}`} checked={i === elegida} onChange={() => elegir(i)} />
+            <span className="lp-muestra" aria-hidden />
+            {o.nombre}
           </label>
         ))}
       </div>
-      <output>{opciones[elegida].nombre}</output>
     </fieldset>
   )
 }
@@ -62,31 +85,36 @@ export function PruebaMedidas() {
     setM(nuevas)
     cambiarMedidas(...nuevas)
   }
-  const total = `$ ${valor(...m, ALUMINIOS[a].valor, VIDRIOS[v].valor).toLocaleString('es-CO')}`
+  const gasta = materiales(...m)
+  const total = Math.round((gasta.aluminio * ALUMINIOS[a].valor + gasta.vidrio * VIDRIOS[v].valor + 247400) / 1000) * 1000
   const enlace = enlaceWhatsApp(
-    `Hola, en su página armé una ventana corrediza de ${m[0]} × ${m[1]} cm, ${VIDRIOS[v].detalle} y ${ALUMINIOS[a].detalle} (${total} de ejemplo). Quiero ver VidrioSystem con los productos de mi vidriería.`,
+    `Hola, en su página armé una ventana corrediza de ${m[0]} × ${m[1]} cm, ${VIDRIOS[v].detalle} y ${ALUMINIOS[a].detalle} (${pesos(total)} de ejemplo). Quiero ver VidrioSystem con los productos de mi vidriería.`,
   )
   return (
     <div className="lp-prueba">
       {MEDIDAS.map(({ nombre, min, max }, i) => (
         <label key={nombre} className="lp-regla">
           {nombre}
-          <input
-            type="range"
-            className="bg-transparent"
-            min={min}
-            max={max}
-            step={5}
-            value={m[i]}
-            onChange={(e) => cambiar(i, Number(e.target.value))}
-            style={{ '--va': `${((m[i] - min) / (max - min)) * 100}%` } as CSSProperties}
-          />
+          <span className="lp-metro" style={{ '--va': (m[i] - min) / (max - min), '--rayas': (max - min) / 5 } as CSSProperties}>
+            <input
+              type="range"
+              className="bg-transparent"
+              min={min}
+              max={max}
+              step={5}
+              value={m[i]}
+              onChange={(e) => cambiar(i, Number(e.target.value))}
+            />
+          </span>
           <output>{m[i]} cm</output>
         </label>
       ))}
-      <Muestras titulo="Vidrio" opciones={VIDRIOS} elegida={v} elegir={(i) => { setV(i); cambiarAcabado('vidrio', VIDRIOS[i].tono, menosMovimiento()) }} />
-      <Muestras titulo="Aluminio" opciones={ALUMINIOS} elegida={a} elegir={(i) => { setA(i); cambiarAcabado('aluminio', ALUMINIOS[i].tono, menosMovimiento()) }} />
-      <p className="lp-prueba-valor">Valor de ejemplo <b>{total}</b></p>
+      <Muestras titulo="Vidrio" clase="lp-de-vidrio" opciones={VIDRIOS} elegida={v} elegir={(i) => { setV(i); cambiarAcabado('vidrio', VIDRIOS[i].tono, menosMovimiento()) }} />
+      <Muestras titulo="Aluminio" clase="lp-de-aluminio" opciones={ALUMINIOS} elegida={a} elegir={(i) => { setA(i); cambiarAcabado('aluminio', ALUMINIOS[i].tono, menosMovimiento()) }} />
+      <p className="lp-prueba-valor">
+        <span>Valor de ejemplo<small>{decimal(gasta.aluminio)} m aluminio, {decimal(gasta.vidrio)} m² vidrio</small></span>
+        <Valor total={total} />
+      </p>
       {enlace && <a className="lp-prueba-enviar" href={enlace} target="_blank" rel="noreferrer">Enviarla por WhatsApp</a>}
     </div>
   )

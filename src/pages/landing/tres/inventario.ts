@@ -1,7 +1,7 @@
 import { Color, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, perfil, seccionTubo, vidrio } from './geometria'
-import { crearVidrio, sombraContacto } from './materiales'
+import { copiarAluminio, crearVidrio, sombraContacto } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { rotulo } from './papeles'
 import { bloque, ciclorama, cilindro, lamina, sol } from './piezas'
@@ -80,7 +80,7 @@ export const inventario: Constructor = (kit, pal, ambiente) => {
   // Perfiles de aluminio recostados contra la pared, y láminas de vidrio en su caballete.
   const tonos = ['#dfe2e5', '#3a3d40', '#b99b74', '#dfe2e5', '#3a3d40', '#dfe2e5']
   tonos.forEach((t, i) => {
-    const m = kit.aluminio.clone()
+    const m = copiarAluminio(kit.aluminio)
     m.color = new Color(t)
     const barra = new Mesh(perfil(seccionTubo(0.045, 0.06, 0.003, 2), 1.95 + (i % 3) * 0.12, false), m)
     barra.castShadow = barra.receiveShadow = true

@@ -1,7 +1,8 @@
-import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, type Material } from 'three'
+import { BoxGeometry, Color, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, Vector2, type Material } from 'three'
+import { roble } from './texturas'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, seccionHoja, seccionTubo, tirador, vidrio } from './geometria'
-import { crearEspejo, crearVidrio, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
+import { copiarAluminio, crearEspejo, crearVidrio, lienzo, MATE, sombraContacto, type Kit, type Paleta } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { chapaElegida, hojaCotizacion, OPCIONES, pantallaChat, respuestaChat } from './papeles'
 import { bloque, ciclorama, cilindro, Cota, lamina, sol, VentanaCorrediza } from './piezas'
@@ -13,6 +14,11 @@ const MESA = PISO + 0.07
 const GIROS = [0.17, 0.27, 0.37, 0.47]
 const MEDIO_GIRO = 0.036
 const REPOSO = -20
+/** Color del fondo con cada producto: ventana, puerta, división y espejo. */
+const FONDOS = {
+  claro: ['#c2d0d8', '#d9cbb9', '#bfd0c8', '#cdc8cf'],
+  oscuro: ['#27343d', '#3a3026', '#24362f', '#352c36'],
+}
 /** Una unidad de la hoja de cotización (84 × 124) en metros. */
 const V = 0.0112
 
@@ -136,17 +142,25 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
   escena.environment = ambiente
   escena.environmentIntensity = pal.oscuro ? 0.7 : 0.8
   const camara = new PerspectiveCamera(24, 1, 0.5, 40)
-  escena.add(ciclorama(kit.pared(pal.pared, 1, 0.35), PISO, -2.3))
+  const fondo = kit.pared(pal.pared, 1, 0.35)
+  escena.add(ciclorama(fondo, PISO, -2.3))
+  const neutro = new Color(pal.pared)
+  const fondos = FONDOS[pal.oscuro ? 'oscuro' : 'claro'].map((c) => new Color(c))
   sol(escena, pal, -2.6, 3.6, 3.6, 2.6, 1.75)
 
-  const plato = cilindro(1.02, 0.05, kit.pared(pal.oscuro ? '#33373c' : '#eceeef', 1, 0.2), 96)
-  plato.position.y = PISO + 0.045
-  const aro = cilindro(0.985, 0.02, kit.pared(pal.oscuro ? '#1b1e21' : '#a9adb1', 1, 0.2), 96)
-  aro.position.y = PISO + 0.01
+  // La base: tapa de roble con aro de aluminio, sobre un zócalo negro que la separa del piso.
+  const plato = cilindro(1, 0.052, new MeshStandardMaterial({ map: roble(pal.oscuro), roughness: 0.6, envMapIntensity: 0.5, name: MATE }), 128)
+  plato.position.y = PISO + 0.044
+  plato.rotation.y = 0.5
+  const anillo = new Mesh(new LatheGeometry([[0.998, 0.022], [1.022, 0.022], [1.026, 0.026], [1.026, 0.064], [1.022, 0.0685], [1.002, 0.0685], [0.998, 0.066]].map(([x, y]) => new Vector2(x, y)), 128), kit.aluminioMate)
+  anillo.position.y = PISO
+  anillo.castShadow = anillo.receiveShadow = true
+  const aro = cilindro(0.95, 0.022, kit.herraje, 96)
+  aro.position.y = PISO + 0.011
   const contacto = sombraContacto(kit, 2.9, 2.9, pal.oscuro ? 0.75 : 0.5)
   contacto.position.y = PISO + 0.004
   const tarima = new Group()
-  tarima.add(plato, aro, contacto)
+  tarima.add(plato, anillo, aro, contacto)
   escena.add(tarima)
 
   const giro = new Group()
@@ -155,7 +169,7 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
 
   const ciudad = await cargarPaisaje(pal.oscuro)
   // Materiales propios: el color que escoge el visitante no toca las ventanas de las otras escenas.
-  const aluminio = kit.aluminio.clone()
+  const aluminio = copiarAluminio(kit.aluminio)
   const cristal = crearVidrio('#8fb9b6', 0.11, 3)
   const ventana = new VentanaCorrediza({ ...kit, aluminio, vidrio: cristal })
   /** Deja `material` entre el acabado del ejemplo y el que escogió el visitante; devuelve el cuarto valor. */
@@ -229,6 +243,10 @@ export const medidas3D: Constructor = async (kit, pal, ambiente) => {
         angulo = s < 0.5 ? REPOSO + (90 - REPOSO) * s * 2 : -90 + (90 + REPOSO) * (s - 0.5) * 2
       })
       visible %= 4
+      // El fondo cambia mientras el producto está de canto, y vuelve a neutro para las cotizaciones.
+      fondo.color.copy(fondos[0])
+      GIROS.forEach((c, i) => fondo.color.lerp(fondos[(i + 1) % 4], suavizar(tramo(p, c - MEDIO_GIRO, c + MEDIO_GIRO))))
+      fondo.color.lerp(neutro, suavizar(tramo(p, 0.72, 0.79)))
 
       // 3. Se desarma y se vuelve a armar.
       const separa = suavizar(tramo(p, 0.52, 0.6)) - suavizar(tramo(p, 0.69, 0.745))
