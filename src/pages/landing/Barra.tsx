@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as P
 import { Link } from 'react-router-dom'
 import { Marca } from '@/components/shared/FondoApple'
 import { SECCIONES } from './secciones'
-import { menosMovimiento, tramo } from './useAvanceScroll'
+import { menosMovimiento } from './useAvanceScroll'
 
 /** Cuál sección ocupa el centro de la pantalla. Se montan unas sobre otras: manda la última. */
 function useSeccionActual() {
@@ -66,19 +66,11 @@ function Hoja({ actual }: { actual: string }) {
       if (inquieta > 0.4) pedir()
     }
     const pedir = () => { if (!cuadro) { if (performance.now() - antes > 60) antes = performance.now(); cuadro = requestAnimationFrame(paso) } }
-    const avanzar = () => {
-      const c = document.getElementById(seccion.current)
-      if (!c) return
-      const r = c.getBoundingClientRect()
-      el.style.setProperty('--parte', tramo(-r.top, 0, Math.max(1, r.height - window.innerHeight)).toFixed(3))
-    }
-    despertar.current = () => { avanzar(); pedir() }
-    window.addEventListener('scroll', avanzar, { passive: true })
+    despertar.current = pedir
     window.addEventListener('resize', despertar.current)
     const alCambiar = despertar.current
     return () => {
       cancelAnimationFrame(cuadro)
-      window.removeEventListener('scroll', avanzar)
       window.removeEventListener('resize', alCambiar)
     }
   }, [])
