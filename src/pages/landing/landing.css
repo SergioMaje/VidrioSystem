@@ -4,7 +4,7 @@
  */
 .lp {
   --barra: 60px;
-  --perfil: 34px;
+  --perfil: 18px;
   --alu-claro: #eef0f2;
   --alu-medio: #cdd2d7;
   --alu-oscuro: #a3aab1;
@@ -38,7 +38,10 @@
   height: var(--barra);
   padding: 0 clamp(16px, 3vw, 40px);
 }
-/* El riel de arriba de una corrediza: aluminio cepillado con la ranura por donde ruedan las hojas. */
+/*
+ * El perfil de arriba de la ventana. Sobre la portada es liso y se une con el marco; al llegar a una
+ * sección aparece la ranura por donde rueda la hoja de vidrio (`data-riel`).
+ */
 .lp-barra {
   --riel-a: #f3f5f6;
   --riel-b: #ccd1d6;
@@ -61,16 +64,68 @@
   inset: 0;
   z-index: -1;
   background:
-    var(--ranura) 0 5px / 100% 5px no-repeat,
     linear-gradient(var(--riel-filo), transparent 3px),
     repeating-linear-gradient(transparent 0 1px, var(--riel-veta) 1px 2px, transparent 2px 5px, rgb(255 255 255 / 0.07) 5px 6px),
     linear-gradient(180deg, transparent 78%, rgb(20 28 36 / 0.13)),
     linear-gradient(97deg, var(--riel-b), var(--riel-a) 17%, var(--riel-c) 34%, var(--riel-a) 52%, var(--riel-b) 71%, var(--riel-a) 88%, var(--riel-c));
+}
+.lp-barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ranura) 50% 5px / 0% 5px no-repeat;
   box-shadow:
     inset 0 -1px 0 rgb(255 255 255 / 0.35),
     0 1px 0 rgb(20 28 36 / 0.5),
     0 12px 22px -12px rgb(10 25 35 / 0.5);
+  opacity: 0;
+  transition: opacity 260ms, background-size 620ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* La ranura se abre del centro hacia los lados cuando baja la hoja de vidrio. */
+.lp-barra[data-riel]::after { opacity: 1; background-size: 100% 5px; }
+
+/* Lo que el metal refleja de la ventana de abajo. Solo sobre la portada y el cierre. */
+.lp-reflejo {
+  --corre: 0;
+  --tarde: 0%;
+  --dia: rgb(92 168 246);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 260ms;
+}
+.dark .lp-reflejo { --dia: rgb(255 138 84); }
+.lp-barra[data-riel] .lp-reflejo { opacity: 0; }
+/* El cielo entra por donde la hoja se va corriendo y tiñe el borde de abajo. */
+.lp-cielo {
+  position: absolute;
+  inset: 30% 0 0 50%;
+  background: linear-gradient(to top, color-mix(in srgb, rgb(255 138 84) var(--tarde), var(--dia)), transparent);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 60px);
+  mask: linear-gradient(90deg, transparent, #000 60px);
+  opacity: 0.5;
+  transform: scaleX(var(--corre));
+  transform-origin: 100% 50%;
+}
+/* Una franja de luz, con la misma inclinación que la del vidrio, que va con el canto de la hoja. */
+.lp-brillo {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(38% - var(--corre) * 50%));
+}
+.lp-brillo::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 260px;
+  margin-left: -130px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95) 38%, rgb(255 255 255 / 0.35) 55%, rgb(255 255 255 / 0.8) 66%, transparent);
+  transform: skewX(24deg);
+}
+.dark .lp-brillo::before { opacity: 0.2; }
 .lp-menu { position: relative; display: flex; gap: 2px; height: 100%; align-items: center; }
 .lp-menu a {
   position: relative;
@@ -97,7 +152,7 @@
   left: 0;
   width: var(--ancho, 90px);
   height: 74px;
-  transform: translate3d(var(--x, 0px), var(--y, -80px), 0) rotate(var(--giro, 0deg));
+  transform: translate3d(var(--x, 0px), var(--y, -112px), 0) rotate(var(--giro, 0deg));
   transform-origin: 50% 8px;
   touch-action: none;
   cursor: grab;
@@ -172,6 +227,10 @@
 .lp-abrir { display: none; }
 
 @media (max-width: 899px) {
+  /* En vertical la hoja que corre no toca la barra: solo queda la luz. */
+  .lp-cielo { display: none; }
+  /* Sin hoja de vidrio en la barra tampoco hay ranura. */
+  .lp-barra::after { background: none; }
   .lp-abrir {
     display: grid;
     place-content: center;
@@ -240,8 +299,11 @@
 
 /* Marco: perfil de aluminio con el riel arriba y abajo. */
 .lp-marco {
-  height: 100%;
-  padding: 18px 14px;
+  /* El perfil de arriba de las hojas queda metido en la barra: solo asoma su filo. */
+  --metido: calc(var(--perfil) * 0.72);
+  height: calc(100% + var(--metido));
+  margin-top: calc(var(--metido) * -1);
+  padding: 0 7px 7px;
   background:
     linear-gradient(var(--alu-linea), var(--alu-linea)) 0 8px / 100% 1px no-repeat,
     linear-gradient(var(--alu-linea), var(--alu-linea)) 0 calc(100% - 8px) / 100% 1px no-repeat,
@@ -270,7 +332,7 @@
   bottom: 0;
   width: calc(50% + var(--perfil) / 2);
   border: solid;
-  border-width: 28px var(--perfil);
+  border-width: var(--perfil);
   border-color: var(--alu-claro) var(--alu-medio) var(--alu-oscuro) var(--alu-medio);
   border-image: linear-gradient(100deg, var(--alu-claro), var(--alu-medio) 30%, var(--alu-claro) 55%, var(--alu-oscuro)) 1;
 }
@@ -303,7 +365,7 @@
 .lp-manija {
   position: absolute;
   top: 50%;
-  right: calc(var(--perfil) * -1 + 10px);
+  right: calc(var(--perfil) / -2 - 12px);
   width: 24px;
   height: 116px;
   margin-top: -58px;
@@ -396,7 +458,7 @@
 @media (max-width: 899px) {
   .lp {
     --barra: 54px;
-    --perfil: 24px;
+    --perfil: 15px;
   }
   .lp-portada {
     height: 340vh;
@@ -405,14 +467,11 @@
     height: 210vh;
   }
   .lp-marco {
-    padding: 12px 8px;
+    padding: 0 5px 5px;
   }
   .lp-vano {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .lp-hoja {
-    border-width: 16px;
   }
   .lp-fija {
     position: relative;
@@ -428,7 +487,6 @@
     width: 100%;
   }
   .lp-corre {
-    border-right-width: var(--perfil);
     transform: translate3d(calc(var(--abre) * (var(--perfil) - 100%)), 0, 0);
   }
   .lp-vista {
@@ -437,7 +495,7 @@
     padding: 12px 12px 12px calc(var(--perfil) + 12px);
   }
   .lp-manija {
-    right: calc(var(--perfil) * -1 + 6px);
+    right: calc(var(--perfil) / -2 - 11px);
     width: 22px;
     height: 88px;
     margin-top: -44px;
@@ -488,11 +546,11 @@
   filter: blur(22px);
 }
 .lp-con3d .lp-portada .lp-fijo { overflow: hidden; }
-.lp-con3d { --borrosa: url("data:image/webp;base64,UklGRgoBAABXRUJQVlA4IP4AAABwBgCdASooABYAPrVSok0nJKMiJWsw4BaJQBdkHzEqcB48b4FQNZ/d0LckWz6kKpFpE8vr48YorTYJO0AA/vmJ99sYsTxmne78kmW97XTY/HIopzvwUn25xuvRZDxraQOS77wo0gRkyNZcHZDICvCO0h9skNcdDibGRWJlqeCwBLmvFOxRj0apfkgWnZqHmow+NpU0/mc7qiKtX60bBtMMoZfsGfcPJppItQndIjofyqAkhEQCOrxZ5omXfehqKEV4/4F4L+R80hT/RQtW+JR78O0lgl2JW8L1OVXCi5M52iSl2b9o0HN5sGnB340kUL9pt43CgTwkS9WNpQoAAA=="); }
-.dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAACwBgCdASooABYAPrVOn0unJCKhpW5g4BaJZQC9af/l3D5r8YBs0e0lVAqQNra8A0ajheBOrqDErTGPdw+ygAD+9sv4Zg7WgtEjvmpKuyMegSiNZqO13F0jPOJo3rYgWyXYLCBQnI2Z/O4tT+89TU2MSAKqxN56SRJ97qpTrB5oJzkg6MxfQ1joewq0V2OQT6vxt0wDQDy9hTOCm924W7nUDcpVQffavAeweX59uIdUCcU4klHD2aMKmkqtZf2O2rnlEorhKLj48zQ06sbTQU1k4CiD1YBKwp6Xxjwzu+DEq0Sv7yVHuFsP9eZUsngbSSAAAA=="); }
+.lp-con3d { --borrosa: url("data:image/webp;base64,UklGRhYBAABXRUJQVlA4IAoBAABQBgCdASooABYAPrVMoEsnJCMhpW5g4BaJYgCsMr3Gv1LXJTXJRImUZSIv+fu8kRZn/8cdaRNSX1wp5AD+9ls33eBWEwcNy8OvQjx8duqZcZjZoGtdoEcvR9GFxLzdPZQKgVYdTlBaAEk+E1d66alOGVzRcet5xQNCdLJxTHuGD1pKf8tXknYudfrRBx4uQIhrINvE/4Lc49kslE7bxcNiDDdcgBvVI5XAMyoYKWNQkl/QrB/0pqcFNTGgW/1nYwMwqdL/MGPbVbxO5bUJldvu08l2KihgrsRKu4qwrprvhM8EaiQfJxz9LoyLgEIjxIPEGtbf6c+1IP7qGYwjsxBk4VYV5feYilgAAA=="); }
+.dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRgoBAABXRUJQVlA4IP4AAADQBwCdASooABYAPrVSoU0nJKMiJWsw4BaJYwC7M/D+vSrbapduxzQLGwMAdo+3KBUrpl6bbBK1ZdcS2gTU3/3TESDqJ78P+AD++pWs+5e5h75p+EZaLnwToGFiWdErTsvvFtafA5N33qYzTWnrg+f9UWHM/+ctpAQP5miOHdUL0bQiADGHVHWYEHnYSZdUsdvp+VHogC1O9OWAPzvsPALZSMKr2Crl+rTXZ4Dbi8GbS5GoqI7iIGefrJo7CQwHFtCg7sfqWwq2PxTbJl2jr3wk+oCS6Nc9SryJqO194+8FUiUk7n47XNFxlth8DVB4vPCbtOayLIDRV+jWYJAAAA=="); }
 @media (max-width: 899px) {
-  .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAAAwBgCdASoUACsAPrVKnUmnJCKhKq344BaJQBbdr/AjCbFEUeHqbuu04RtG2064N6Q0ZLuMF5S1zgzoAP72NHI1K+pNjnL8sEBCO4A2OY67AbEPpBGQ09+MzhSEHv8outan7rV+vzJD5f3PK1x8EL3JwnLRbz9Fx82iruHQj+jmH1yA8PL5N5GmiRf8I4jqJ1UmJcskpiQRJO/CYwW7bwYi75sjAvgk/btOpYFLX7R60IcQlYgcuUgCinRiB3RYg+tvKK8K/kOzPzPX0m7CXjj6qQMw5DxZR1D7aQskSNm12/AfCZ0V8QASzl3rwMVgAAA="); }
-  .dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRhABAABXRUJQVlA4IAQBAACwBgCdASoUACsAPrVInEonJCKhsBVdUOAWiUAXYj8CyVQiOCQw6a7x7CFi/lZl9QjQ/4RPSCOpMD3l9t4sAAD++d5vX4m8VgbuO5DFDRAnwIPMdZ5+MXlUIVtbDV420aqokp32/2lMjNHJHr3gi/aaimwNK4XMXQ3TUuV7eD+VF9fApbR7Bh6G8H6bPpC8xjlu/8Io/UuGSL1b5HEz5e+IIM2+SeGMNtOV0GZsU+9sNqzLNb2Q7dxh1jcZ5ogDJAw5sZnbFVz9TpZ7+llIKrOMu7XBIzXBrGJrGzc1TH00Hr/XdbQCGYN7rAZCLZ43aa7RjcOsdp7oDJVW77LLrHVOYGAAAA=="); }
+  .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRgABAABXRUJQVlA4IPQAAACQBgCdASoUACsAPrVOnEonJCKhqq344BaJQBYhoNEALYAeBBny2TRM4Kg86giMa6YM9xpOW2auAvzlLe0AAP71B9pdE3oO+f7k39G6wyXUwe8rC7cQlCw39JhmikyQNqlKsEcgaNuFGTkIeo3pcrOOMnuRBAw5A/O0pxoEgJHr9wJ4jZmJTkTxkVICwguj9+MjKGDFtyJwwcwj4hNof5DK/HmD3jUbI/qygO8mL8uAox9m4R+wPEsYo0NFDDQ0y4RGDiNS0hhGSH+SRfOiQggBqdl5Vergfjr0uX4XyNRlKQ4ziQ60Al3Bidpy7DLCGRcCuAAA"); }
+  .dark .lp-con3d { --borrosa: url("data:image/webp;base64,UklGRhIBAABXRUJQVlA4IAYBAAAwBwCdASoUACsAPrVMoUynI6MiKrgKAOAWiUAXZCa3o4qAjJhwelV6F039k+oILn4k4WEmqz5s83PR8RZtYq5RuAAA/vuJPsXlwf+uSY09Waa3h9l2xwFf/SqAqLhTWzdbuLmwtXlTAc3KbSKUHtGu7/AlbywcF2VJk0C2PbuZBaSdIJSIjn8Hala+UTD1hNhL/ox+IVZGNfByZXbavexY6JH+Ti9/NmW0N90ZNycmNA72FFDU68O73AXvyULvZ0d/59uGBIAzL/YbYhWki5Qv8zaVokX2DPlsONTtluveLLThYQsPt7pdag+/omd8BrNFC0m753jxBtk2srS3BUV+/J7EAAAA"); }
 }
 .lp-lienzo {
   position: absolute;
@@ -537,12 +595,52 @@
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Al entrar, la barra baja y encaja sobre el marco; después aparecen las palabras, de a una. */
+  .lp-barra { animation: lp-encaja 760ms cubic-bezier(0.3, 1.25, 0.5, 1) backwards; }
+  @media (min-width: 900px) {
+    .lp-menu a { animation: lp-asoma 480ms ease-out calc(320ms + var(--i) * 55ms) backwards; }
+  }
+  .lp-barra-fin { animation: lp-asoma 480ms ease-out 640ms backwards; }
+  /* Cuando la escena se aclara, la luz recorre el metal una vez. */
+  .lp:has(.lp-portada[data-tres]) .lp-brillo::before { animation: lp-recorrido 1400ms cubic-bezier(0.3, 0, 0.2, 1) backwards; }
   .lp-texto > * {
     animation: lp-sube 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
   .lp-texto > :nth-child(2) { animation-delay: 90ms; }
   .lp-texto > :nth-child(3) { animation-delay: 180ms; }
 }
+@keyframes lp-encaja { from { transform: translateY(-105%); } }
+@keyframes lp-asoma { from { opacity: 0; } }
+@keyframes lp-recorrido { from { transform: translateX(-100vw) skewX(24deg); } }
 @keyframes lp-sube {
   from { opacity: 0; transform: translateY(26px); }
+}
+
+/*
+ * Barra de scroll: en vez de la del navegador, que abre una franja al lado de la ventana, una raya
+ * fina y translúcida por encima. Donde no se puede (sin `scroll()`), queda la del navegador, delgada.
+ */
+html:has(.lp) { scrollbar-width: thin; scrollbar-color: rgb(120 128 136 / 0.45) transparent; }
+@supports (animation-timeline: scroll()) {
+  @media (hover: hover) and (pointer: fine) {
+    html:has(.lp) { scrollbar-width: none; }
+    .lp::after {
+      content: '';
+      position: fixed;
+      top: calc(var(--barra) + 6px);
+      right: 2px;
+      z-index: 19;
+      width: 3px;
+      height: 56px;
+      border-radius: 3px;
+      background: rgb(110 118 126 / 0.5);
+      box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.25);
+      pointer-events: none;
+      animation: lp-recorre linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@keyframes lp-recorre {
+  to { transform: translateY(calc(100vh - var(--barra) - 68px)); }
 }

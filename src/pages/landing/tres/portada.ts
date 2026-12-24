@@ -139,7 +139,8 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     pantalla.clear()
     muro.geometry.dispose()
 
-    const g = 0.05
+    // El marco mide lo que deja el HTML alrededor del vano.
+    const g = parseFloat(getComputedStyle(q('.lp-marco')).paddingBottom) * k
     muro.geometry = paredConVano(14, 8, { x: v.cx, y: v.cy, w: v.w + g * 2 - 0.01, h: v.h + g * 2 - 0.01 }, 0.22)
     muro.position.z = 0.055
     const marco = new Marco(seccionRiel(g, 0.17, movil ? [-0.03] : [0.036, -0.036]), kit.aluminio, v.w + g * 2, v.h + g * 2)
@@ -170,9 +171,9 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     // Manija embutida con su seguro.
     const alto = Math.min(0.34, c.h * 0.3)
     const mx = c.w / 2 - perfil / 2
-    const placa = new Mesh(losa(perfil * 0.56, alto, 0.006, perfil * 0.27, 0.002), kit.herraje)
+    const placa = new Mesh(losa(perfil * 0.7, alto, 0.006, perfil * 0.34, 0.002), kit.herraje)
     placa.position.set(mx, 0, 0.027)
-    const hueco = new Mesh(losa(perfil * 0.34, alto * 0.62, 0.004, perfil * 0.16, 0.001), kit.caucho)
+    const hueco = new Mesh(losa(perfil * 0.42, alto * 0.62, 0.004, perfil * 0.2, 0.001), kit.caucho)
     hueco.position.set(mx, -alto * 0.09, 0.0305)
     seguro = new Group()
     const palanca = new Mesh(losa(perfil * 0.2, alto * 0.24, 0.012, perfil * 0.09, 0.003), kit.acero)
@@ -190,7 +191,7 @@ export const portada = (alCierre: boolean): Constructor => async (kit, pal, ambi
     const sello = lamina(0.17, 0.0425, tSello)
     sello.position.set(-c.w / 2 + perfil + 0.12, -c.h / 2 + perfil + 0.055, 0.008)
     corre.add(sello)
-    desagues(marco, kit, 0.0853, -g * 0.62, v.w * 0.3, 0.06)
+    desagues(marco, kit, 0.0853, -g * 0.6, v.w * 0.3, 0.045)
     ventana.add(fija, corre)
 
     // La pantalla del sistema: un panel delgado con marco de aluminio que flota afuera.

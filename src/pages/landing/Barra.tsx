@@ -35,7 +35,7 @@ function Hoja({ actual }: { actual: string }) {
   useEffect(() => {
     const el = ref.current!
     const menu = el.parentElement!
-    const s = { x: 0, v: 0, w: 90, y: -80, giro: 0, vg: 0, puesta: false }
+    const s = { x: 0, v: 0, w: 90, y: -112, giro: 0, vg: 0, puesta: false }
     let cuadro = 0
     let antes = 0
     const paso = (ahora: number) => {
@@ -44,7 +44,7 @@ function Hoja({ actual }: { actual: string }) {
       antes = ahora
       const a = menu.querySelector<HTMLElement>(`a[href="#${seccion.current}"]`)
       const quieto = menosMovimiento()
-      const my = a ? 0 : -80
+      const my = a ? 0 : -112
       const mx = mano.current ? mano.current.x : a ? a.offsetLeft : s.x
       const mw = a ? a.offsetWidth : s.w
       if (!s.puesta || quieto) { s.x = mx; s.w = mw; s.v = 0; s.puesta = !!a }
@@ -56,7 +56,7 @@ function Hoja({ actual }: { actual: string }) {
       s.y = quieto ? my : s.y + (my - s.y) * (1 - Math.exp(-dt * 9))
       s.vg += (-s.giro * 150 - s.vg * 7 - (s.v - previo) / Math.max(dt, 0.001) * 0.012) * dt
       s.giro = quieto ? 0 : Math.max(-7, Math.min(7, s.giro + s.vg * dt))
-      if (!a && s.y < -79) s.puesta = false
+      if (!a && s.y < -111) s.puesta = false
       el.style.setProperty('--x', `${s.x.toFixed(2)}px`)
       el.style.setProperty('--y', `${s.y.toFixed(2)}px`)
       el.style.setProperty('--ancho', `${s.w.toFixed(2)}px`)
@@ -129,7 +129,8 @@ export function Barra() {
   }, [abierto])
 
   return (
-    <header ref={ref} className="lp-barra" data-abierto={abierto || undefined}>
+    <header ref={ref} className="lp-barra" data-riel={actual ? 'si' : undefined} data-abierto={abierto || undefined}>
+      <span className="lp-reflejo" aria-hidden><i className="lp-cielo" /><i className="lp-brillo" /></span>
       <Marca />
       <nav id="lp-menu" className="lp-menu" aria-label="Secciones">
         {SECCIONES.map(({ id, texto }, i) => (
