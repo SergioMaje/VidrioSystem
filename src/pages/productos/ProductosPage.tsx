@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { vidrio } from '@/components/shared/FiltroYBusqueda'
+import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Pencil, Trash2, BookOpen, Scissors, FileText } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -16,8 +18,10 @@ import { formatCOP } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { PlantillaProducto, ReferenciaProducto } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 export function ProductosPage() {
+  const [pestana, setPestana] = useState('plantillas')
   const navigate = useNavigate()
   const [editPlantilla, setEditPlantilla] = useState<PlantillaProducto | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -33,7 +37,7 @@ export function ProductosPage() {
   const eliminarReferencia = useEliminarReferencia()
   const { data: itemsLibres } = useItemsLibres()
   const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const esAdmin = esAdministrador(usuario?.rol)
   const { toast } = useToast()
 
   const handleEliminar = async () => {
@@ -60,36 +64,41 @@ export function ProductosPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">
-          Catálogo de plantillas y referencias que alimenta el configurador de cotizaciones.
-        </p>
-        <Button onClick={() => navigate('/cotizaciones/nueva')}>
-          <FileText className="mr-2 h-4 w-4" />
-          Nueva cotización
-        </Button>
-      </div>
-
-      <Tabs defaultValue="plantillas">
-        <TabsList>
-          <TabsTrigger value="plantillas">Plantillas BOM</TabsTrigger>
-          {esAdmin && (
-            <TabsTrigger value="referencias">Referencias</TabsTrigger>
-          )}
-        </TabsList>
+      {/* Pestañas y acciones en una sola fila: «Nueva cotización» y el «+» de la pestaña abierta. */}
+      <Tabs value={pestana} onValueChange={setPestana}>
+        <div className="flex flex-wrap items-center gap-3">
+          <TabsList data-pestanas-flechas>
+            <TabsTrigger value="plantillas">Plantillas</TabsTrigger>
+            {esAdmin && (
+              <TabsTrigger value="referencias">Referencias</TabsTrigger>
+            )}
+          </TabsList>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/cotizaciones/nueva')}
+              className={cn(vidrio, 'flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium')}
+            >
+              <FileText className="h-4 w-4" strokeWidth={2.25} />
+              Nueva cotización
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (pestana === 'referencias') { setEditReferencia(null); setRefFormOpen(true) }
+                else { setEditPlantilla(null); setFormOpen(true) }
+              }}
+              aria-label={pestana === 'referencias' ? 'Nueva referencia' : 'Nueva plantilla'}
+              title={pestana === 'referencias' ? 'Nueva referencia' : 'Nueva plantilla'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#2f8cff] to-[#0071e3] text-white shadow-[0_4px_12px_-3px_rgba(0,113,227,0.55)] transition-transform duration-200 active:scale-90"
+            >
+              <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>
 
         <TabsContent value="plantillas" className="mt-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Define qué materiales y fórmulas usa cada tipo de producto
-              </p>
-            </div>
-            <Button onClick={() => { setEditPlantilla(null); setFormOpen(true) }}>
-              <Plus className="mr-2 h-4 w-4" />
-              Nueva plantilla
-            </Button>
-          </div>
+          <p className="text-sm text-muted-foreground">Define qué materiales y fórmulas usa cada tipo de producto.</p>
 
           <Card>
             <CardContent className="p-0">
@@ -153,17 +162,7 @@ export function ProductosPage() {
 
         {esAdmin && (
           <TabsContent value="referencias" className="mt-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Presets de corte para los productos más vendidos. Solo visible para administradores.
-                </p>
-              </div>
-              <Button onClick={() => { setEditReferencia(null); setRefFormOpen(true) }}>
-                <Plus className="mr-2 h-4 w-4" />
-                Nueva referencia
-              </Button>
-            </div>
+            <p className="text-sm text-muted-foreground">Presets de corte para los productos más vendidos. Solo visible para administradores.</p>
 
             <Card>
               <CardContent className="p-0">

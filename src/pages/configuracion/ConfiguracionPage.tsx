@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AuditoriaTab } from './AuditoriaTab'
 import { Landmark, Plus, Pencil, Trash2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -7,14 +10,26 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { CuentaEmpresaFormDialog } from './CuentaEmpresaFormDialog'
+import { DatosEmpresaCard } from './DatosEmpresaCard'
+import { FinancierasCard } from './FinancierasCard'
+import { HorarioTrabajoCard } from './HorarioTrabajoCard'
+import { TiposCategoriaCard } from './TiposCategoriaCard'
+import { UsuariosCard } from './UsuariosCard'
+import { AtajosCard } from './AtajosCard'
 import { useCuentasPagoEmpresa, useEliminarCuentaPagoEmpresa } from '@/hooks/useCuentasPagoEmpresa'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import type { CuentaPagoEmpresa } from '@/types/database'
+import { esAdministrador } from '@/lib/roles'
 
 export function ConfiguracionPage() {
-  const { usuario } = useAuth()
-  const esAdmin = usuario?.rol === 'admin'
+  const { usuario, vista } = useAuth()
+  const esAdmin = esAdministrador(usuario?.rol)
+  // La auditoría es del dueño (y del superadmin en «ver como»); la base lo exige igual.
+  const veAuditoria = usuario?.rol === 'dueno' || vista !== null
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = veAuditoria && searchParams.get('tab') === 'auditoria' ? 'auditoria' : 'general'
+  const cambiarTab = (v: string) => setSearchParams(v === 'general' ? {} : { tab: v }, { replace: true })
   const { data: cuentas, isLoading } = useCuentasPagoEmpresa()
   const eliminarCuenta = useEliminarCuentaPagoEmpresa()
   const { toast } = useToast()
@@ -38,8 +53,28 @@ export function ConfiguracionPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold">Configuración</h2>
-        <p className="text-sm text-muted-foreground">Datos de la vidriería que aparecen en los documentos</p>
+        <p className="text-sm text-muted-foreground">
+          {tab === 'auditoria' ? 'Quién hizo qué y cuándo en la vidriería' : 'Datos de la vidriería que aparecen en los documentos'}
+        </p>
       </div>
+
+      <Tabs value={tab} onValueChange={cambiarTab}>
+        {veAuditoria && (
+          <TabsList>
+            <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="auditoria">Auditoría</TabsTrigger>
+          </TabsList>
+        )}
+        {veAuditoria && (
+          <TabsContent value="auditoria" className="mt-4">
+            <AuditoriaTab />
+          </TabsContent>
+        )}
+        <TabsContent value="general" className="mt-4 space-y-6">
+
+      <DatosEmpresaCard esAdmin={esAdmin} />
+
+      {esAdmin && <UsuariosCard />}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -75,9 +110,9 @@ export function ConfiguracionPage() {
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Alias</th>
                     <th className="px-4 py-3">Banco</th>
-                    <th className="px-4 py-3">Tipo</th>
-                    <th className="px-4 py-3">Número</th>
-                    <th className="px-4 py-3">Titular</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Tipo</th>
+                    <th className="hidden px-4 py-3 sm:table-cell">Número</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Titular</th>
                     <th className="px-4 py-3">Estado</th>
                     {esAdmin && <th className="px-4 py-3"></th>}
                   </tr>
@@ -87,9 +122,9 @@ export function ConfiguracionPage() {
                     <tr key={cuenta.id} className="border-b last:border-0">
                       <td className="px-4 py-3">{cuenta.alias ?? '—'}</td>
                       <td className="px-4 py-3">{cuenta.banco}</td>
-                      <td className="px-4 py-3">{cuenta.tipo_cuenta}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{cuenta.numero_cuenta}</td>
-                      <td className="px-4 py-3">{cuenta.titular}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{cuenta.tipo_cuenta}</td>
+                      <td className="hidden px-4 py-3 font-mono text-xs sm:table-cell">{cuenta.numero_cuenta}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">{cuenta.titular}</td>
                       <td className="px-4 py-3">
                         <Badge variant={cuenta.activo ? 'success' : 'secondary'}>
                           {cuenta.activo ? 'Visible' : 'Oculta'}
@@ -120,6 +155,16 @@ export function ConfiguracionPage() {
           )}
         </CardContent>
       </Card>
+
+      <FinancierasCard esAdmin={esAdmin} />
+
+      <TiposCategoriaCard esAdmin={esAdmin} />
+
+      {esAdmin && <HorarioTrabajoCard />}
+
+      <AtajosCard />
+        </TabsContent>
+      </Tabs>
 
       <CuentaEmpresaFormDialog open={formOpen} onOpenChange={setFormOpen} cuenta={editCuenta} />
 

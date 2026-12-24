@@ -63,7 +63,7 @@ export async function descargarLibro(wb: ExcelJS.Workbook, nombreArchivo: string
 
 export function nuevoLibro(): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Glazz'
+  wb.creator = 'VidrioSystem'
   return wb
 }
 

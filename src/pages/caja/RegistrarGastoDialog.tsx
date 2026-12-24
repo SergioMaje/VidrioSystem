@@ -6,9 +6,12 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/useToast'
+import { useAtajoConfirmar } from '@/hooks/useAtajoConfirmar'
+import { PistaConfirmar } from '@/components/shared/Kbd'
 import { useRegistrarGasto } from '@/hooks/useMovimientosCaja'
-import { CATEGORIA_GASTO_LABEL, METODO_PAGO_LABEL } from '@/lib/pagos'
-import { formatCOP, formatMiles, mensajeError, soloDigitos } from '@/lib/utils'
+import { CATEGORIAS_GASTO_MANUAL, CATEGORIA_GASTO_LABEL, METODOS_GASTO, METODO_PAGO_LABEL } from '@/lib/pagos'
+import { InputDinero } from '@/components/shared/InputDinero'
+import { formatCOP, mensajeError } from '@/lib/utils'
 import type { CategoriaGasto, MetodoPago } from '@/types/database'
 
 type Props = {
@@ -64,9 +67,11 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
     }
   }
 
+  const atajo = useAtajoConfirmar(handleConfirmar, { habilitado: puedeConfirmar, conCtrl: true })
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm" onKeyDown={atajo}>
         <DialogHeader>
           <DialogTitle>Registrar gasto</DialogTitle>
         </DialogHeader>
@@ -77,11 +82,14 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
             <Select value={categoria} onValueChange={(v) => setCategoria(v as CategoriaGasto)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(Object.keys(CATEGORIA_GASTO_LABEL) as CategoriaGasto[]).map((c) => (
+                {CATEGORIAS_GASTO_MANUAL.map((c) => (
                   <SelectItem key={c} value={c}>{CATEGORIA_GASTO_LABEL[c]}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-xs text-muted-foreground">
+              La nómina y los préstamos a trabajadores los registra el administrador desde Trabajadores.
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -96,22 +104,7 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
 
           <div className="space-y-1.5">
             <Label>Monto</Label>
-            {/* Mismo input de dinero que RegistrarPagoDialog: se teclean dígitos
-                y se muestran agrupados, para no confundir 20.000 con 200.000. */}
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                $
-              </span>
-              <Input
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="0"
-                value={monto === '' ? '' : formatMiles(Number(monto))}
-                onChange={(e) => setMonto(soloDigitos(e.target.value))}
-                className="pl-7 text-right font-mono text-base"
-              />
-            </div>
+            <InputDinero value={monto} onChange={setMonto} inputClassName="text-base" />
             {metodoPago === 'efectivo' &&
               (sobrepasa ? (
                 <p className="text-xs text-destructive">
@@ -130,7 +123,7 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
             <Select value={metodoPago} onValueChange={(v) => setMetodoPago(v as MetodoPago)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(Object.keys(METODO_PAGO_LABEL) as MetodoPago[]).map((m) => (
+                {METODOS_GASTO.map((m) => (
                   <SelectItem key={m} value={m}>{METODO_PAGO_LABEL[m]}</SelectItem>
                 ))}
               </SelectContent>
@@ -147,6 +140,7 @@ export function RegistrarGastoDialog({ efectivoDisponible, open, onOpenChange }:
             <Button onClick={handleConfirmar} disabled={!puedeConfirmar}>
               {registrarGasto.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Registrar gasto
+              <PistaConfirmar conCtrl />
             </Button>
           </DialogFooter>
         </div>

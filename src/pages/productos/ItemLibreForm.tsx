@@ -1,20 +1,46 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ShoppingCart, Check, Pencil, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
-import { formatCOP } from '@/lib/utils'
+import { InputDinero } from '@/components/shared/InputDinero'
+import { formatCantidad, formatCOP } from '@/lib/utils'
 import type { EdicionItem } from './ConfiguradorProducto'
 import type { ItemCotizacion } from './PanelCotizacion'
+import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
+import { adivinarSeccion, seccionElegidaDe, SECCIONES } from '@/lib/secciones'
+import type { Seccion } from '@/types/database'
+import { SelectorSeccion } from './SelectorSeccion'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 interface ItemLibreFormProps {
   onAgregarItem: (item: ItemCotizacion) => void
   edicion?: EdicionItem | null
   onActualizarItem?: (idx: number, item: ItemCotizacion) => void
   onCancelarEdicion?: () => void
+  /**
+   * Dónde respaldar lo que se lleva escrito del ítem (localStorage), para no
+   * perderlo al salir de la página. Sin clave no se respalda.
+   */
+  claveRespaldo?: string | null
 }
+
+type CamposLibre = {
+  descripcion: string
+  anchoCm: string
+  altoCm: string
+  cantidad: string
+  precioUnitario: string
+  notas: string
+  notasCotizacion: string
+  /** La sección elegida a mano; '' = automática. */
+  seccion: string
+}
+
+const comoSeccion = (v: string | undefined): Seccion | null =>
+  SECCIONES.includes(v as Seccion) ? (v as Seccion) : null
 
 /**
  * Alta de un ítem cotizado a mano, sin referencia ni plantilla detrás.
@@ -32,38 +58,63 @@ export function ItemLibreForm({
   edicion,
   onActualizarItem,
   onCancelarEdicion,
+  claveRespaldo,
 }: ItemLibreFormProps) {
-  const [descripcion, setDescripcion] = useState('')
-  const [anchoCm, setAnchoCm] = useState('')
-  const [altoCm, setAltoCm] = useState('')
-  const [cantidad, setCantidad] = useState('1')
-  const [precioUnitario, setPrecioUnitario] = useState('')
-  const [notas, setNotas] = useState('')
+  // Lo que se llevaba escrito antes de salir de la página, si quedó respaldado.
+  const [respaldo] = useState(() => leerParte<CamposLibre>(claveRespaldo ?? null)?.valor ?? null)
+  const [descripcion, setDescripcion] = useState(respaldo?.descripcion ?? '')
+  const [anchoCm, setAnchoCm] = useState(respaldo?.anchoCm ?? '')
+  const [altoCm, setAltoCm] = useState(respaldo?.altoCm ?? '')
+  // Vacía = 1: es un producto individual.
+  const [cantidad, setCantidad] = useState(respaldo?.cantidad ?? '')
+  const [precioUnitario, setPrecioUnitario] = useState(respaldo?.precioUnitario ?? '')
+  const [notas, setNotas] = useState(respaldo?.notas ?? '')
+  const [notasCotizacion, setNotasCotizacion] = useState(respaldo?.notasCotizacion ?? '')
+  // Null = automática: se guarda vacía y la base la saca de la descripción.
+  const [seccionElegida, setSeccionElegida] = useState<Seccion | null>(comoSeccion(respaldo?.seccion))
 
   const limpiar = () => {
     setDescripcion('')
     setAnchoCm('')
     setAltoCm('')
-    setCantidad('1')
+    setCantidad('')
     setPrecioUnitario('')
     setNotas('')
+    setNotasCotizacion('')
+    setSeccionElegida(null)
   }
 
   // Al entrar en edición se precarga el ítem; al salir, el formulario vuelve a
-  // quedar limpio para el siguiente alta.
+  // quedar limpio para el siguiente alta. Al montar no se limpia: puede traer
+  // lo respaldado.
+  const habiaEdicion = useRef(false)
   useEffect(() => {
     if (!edicion) {
-      limpiar()
+      if (habiaEdicion.current) limpiar()
+      habiaEdicion.current = false
       return
     }
+    habiaEdicion.current = true
     const { item } = edicion
     setDescripcion(item.descripcion)
     setAnchoCm(item.ancho_cm != null ? String(item.ancho_cm) : '')
     setAltoCm(item.alto_cm != null ? String(item.alto_cm) : '')
     setCantidad(String(item.cantidad))
-    setPrecioUnitario(String(item.precio_unitario))
+    setPrecioUnitario(item.precio_unitario ? String(Math.round(item.precio_unitario)) : '')
     setNotas(item.notas ?? '')
+    setNotasCotizacion(item.notas_cotizacion ?? '')
+    setSeccionElegida(seccionElegidaDe(item))
   }, [edicion])
+
+  // Se respalda el ítem nuevo a medio escribir; mientras se edita uno ya
+  // agregado, lo editado vive en la cotización y no se respalda aquí.
+  useEffect(() => {
+    if (edicion || !claveRespaldo) return
+    const campos: CamposLibre = {
+      descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion, seccion: seccionElegida ?? '',
+    }
+    guardarParte(claveRespaldo, Object.values(campos).some((v) => v.trim()) ? campos : null)
+  }, [edicion, claveRespaldo, descripcion, anchoCm, altoCm, cantidad, precioUnitario, notas, notasCotizacion, seccionElegida])
 
   const ancho = parseFloat(anchoCm) || 0
   const alto = parseFloat(altoCm) || 0
@@ -74,7 +125,8 @@ export function ItemLibreForm({
   const areaM2 = conMedidas ? (ancho / 100) * (alto / 100) : null
   const total = unidades * precio
 
-  const puedeGuardar = descripcion.trim().length > 0 && precio > 0
+  // Precio vacío = $0 (algo incluido). La cotización completa sí debe sumar más de $0.
+  const puedeGuardar = descripcion.trim().length > 0
 
   const construirItem = (): ItemCotizacion => ({
     plantilla_id: null,
@@ -98,6 +150,10 @@ export function ItemLibreForm({
     lado_corredizo: null,
     opciones: [],
     notas: notas.trim() || null,
+    notas_cotizacion: notasCotizacion.trim() || null,
+    predeterminada_id: null,
+    // Solo la elegida a mano; vacía, la base aplica su regla (plantilla, categoría, palabras).
+    seccion: seccionElegida,
   })
 
   const guardarItem = () => {
@@ -112,7 +168,7 @@ export function ItemLibreForm({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-campos-flechas>
       {edicion && (
         <div className="flex items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm text-primary">
           <span className="flex items-center gap-1.5 font-medium">
@@ -151,6 +207,13 @@ export function ItemLibreForm({
             </p>
           </div>
 
+          <SelectorSeccion
+            id="seccion-libre"
+            elegida={seccionElegida}
+            sugerida={adivinarSeccion(descripcion)}
+            onCambiar={setSeccionElegida}
+          />
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="ancho-libre">Ancho (cm)</Label>
@@ -177,46 +240,57 @@ export function ItemLibreForm({
           </div>
           {areaM2 != null && (
             <p className="text-xs text-muted-foreground">
-              Área: <span className="font-mono text-foreground">{areaM2.toFixed(2)} m²</span>
+              Área: <span className="font-mono text-foreground">{formatCantidad(areaM2)} m²</span>
             </p>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="cantidad-libre">Cantidad</Label>
+              <Label htmlFor="cantidad-libre">Cantidad (opcional)</Label>
               <Input
                 id="cantidad-libre"
                 type="number"
                 min={1}
+                placeholder="1"
                 value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="precio-libre">
-                Precio unitario <span className="text-destructive">*</span>
+                Precio unitario (opcional)
               </Label>
-              <Input
-                id="precio-libre"
-                type="number"
-                min={0}
-                placeholder="0"
-                value={precioUnitario}
-                onChange={(e) => setPrecioUnitario(e.target.value)}
-              />
+              <InputDinero id="precio-libre" value={precioUnitario} onChange={setPrecioUnitario} />
             </div>
           </div>
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Sin cantidad es 1 unidad. Sin precio el ítem va en $0 (p. ej. algo incluido).
+          </p>
 
           <div className="space-y-2">
             <Label htmlFor="notas-libre">Especificaciones</Label>
-            <textarea
+            <TextareaFormato
               id="notas-libre"
               className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               rows={3}
-              placeholder="Detalles de fabricación, acabados, observaciones..."
+              placeholder="Detalles de fabricación, acabados, observaciones…"
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
             />
+            <p className="text-xs text-muted-foreground">Para producción: salen en la orden, no en la cotización.</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="notas-cotizacion-libre">Notas</Label>
+            <TextareaFormato
+              id="notas-cotizacion-libre"
+              className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              rows={2}
+              placeholder="Incluye instalación, entrega en 8 días hábiles…"
+              value={notasCotizacion}
+              onChange={(e) => setNotasCotizacion(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">Para el cliente: salen en la cotización, debajo de este ítem.</p>
           </div>
 
           <Separator />

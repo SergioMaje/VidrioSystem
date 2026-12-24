@@ -1,4 +1,4 @@
-# Guía de contribución — Glazz
+# Guía de contribución — VidrioSystem
 
 Este documento define cómo trabajamos en el repo ahora que somos dos personas. El
 objetivo es evitar pisarse cambios (de código y de base de datos) y mantener `main`
@@ -18,7 +18,7 @@ siempre en un estado funcional.
    ```
 4. Copia `.env.example` a `.env.local` y descomenta el bloque de **desarrollo local**,
    con la URL y la anon key que imprime `npx supabase status`.
-5. `npm run dev` y entra con `admin@glazz.local` / `admin123`.
+5. `npm run dev` y entra con `admin@vidriosystem.local` / `admin123`.
 
 **No desarrolles contra el proyecto de Supabase en la nube**: esa es la base de producción
 de la vidriería. Cada uno trabaja contra su propia base en Docker, así podemos romper cosas
@@ -31,7 +31,7 @@ Hay dos ramas de larga vida:
 
 | Rama | Qué es |
 |---|---|
-| `main` | Lo que está desplegado. GitHub Pages publica desde aquí en cada push. |
+| `main` | Lo que está desplegado. Cloudflare Workers publica desde aquí en cada push (`deploy.yml`). |
 | `develop` | Integración: donde se juntan las features antes de una publicación. |
 
 - **Nunca se hace push directo a `main` ni a `develop`.** Todo entra por Pull Request.

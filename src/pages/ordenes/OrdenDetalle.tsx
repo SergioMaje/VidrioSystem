@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+import { puedeVer, veDinero } from '@/lib/permisos'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Play, CheckSquare, Truck, Loader2, Printer, Scissors, Calculator, Wallet, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Play, CheckSquare, Truck, Loader2, Printer, Scissors, Calculator, Wallet, AlertCircle, Handshake } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,10 +14,12 @@ import { useToast } from '@/hooks/useToast'
 import { useCotizacion } from '@/hooks/useCotizaciones'
 import { useSaldoCotizacion } from '@/hooks/useVentasCaja'
 import { useOrdenMateriales, useCerrarProduccion } from '@/hooks/useOrdenMateriales'
+import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
+import { avisoLegalHtml, escapar, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
 import { RegistrarPagoDialog } from '@/pages/cotizaciones/RegistrarPagoDialog'
 import { MaterialesOrdenPanel } from './MaterialesOrdenPanel'
-import { anticipoMinimo, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
-import { formatCOP, formatFecha, mensajeError } from '@/lib/utils'
+import { anticipoMinimo, esVentaCredito, estaLiquidada, puedeIniciarProduccion } from '@/lib/pagos'
+import { formatCantidad, formatCOP, formatFecha, hoyBogota, mensajeError, nombreCompleto } from '@/lib/utils'
 import {
   calcularCortes,
   calcularMateriales,
@@ -30,6 +34,9 @@ import { ESTADOS_ACTIVOS, ESTADOS_ORDEN_CONFIG as estadoConfig } from '@/lib/est
 import { ladoCorredizoExterior, textoLadoCorredizo } from '@/lib/lados'
 import { PreviewProducto } from '@/pages/productos/PreviewProducto'
 import type { OrdenTrabajo, CotizacionItem } from '@/types/database'
+import { SeccionItemMenu } from '@/pages/cotizaciones/SeccionItemMenu'
+import { TextoConFormato } from '@/components/shared/TextoConFormato'
+import { textoConFormatoHtml } from '@/lib/formatoTexto'
 
 const SELECT_ITEMS_PRODUCCION = `
   *,
@@ -90,6 +97,7 @@ export function OrdenDetalle() {
         .from('cotizacion_items')
         .select(SELECT_ITEMS_PRODUCCION)
         .eq('cotizacion_id', orden.cotizacion_id)
+        .order('posicion')
       if (error) throw error
       return data as unknown as CotizacionItem[]
     },
@@ -99,6 +107,10 @@ export function OrdenDetalle() {
   // El pago marca los dos extremos del ciclo: el anticipo habilita la producción
   // y el saldo en cero habilita la entrega. Entre medias el cliente abona libre.
   const { data: saldoInfo } = useSaldoCotizacion(orden?.cotizacion_id)
+  // Bodega ve si puede producir o entregar, no cuánto pagó el cliente.
+  const rol = useAuth().usuario?.rol
+  const dinero = veDinero(rol)
+  const verCotizacion = puedeVer(rol, 'cotizaciones')
   const { data: cotizacion } = useCotizacion(orden?.cotizacion_id ?? '')
   const [pagoOpen, setPagoOpen] = useState(false)
   const total = saldoInfo?.total ?? 0
@@ -106,9 +118,12 @@ export function OrdenDetalle() {
   const saldoPendiente = saldoInfo?.saldo ?? 0
   const pctAbonado = saldoInfo?.pct_abonado ?? 0
   const conCotizacion = !!orden?.cotizacion_id
-  // Mientras el saldo no haya cargado se asume bloqueado, para no habilitar los
-  // botones por un instante antes de saber qué se ha cobrado.
-  const sinAnticipo = conCotizacion && (!saldoInfo || !puedeIniciarProduccion(abonado, total))
+  // Venta a crédito (pago en $0): produce sin anticipo y se entrega con saldo
+  // porque tiene cuenta de cobro. Las reglas viven en validar_avance_orden.
+  const credito = esVentaCredito(cotizacion)
+  // Mientras el saldo (o la cotización) no haya cargado se asume bloqueado, para
+  // no habilitar los botones por un instante antes de saber qué se ha cobrado.
+  const sinAnticipo = conCotizacion && !credito && (!saldoInfo || !cotizacion || !puedeIniciarProduccion(abonado, total))
   const bloqueadaPorSaldo = conCotizacion && (!saldoInfo || !estaLiquidada(saldoInfo.saldo))
   const enCurso = orden ? ESTADOS_ACTIVOS.includes(orden.estado) : false
 
@@ -117,14 +132,17 @@ export function OrdenDetalle() {
     (m) => m.origen === 'sobre_pedido' && m.costo_unitario_real == null && m.estado !== 'consumido'
   )
   const cerrarProduccion = useCerrarProduccion()
+  // Igual que el saldo: se cargan en el render porque imprimir() es sincrono.
+  const { data: empresa } = useConfiguracionEmpresa()
+  const { data: logoEmpresa } = useLogoEmpresaDataUri()
 
   // Solo mueve el estado (y arranca el reloj de fechas); el consumo de
   // inventario pasa por cerrarProduccion al llegar a 'lista', nunca aquí.
   const cambiarEstado = useMutation({
     mutationFn: async (nuevoEstado: OrdenTrabajo['estado']) => {
       const updates: Partial<OrdenTrabajo> = { estado: nuevoEstado }
-      if (nuevoEstado === 'en_produccion') updates.fecha_inicio = new Date().toISOString().split('T')[0]
-      if (nuevoEstado === 'entregada') updates.fecha_entrega_real = new Date().toISOString().split('T')[0]
+      if (nuevoEstado === 'en_produccion') updates.fecha_inicio = hoyBogota()
+      if (nuevoEstado === 'entregada') updates.fecha_entrega_real = hoyBogota()
 
       const { error } = await supabase.from('ordenes_trabajo').update(updates).eq('id', id!)
       if (error) throw error
@@ -145,6 +163,7 @@ export function OrdenDetalle() {
     onSuccess: (_data, nuevoEstado) => {
       qc.invalidateQueries({ queryKey: ['orden', id] })
       qc.invalidateQueries({ queryKey: ['ordenes'] })
+      qc.invalidateQueries({ queryKey: ['orden_de_cotizacion'] })
       qc.invalidateQueries({ queryKey: ['dashboard_pipeline'] })
       qc.invalidateQueries({ queryKey: ['dashboard_entregas'] })
       if (nuevoEstado === 'en_produccion') {
@@ -160,7 +179,7 @@ export function OrdenDetalle() {
   const onCerrarProduccion = async () => {
     try {
       await cerrarProduccion.mutateAsync(id!)
-      toast({ title: 'Producción cerrada — stock descontado', variant: 'success' })
+      toast({ title: 'Producción cerrada: se descontó del inventario', variant: 'success' })
     } catch (err) {
       toast({ title: mensajeError(err, 'Error al cerrar la producción'), variant: 'destructive' })
     }
@@ -169,7 +188,8 @@ export function OrdenDetalle() {
   const imprimirFichaProduccion = () => {
     if (!orden || !itemsCotizacion?.length) return
     const cli = orden.cliente as { nombre: string; apellido: string; telefono?: string } | undefined
-    const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    // Una sola nota arriba para los ítems sin plantilla, en vez de repetirla en cada uno.
+    let hayManuales = false
 
     const itemsHtml = itemsCotizacion.map((item, idx) => {
       const { cortes, materiales } = detalleProduccion(item)
@@ -187,7 +207,7 @@ export function OrdenDetalle() {
               <tr>
                 <td>${nombrePiezaConLado(c)}</td>
                 <td>${c.cantidad_piezas} ${c.cantidad_piezas === 1 ? 'pieza' : 'piezas'}${item.cantidad > 1 ? ` × ${item.cantidad} und = ${c.cantidad_piezas * item.cantidad}` : ''}</td>
-                <td class="right"><strong>${c.valor_cm.toFixed(1)} cm</strong></td>
+                <td class="right"><strong>${formatCantidad(c.valor_cm, 1)} cm</strong></td>
               </tr>
             `).join('')}
           </tbody>
@@ -201,16 +221,14 @@ export function OrdenDetalle() {
             ${materiales.map((m) => `
               <tr>
                 <td>${m.nombre}</td>
-                <td class="right">${m.cantidad.toFixed(2)}</td>
+                <td class="right">${formatCantidad(m.cantidad)}</td>
                 <td>${m.simbolo || '—'}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>`
 
-      const sinInfo = cortes.length === 0 && materiales.length === 0
-        ? '<p class="warn">Ítem manual: sin despiece ni lista de materiales. Tomar las medidas de corte y descontar los materiales a mano.</p>'
-        : ''
+      if (cortes.length === 0 && materiales.length === 0) hayManuales = true
 
       // Se reaprovecha el SVG ya montado en la tarjeta del ítem en vez de renderizar
       // uno oculto aparte: así el papel y la pantalla no pueden divergir.
@@ -224,23 +242,22 @@ export function OrdenDetalle() {
           <div class="item-head">
             <span class="num">${idx + 1}</span>
             <div>
-              <p class="desc">${item.descripcion}</p>
+              <p class="desc">${escapar(item.descripcion)}</p>
               <p class="meta">
                 ${item.ancho_cm && item.alto_cm ? `${item.ancho_cm} × ${item.alto_cm} cm` : 'Sin medidas'}
                 · Cantidad: ${item.cantidad}
                 ${color ? ` · Perfil: ${color}` : ''}
-                ${item.referencia ? ` · Ref: ${item.referencia.nombre}` : ' · <strong>MANUAL (sin plantilla)</strong>'}
+                ${item.referencia ? ` · Ref: ${escapar(item.referencia.nombre)}` : ' · <strong>Manual</strong>'}
                 ${item.referencia?.es_corrediza && !ladoTexto ? ' · <strong>Corrediza (lado sin registrar)</strong>' : ''}
               </p>
               ${detalleMedidasPorLado(medidasDeItem(item)) ? `<p><span class="lado">Fuera de escuadra — ${detalleMedidasPorLado(medidasDeItem(item))}</span></p>` : ''}
               ${ladoTexto ? `<p><span class="lado">${ladoTexto}</span></p>` : ''}
-              ${item.notas ? `<p class="notas">${item.notas.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>` : ''}
+              ${item.notas ? `<p class="notas">${textoConFormatoHtml(item.notas)}</p>` : ''}
             </div>
           </div>
           ${despieceHtml}
           ${cortesHtml}
           ${materialesHtml}
-          ${sinInfo}
         </div>`
     }).join('')
 
@@ -248,45 +265,50 @@ export function OrdenDetalle() {
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
-  <title>Ficha de Producción — ${orden.numero}</title>
+  <title>Ficha de producción ${orden.numero}</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
     /* Sin esto el navegador descarta fondos al imprimir y el despiece saldría sin el
        color del perfil, sin los degradados del vidrio y sin el azul de la corredera. */
-    body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111;padding:1.5cm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    h1{font-size:20px;font-weight:700;margin-bottom:2px}
-    .sub{color:#666;font-size:12px;margin-bottom:20px}
-    .head-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:20px}
-    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f3f4f6}
+    body{font-size:11.5px;line-height:1.4;padding:1.3cm}
+${membreteCss}
+    .head-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin-bottom:12px}
+    .kv{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #e8e8ed}
+    .kv span{color:#6e6e73}
     .kv strong{font-weight:600}
-    .item{border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:16px;page-break-inside:avoid}
-    .item-head{display:flex;gap:12px;margin-bottom:8px}
-    .num{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
-    .desc{font-weight:700;font-size:14px}
-    .meta{color:#555;font-size:12px;margin-top:2px}
-    .lado{display:inline-block;margin-top:5px;padding:3px 9px;border:1.5px solid #1d4ed8;border-radius:4px;color:#1d4ed8;font-size:12px;font-weight:700}
-    .notas{color:#374151;font-size:12px;margin-top:4px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:4px;padding:6px 8px}
+    .item{border:1px solid #e8e8ed;border-radius:6px;padding:8px 12px;margin-bottom:8px;page-break-inside:avoid}
+    .item-head{display:flex;gap:10px;align-items:flex-start}
+    .num{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1d1d1f;color:#fff;font-weight:700;font-size:11px;flex-shrink:0}
+    .desc{font-weight:700;font-size:12.5px}
+    .meta{color:#6e6e73;font-size:11px;margin-top:1px}
+    .lado{display:inline-block;margin-top:5px;padding:3px 9px;border:1px solid #86868b;border-radius:4px;color:#1d1d1f;font-size:12px;font-weight:700}
+    .notas{color:#424245;font-size:10.5px;margin-top:4px;background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:4px 8px}
     .preview{text-align:center;margin:12px 0}
-    .preview svg{max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:6px}
-    h3{font-size:10px;text-transform:uppercase;color:#888;letter-spacing:.05em;margin:10px 0 6px}
+    .preview svg{max-width:100%;height:auto;border:1px solid #e8e8ed;border-radius:6px}
+    h3{font-size:10px;text-transform:uppercase;color:#86868b;letter-spacing:.05em;margin:10px 0 6px}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:4px;font-size:10px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb}
-    td{padding:4px;border-bottom:1px solid #f3f4f6}
+    th{text-align:left;padding:4px;font-size:10px;text-transform:uppercase;color:#6e6e73;border-bottom:2px solid #e8e8ed}
+    td{padding:4px;border-bottom:1px solid #f5f5f7}
     .right{text-align:right}
-    .warn{color:#92400e;background:#fef3c7;border:1px solid #fde68a;border-radius:4px;padding:6px 8px;font-size:12px;margin-top:8px}
-    @media print{body{padding:1cm}}
+    .warn{color:#424245;background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:6px 10px;font-size:10.5px;margin-bottom:10px}
+${papelCss}${paginaCss({ pie: `Ficha de producción ${orden.numero}` })}
   </style>
 </head>
 <body>
-  <h1>Ficha de Producción — ${orden.numero}</h1>
-  <div class="sub">Generada el ${fecha} · VidrioSystem</div>
+  ${membreteHtml(empresa, logoEmpresa, {
+    titulo: 'Ficha de producción',
+    numero: orden.numero,
+    fecha: `Generada el ${formatFecha(hoyBogota())}`,
+  })}
   <div class="head-grid">
-    <div class="kv"><span>Cliente</span><strong>${cli ? `${cli.nombre} ${cli.apellido}` : '—'}</strong></div>
-    <div class="kv"><span>Teléfono</span><strong>${cli?.telefono ?? '—'}</strong></div>
+    <div class="kv"><span>Cliente</span><strong>${cli ? escapar(nombreCompleto(cli)) : '—'}</strong></div>
+    <div class="kv"><span>Teléfono</span><strong>${cli?.telefono ? escapar(cli.telefono) : '—'}</strong></div>
     <div class="kv"><span>Estado</span><strong>${estadoConfig[orden.estado].label}</strong></div>
     <div class="kv"><span>Entrega estimada</span><strong>${orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</strong></div>
   </div>
+  ${hayManuales ? '<p class="warn">Los ítems marcados <strong>Manual</strong> no tienen despiece ni lista de materiales: tomar las medidas de corte y descontar los materiales a mano.</p>' : ''}
   ${itemsHtml}
+  ${avisoLegalHtml('interno')}
 </body>
 </html>`
 
@@ -307,44 +329,76 @@ export function OrdenDetalle() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/ordenes')}>
+        <Button data-volver variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/ordenes')} aria-label="Volver a las órdenes">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">{orden.numero}</h2>
-          <p className="text-sm text-muted-foreground">Creada el {formatFecha(orden.created_at)}</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="text-xl font-bold">{orden.numero}</h2>
+            <Badge variant={cfg.variant}>{cfg.label}</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Creada el {formatFecha(orden.created_at)}
+            {cotizacion && (
+              <>
+                {' · Cotización '}
+                {verCotizacion ? (
+                  <Link to={`/cotizaciones/${cotizacion.id}`} className="whitespace-nowrap font-medium text-primary hover:underline">
+                    {cotizacion.numero}
+                  </Link>
+                ) : (
+                  <span className="whitespace-nowrap font-medium">{cotizacion.numero}</span>
+                )}
+              </>
+            )}
+          </p>
         </div>
         {itemsCotizacion && itemsCotizacion.length > 0 && (
-          <Button variant="outline" size="sm" onClick={imprimirFichaProduccion}>
-            <Printer className="mr-2 h-4 w-4" />
-            Ficha de producción
+          // En el celular solo el ícono, como «Imprimir» en la cotización.
+          <Button variant="outline" size="sm" className="shrink-0" onClick={imprimirFichaProduccion} aria-label="Ficha de producción" title="Ficha de producción">
+            <Printer className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Ficha de producción</span>
           </Button>
         )}
-        <Badge variant={cfg.variant}>{cfg.label}</Badge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader><CardTitle className="text-base">Cliente</CardTitle></CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{cliente ? `${cliente.nombre} ${cliente.apellido}` : '—'}</p>
+            <p className="font-medium">{cliente ? nombreCompleto(cliente) : '—'}</p>
             {cliente?.telefono && <p>{cliente.telefono}</p>}
             {cliente?.email && <p className="text-muted-foreground">{cliente.email}</p>}
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-base">Fechas</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Inicio:</span><span>{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : 'Pendiente'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Entrega estimada:</span><span>{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Entrega real:</span><span>{orden.fecha_entrega_real ? formatFecha(orden.fecha_entrega_real) : '—'}</span></div>
+          <CardContent className="divide-y divide-gris-900/[0.06] text-sm">
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Inicio</span><span className="tabular-nums text-gris-900">{orden.fecha_inicio ? formatFecha(orden.fecha_inicio) : 'Pendiente'}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Entrega estimada</span><span className="tabular-nums text-gris-900">{orden.fecha_entrega_estimada ? formatFecha(orden.fecha_entrega_estimada) : '—'}</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-gris-500">Entrega real</span><span className="tabular-nums text-gris-900">{orden.fecha_entrega_real ? formatFecha(orden.fecha_entrega_real) : '—'}</span></div>
           </CardContent>
         </Card>
       </div>
 
       {itemsCotizacion && itemsCotizacion.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-base font-semibold">Items a producir</h3>
+          <h3 className="text-base font-semibold">Ítems a producir</h3>
+          {/* El aviso de ítems manuales va una sola vez, no repetido en cada tarjeta. */}
+          {(() => {
+            const manuales = itemsCotizacion.filter((i) => {
+              const d = detalleProduccion(i)
+              return d.cortes.length === 0 && d.materiales.length === 0
+            }).length
+            return manuales > 0 ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-800">
+                {manuales === itemsCotizacion.length
+                  ? 'Todos los ítems son manuales'
+                  : `${manuales} de ${itemsCotizacion.length} ítems son manuales`}
+                : sin despiece ni lista de materiales. Tomar las medidas de corte y descontar los materiales a mano.
+              </p>
+            ) : null
+          })()}
           {itemsCotizacion.map((item, idx) => {
             const { cortes, materiales } = detalleProduccion(item)
             const color = nombreColorPerfil(item.color_perfil)
@@ -365,6 +419,7 @@ export function OrdenDetalle() {
                     <div className="flex-1 space-y-1">
                       <CardTitle className="text-sm leading-snug">{item.descripcion}</CardTitle>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        <SeccionItemMenu item={item} editable={false} />
                         <span>{item.ancho_cm && item.alto_cm ? `${item.ancho_cm} × ${item.alto_cm} cm` : 'Sin medidas'}</span>
                         <span>Cantidad: <span className="font-mono font-semibold text-foreground">{item.cantidad}</span></span>
                         {color && (
@@ -378,9 +433,7 @@ export function OrdenDetalle() {
                         {item.referencia
                           ? <Badge variant="outline" className="text-xs">{item.referencia.nombre}</Badge>
                           : (
-                            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-xs text-amber-800">
-                              Manual — sin plantilla
-                            </Badge>
+                            <Badge variant="warning" className="text-xs">Manual</Badge>
                           )}
                         {item.referencia?.es_corrediza && (
                           ladoTexto
@@ -398,18 +451,13 @@ export function OrdenDetalle() {
                         </p>
                       )}
                       {item.notas && (
-                        <p className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">{item.notas}</p>
+                        <p className="rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground"><TextoConFormato texto={item.notas} /></p>
                       )}
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {cortes.length === 0 && materiales.length === 0 ? (
-                    <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                      Ítem manual: sin despiece ni lista de materiales. Tomar las medidas de corte
-                      y descontar los materiales a mano.
-                    </p>
-                  ) : (
+                <CardContent className={cortes.length === 0 && materiales.length === 0 ? 'hidden' : 'space-y-4'}>
+                  {cortes.length === 0 && materiales.length === 0 ? null : (
                     <>
                       {dibujable && (
                         <div className="flex justify-center" data-preview={item.id}>
@@ -445,7 +493,7 @@ export function OrdenDetalle() {
                                     {item.cantidad > 1 && ` × ${item.cantidad} und = ${c.cantidad_piezas * item.cantidad}`}
                                   </p>
                                 </div>
-                                <span className="font-mono font-semibold">{c.valor_cm.toFixed(1)} cm</span>
+                                <span className="font-mono font-semibold">{formatCantidad(c.valor_cm, 1)} cm</span>
                               </div>
                             ))}
                           </div>
@@ -462,7 +510,7 @@ export function OrdenDetalle() {
                               <div key={m.key} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
                                 <p className="font-medium">{m.nombre}</p>
                                 <span className="font-mono text-muted-foreground">
-                                  {m.cantidad.toFixed(2)} {m.simbolo}
+                                  {formatCantidad(m.cantidad)} {m.simbolo}
                                 </span>
                               </div>
                             ))}
@@ -483,13 +531,13 @@ export function OrdenDetalle() {
       {orden.notas && (
         <Card>
           <CardHeader><CardTitle className="text-base">Notas</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-muted-foreground">{orden.notas}</p></CardContent>
+          <CardContent><p className="text-sm text-muted-foreground"><TextoConFormato texto={orden.notas} /></p></CardContent>
         </Card>
       )}
 
       {/* El cobro acompaña toda la producción, no solo el momento de entregar:
           el cliente tiene plazo hasta la entrega para terminar de abonar. */}
-      {conCotizacion && enCurso && saldoInfo && (
+      {dinero && conCotizacion && enCurso && saldoInfo && (
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Pagos</CardTitle>
@@ -549,7 +597,9 @@ export function OrdenDetalle() {
         {orden.estado === 'lista' && (
           <Button
             onClick={() => cambiarEstado.mutate('entregada')}
-            disabled={cambiarEstado.isPending || bloqueadaPorSaldo}
+            // A crédito se entrega con saldo; si su cuenta de cobro se anuló, la
+            // base lo rechaza con el motivo.
+            disabled={cambiarEstado.isPending || (bloqueadaPorSaldo && !credito)}
           >
             {cambiarEstado.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Truck className="mr-2 h-4 w-4" />}
             Marcar como entregada
@@ -562,7 +612,7 @@ export function OrdenDetalle() {
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             No se puede iniciar producción: falta cobrar el anticipo
-            (mínimo <strong className="font-mono">{formatCOP(anticipoMinimo(total))}</strong>).
+            {dinero && <> (mínimo <strong className="font-mono">{formatCOP(anticipoMinimo(total))}</strong>)</>}.
             Con el anticipo registrado el taller ya puede arrancar.
           </div>
         </div>
@@ -580,22 +630,39 @@ export function OrdenDetalle() {
         </div>
       )}
 
-      {orden.estado === 'en_produccion' && bloqueadaPorSaldo && saldoInfo && (
+      {credito && enCurso && bloqueadaPorSaldo && saldoInfo && (
         <div className="flex items-start gap-2 rounded-md border px-4 py-3 text-sm text-muted-foreground">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <Handshake className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            Quedan <strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar.
-            El cliente puede abonar hasta el día de la entrega, pero la orden no se entregará con saldo pendiente.
+            Venta a crédito: se produce sin anticipo y se entrega contra la cuenta de cobro
+            {dinero && <> (<strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar)</>}.
+            {dinero && ' Su plazo de pago empieza a contar el día de la entrega.'}
           </div>
         </div>
       )}
 
-      {orden.estado === 'lista' && bloqueadaPorSaldo && saldoInfo && (
+      {orden.estado === 'en_produccion' && bloqueadaPorSaldo && saldoInfo && !credito && (
+        <div className="flex items-start gap-2 rounded-md border px-4 py-3 text-sm text-muted-foreground">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>
+            {dinero ? <>Quedan <strong className="font-mono text-foreground">{formatCOP(saldoPendiente)}</strong> por cobrar.</> : 'Falta que el cliente termine de pagar.'}
+            {' '}El cliente puede abonar hasta el día de la entrega, pero la orden no se entregará con saldo pendiente.
+          </div>
+        </div>
+      )}
+
+      {orden.estado === 'lista' && bloqueadaPorSaldo && saldoInfo && !credito && (
         <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
-            No se puede entregar: quedan <strong className="font-mono">{formatCOP(saldoPendiente)}</strong> por cobrar.
-            Registra el pago final para poder marcar la orden como entregada.
+            {dinero ? (
+              <>
+                No se puede entregar: quedan <strong className="font-mono">{formatCOP(saldoPendiente)}</strong> por cobrar.
+                Registra el pago final para poder marcar la orden como entregada.
+              </>
+            ) : (
+              'No se puede entregar todavía: falta que el cliente termine de pagar en caja.'
+            )}
           </div>
         </div>
       )}

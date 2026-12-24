@@ -141,7 +141,7 @@ export function PlantillaFormDialog({ open, onOpenChange, plantilla }: Plantilla
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecciona..." />
+                      <SelectValue placeholder="Selecciona…" />
                     </SelectTrigger>
                     <SelectContent>
                       {tipos?.map((t) => (
@@ -156,7 +156,7 @@ export function PlantillaFormDialog({ open, onOpenChange, plantilla }: Plantilla
 
             <div className="space-y-1">
               <Label>Descripción (opcional)</Label>
-              <Input placeholder="Descripción breve..." {...register('descripcion')} />
+              <Input placeholder="Descripción breve…" {...register('descripcion')} />
             </div>
 
             <div className="col-span-2 flex items-center gap-2">
@@ -202,7 +202,7 @@ export function PlantillaFormDialog({ open, onOpenChange, plantilla }: Plantilla
                           render={({ field: f }) => (
                             <Select value={f.value} onValueChange={f.onChange}>
                               <SelectTrigger className="h-8 text-sm">
-                                <SelectValue placeholder="Selecciona material..." />
+                                <SelectValue placeholder="Selecciona material…" />
                               </SelectTrigger>
                               <SelectContent>
                                 {items?.map((item) => (

@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { ItemInventario, MovimientoInventario, Proveedor, ProveedorCuentaPago } from '@/types/database'
 
 export function useItems() {
   return useQuery({
     queryKey: ['items'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await traerTodo((desde, hasta) => supabase
         .from('items_inventario')
         // El origen del recorte se embebe por el nombre de la COLUMNA FK, no por el
         // de la constraint: en una relación auto-referencial PostgREST resuelve el
@@ -20,8 +21,9 @@ export function useItems() {
         .select('*, categoria:categorias(*), unidad_medida:unidades_medida(*), proveedor:proveedores(*), item_origen:item_origen_id(*)')
         .eq('activo', true)
         .order('nombre')
-      if (error) throw error
-      return data as ItemInventario[]
+        .order('id')
+        .range(desde, hasta))
+      return data as unknown as ItemInventario[]
     },
   })
 }
@@ -92,12 +94,15 @@ export function useProveedores() {
   return useQuery({
     queryKey: ['proveedores'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('proveedores')
-        .select('*')
-        .eq('activo', true)
-        .order('nombre')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('proveedores')
+          .select('*')
+          .eq('activo', true)
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
       return data
     },
   })
@@ -123,14 +128,17 @@ export function useItemsPorProveedor(proveedorId: string) {
   return useQuery({
     queryKey: ['items', 'proveedor', proveedorId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('items_inventario')
-        .select('*')
-        .eq('proveedor_id', proveedorId)
-        .eq('activo', true)
-        .order('nombre')
-      if (error) throw error
-      return data as ItemInventario[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('items_inventario')
+          .select('*')
+          .eq('proveedor_id', proveedorId)
+          .eq('activo', true)
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as ItemInventario[]
     },
     enabled: !!proveedorId,
   })
@@ -309,7 +317,7 @@ export function useRegistrarMovimiento() {
         .select('stock_actual')
         .eq('id', input.item_id)
         .single()
-      if (itemError || !item) throw new Error('Item no encontrado')
+      if (itemError || !item) throw new Error('Material no encontrado')
 
       const anterior = item.stock_actual
       let posterior = anterior

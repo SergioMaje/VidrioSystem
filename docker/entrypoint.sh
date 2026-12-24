@@ -2,7 +2,7 @@
 # Vuelca la configuracion de ejecucion en config.js antes de arrancar nginx.
 #
 # La imagen base de nginx ejecuta los scripts de /docker-entrypoint.d/ en orden
-# alfabetico durante el arranque, por eso este archivo se llama 40-glazz-config.sh.
+# alfabetico durante el arranque, por eso este archivo se llama 40-vidriosystem-config.sh.
 
 set -eu
 
@@ -23,4 +23,4 @@ window.__APP_CONFIG__ = {
 }
 EOF
 
-echo "glazz: config.js generado apuntando a ${SUPABASE_URL}"
+echo "vidriosystem: config.js generado apuntando a ${SUPABASE_URL}"

@@ -16,7 +16,7 @@ import { RegistrarRecorteDialog } from './RegistrarRecorteDialog'
 import { useMovimientos, useEliminarItem, useRegistrarMovimiento } from '@/hooks/useInventario'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { formatCOP, formatFecha } from '@/lib/utils'
+import { formatCantidad, formatCOP, formatFecha } from '@/lib/utils'
 import { medidasFisicas, m2DeMedidas } from '@/lib/materiales'
 import type { ItemInventario } from '@/types/database'
 
@@ -74,7 +74,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
   const handleEliminar = async () => {
     try {
       await eliminarItem.mutateAsync(item.id)
-      toast({ title: 'Item eliminado' })
+      toast({ title: 'Material eliminado' })
       onOpenChange(false)
     } catch {
       toast({ title: 'Error al eliminar', variant: 'destructive' })
@@ -87,6 +87,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
     salida: 'text-red-600',
     ajuste: 'text-blue-600',
     produccion: 'text-orange-600',
+    reintegro_anulacion: 'text-green-600',
   }
 
   return (
@@ -128,9 +129,9 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <span className="text-sm">{item.unidad_medida?.simbolo ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Stock actual</span>
+                <span className="text-sm text-muted-foreground">Existencias actuales</span>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold">{item.stock_actual}</span>
+                  <span className="font-bold">{formatCantidad(item.stock_actual)}</span>
                   <StockBadge
                     stockActual={item.stock_actual}
                     stockMinimo={item.stock_minimo}
@@ -153,7 +154,14 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                 <Pencil className="mr-2 h-4 w-4" />
                 Editar
               </Button>
-              <Button variant="destructive" size="sm" onClick={() => setConfirmEliminar(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-apple-rojo-texto hover:text-apple-rojo-texto"
+                aria-label="Eliminar material"
+                title="Eliminar material"
+                onClick={() => setConfirmEliminar(true)}
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
@@ -216,13 +224,13 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                         if (n > 0) setValue('cantidad', Number((n * m2PorLamina).toFixed(3)))
                       }}
                     >
-                      = {((parseFloat(numLaminas) || 0) * m2PorLamina).toFixed(2)} m²
+                      = {formatCantidad((parseFloat(numLaminas) || 0) * m2PorLamina)} m²
                     </Button>
                   </div>
                 )}
                 <div className="space-y-1">
                   <Label className="text-xs">Motivo (opcional)</Label>
-                  <Input placeholder="Ej: Compra proveedor..." className="h-9" {...register('motivo')} />
+                  <Input placeholder="Ej: Compra proveedor…" className="h-9" {...register('motivo')} />
                 </div>
                 <Button type="submit" size="sm" disabled={isSubmitting} className="w-full">
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -242,12 +250,14 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
                   {movimientos.map((mov) => (
                     <div key={mov.id} className="flex items-start justify-between rounded-md border px-3 py-2 text-sm">
                       <div>
-                        <span className={`font-medium capitalize ${tipoColors[mov.tipo]}`}>{mov.tipo}</span>
+                        <span className={`font-medium capitalize ${tipoColors[mov.tipo]}`}>
+                          {mov.tipo === 'reintegro_anulacion' ? 'Reintegro por anulación' : mov.tipo}
+                        </span>
                         {mov.motivo && <p className="text-xs text-muted-foreground">{mov.motivo}</p>}
                         <p className="text-xs text-muted-foreground">{formatFecha(mov.created_at)}</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-mono">{mov.tipo === 'entrada' ? '+' : mov.tipo === 'ajuste' ? '=' : '-'}{mov.cantidad}</p>
+                        <p className="font-mono">{mov.tipo === 'entrada' || mov.tipo === 'reintegro_anulacion' ? '+' : mov.tipo === 'ajuste' ? '=' : '-'}{formatCantidad(mov.cantidad)}</p>
                         <p className="text-xs text-muted-foreground">{mov.cantidad_anterior} → {mov.cantidad_posterior}</p>
                       </div>
                     </div>
@@ -262,7 +272,7 @@ export function ItemDetalleDrawer({ item, open, onOpenChange, onEdit }: ItemDeta
       <ConfirmDialog
         open={confirmEliminar}
         onOpenChange={setConfirmEliminar}
-        title="Eliminar item"
+        title="Eliminar material"
         description={`¿Estás seguro de eliminar "${item.nombre}"? Esta acción no se puede deshacer.`}
         onConfirm={handleEliminar}
         loading={eliminarItem.isPending}

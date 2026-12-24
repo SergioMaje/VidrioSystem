@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { FiltroYBusqueda } from '@/components/shared/FiltroYBusqueda'
 import { useNavigate } from 'react-router-dom'
-import { Search, Plus, Truck } from 'lucide-react'
+import { Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
@@ -12,6 +12,7 @@ import { ProveedorFormDialog } from './ProveedorFormDialog'
 import { useProveedores, useEliminarProveedor } from '@/hooks/useInventario'
 import { useToast } from '@/hooks/useToast'
 import type { Proveedor } from '@/types/database'
+import { FILA_NAVEGABLE, filaNavegableClase } from '@/lib/navegacionTeclado'
 
 export function ProveedoresPage() {
   const navigate = useNavigate()
@@ -46,21 +47,12 @@ export function ProveedoresPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nombre, NIT o contacto..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <Button onClick={() => { setEditProveedor(null); setFormOpen(true) }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nuevo proveedor
-        </Button>
-      </div>
+      <FiltroYBusqueda
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        placeholder="Buscar por nombre, NIT o contacto…"
+        nuevo={{ etiqueta: 'Nuevo proveedor', onClick: () => { setEditProveedor(null); setFormOpen(true) } }}
+      />
 
       <Card>
         <CardContent className="p-0">
@@ -78,19 +70,20 @@ export function ProveedoresPage() {
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3">Proveedor</th>
-                    <th className="px-4 py-3">NIT</th>
-                    <th className="px-4 py-3">Contacto</th>
+                    <th className="hidden px-4 py-3 md:table-cell">NIT</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Contacto</th>
                     <th className="px-4 py-3">Teléfono</th>
-                    <th className="px-4 py-3">Correo</th>
-                    <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3"></th>
+                    <th className="hidden px-4 py-3 md:table-cell">Correo</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Estado</th>
+                    <th className="hidden px-4 py-3 md:table-cell"><span className="sr-only">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtrados.map((proveedor) => (
                     <tr
                       key={proveedor.id}
-                      className="cursor-pointer border-b transition-colors hover:bg-muted/30"
+                      {...FILA_NAVEGABLE}
+                      className={`cursor-pointer border-b transition-colors hover:bg-muted/30 ${filaNavegableClase}`}
                       onClick={() => navigate(`/proveedores/${proveedor.id}`)}
                     >
                       <td className="px-4 py-3">
@@ -99,23 +92,23 @@ export function ProveedoresPage() {
                           <div>
                             <p className="font-medium">{proveedor.nombre}</p>
                             {proveedor.direccion && (
-                              <p className="text-xs text-muted-foreground">{proveedor.direccion}</p>
+                              <p className="line-clamp-1 text-xs text-muted-foreground">{proveedor.direccion}</p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                      <td className="hidden whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground md:table-cell">
                         {proveedor.nit ?? '—'}
                       </td>
-                      <td className="px-4 py-3">{proveedor.contacto ?? '—'}</td>
-                      <td className="px-4 py-3">{proveedor.telefono ?? '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{proveedor.email ?? '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 md:table-cell">{proveedor.contacto ?? '—'}</td>
+                      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{proveedor.telefono ?? '—'}</td>
+                      <td className="hidden max-w-[14rem] truncate px-4 py-3 text-muted-foreground md:table-cell">{proveedor.email ?? '—'}</td>
+                      <td className="hidden px-4 py-3 md:table-cell">
                         <Badge variant={proveedor.activo ? 'success' : 'secondary'}>
                           {proveedor.activo ? 'Activo' : 'Inactivo'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 md:table-cell">
                         <div className="flex items-center gap-1">
                           <Button
                             variant="ghost"
@@ -153,7 +146,7 @@ export function ProveedoresPage() {
         open={!!confirmarEliminar}
         onOpenChange={(open) => { if (!open) setConfirmarEliminar(null) }}
         title="Eliminar proveedor"
-        description={`¿Estás seguro de eliminar "${confirmarEliminar?.nombre}"? Los items asociados perderán el vínculo con este proveedor.`}
+        description={`¿Estás seguro de eliminar "${confirmarEliminar?.nombre}"? Los materiales asociados perderán el vínculo con este proveedor.`}
         onConfirm={handleEliminar}
         loading={eliminarProveedor.isPending}
       />

@@ -56,7 +56,7 @@ categorias, unidades de medida, tipos de producto, algunos items de inventario, 
 de prueba y un usuario administrador:
 
 ```
-admin@glazz.local  /  admin123
+admin@vidriosystem.local  /  admin123
 ```
 
 Esas credenciales solo existen en tu base local. `supabase db push` **no** envia el seed al
@@ -98,7 +98,7 @@ docker/entrypoint.sh      lo reescribe con SUPABASE_URL y SUPABASE_ANON_KEY
 src/lib/supabase.ts       lee window.__APP_CONFIG__ y cae a VITE_* si esta vacio
 ```
 
-Ese fallback es lo que mantiene `npm run dev` y el despliegue a GitHub Pages funcionando
+Ese fallback es lo que mantiene `npm run dev` y el despliegue a Cloudflare Workers funcionando
 exactamente como antes: ahi nadie reescribe `config.js`, y se usan las variables `VITE_*`
 de siempre.
 
@@ -125,11 +125,11 @@ un nombre de servicio interno de Docker.
 O sin compose:
 
 ```bash
-docker build -t glazz-web .
+docker build -t vidriosystem-web .
 docker run --rm -p 8180:80 \
   -e SUPABASE_URL=https://<ref>.supabase.co \
   -e SUPABASE_ANON_KEY=<anon key> \
-  glazz-web
+  vidriosystem-web
 ```
 
 Si falta alguna de las dos variables el contenedor falla al arrancar con un mensaje
@@ -137,15 +137,16 @@ explicito, en vez de servir una pantalla en blanco.
 
 ### Base path
 
-GitHub Pages sirve la app bajo `/VidrioSystem/`; el contenedor la sirve en `/`. Ese valor
-esta en un solo lugar (`base` en `vite.config.ts`, con default `/VidrioSystem/`) y el router
-lo deriva con `import.meta.env.BASE_URL`. El Dockerfile construye con `VITE_BASE_PATH=/`.
+Cloudflare Workers (con el dominio `vidriosystem.co`) y el contenedor sirven la app en `/`. Ese
+valor esta en un solo lugar (`base` en `vite.config.ts`, con default `/`) y el router lo
+deriva con `import.meta.env.BASE_URL`. Para servirla bajo un subdirectorio, construir con
+`VITE_BASE_PATH=/subdirectorio/`.
 
 ---
 
 ## 3. El dia que queramos self-hostear la base
 
-No hay que hacerlo ahora, pero conviene saber que el camino esta despejado. Glazz usa
+No hay que hacerlo ahora, pero conviene saber que el camino esta despejado. VidrioSystem usa
 Supabase **solo como Postgres + Auth**: no hay Storage, Realtime, Edge Functions ni `rpc`.
 Los unicos usos son `supabase.auth.*` en `src/hooks/useAuth.ts` y consultas PostgREST.
 

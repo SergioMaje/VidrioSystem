@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import { finDeDia } from '@/lib/utils'
 import type { MetodoPago, VentaMostrador } from '@/types/database'
 
@@ -22,15 +23,25 @@ export function useRegistrarVentaMostrador() {
       clienteId,
       metodoPago,
       items,
+      financieraId,
+      referenciaFinanciera,
     }: {
       clienteId: string | null
       metodoPago: MetodoPago
       items: LineaVenta[]
+      /** Obligatoria con metodoPago 'financiera'. */
+      financieraId?: string
+      referenciaFinanciera?: string
     }) => {
+      if (metodoPago === 'financiera' && !financieraId) {
+        throw new Error('Selecciona la financiera que otorgó el crédito')
+      }
       const { data, error } = await supabase.rpc('registrar_venta_mostrador', {
         p_cliente_id: clienteId,
         p_metodo_pago: metodoPago,
         p_items: items,
+        p_financiera_id: metodoPago === 'financiera' ? financieraId : null,
+        p_referencia_financiera: metodoPago === 'financiera' ? referenciaFinanciera?.trim() || null : null,
       })
       if (error) throw error
       return data as unknown as VentaMostrador
@@ -45,6 +56,7 @@ export function useRegistrarVentaMostrador() {
       qc.invalidateQueries({ queryKey: ['ventas-mostrador'] })
       qc.invalidateQueries({ queryKey: ['items'] })
       qc.invalidateQueries({ queryKey: ['movimientos'] })
+      qc.invalidateQueries({ queryKey: ['ventas-por-desembolsar'] })
     },
   })
 }
@@ -59,13 +71,16 @@ export function useVentasMostradorPeriodo(desde: string, hasta: string) {
   return useQuery({
     queryKey: ['ventas-mostrador', desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('ventas_mostrador')
-        .select('*, cliente:clientes(nombre, apellido), items:ventas_mostrador_items(*)')
-        .gte('created_at', desde)
-        .lt('created_at', finDeDia(hasta))
-        .order('created_at', { ascending: false })
-      if (error) throw error
+      const data = await traerTodo((d, h) =>
+        supabase
+          .from('ventas_mostrador')
+          .select('*, cliente:clientes(nombre, apellido), items:ventas_mostrador_items(*)')
+          .gte('created_at', desde)
+          .lt('created_at', finDeDia(hasta))
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(d, h),
+      )
       return data as unknown as VentaMostradorDetalle[]
     },
     enabled: !!desde && !!hasta,

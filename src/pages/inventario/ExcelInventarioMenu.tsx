@@ -5,6 +5,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
+import { vidrio } from '@/components/shared/FiltroYBusqueda'
 import { ResultadoImportacionDialog } from '@/components/shared/ResultadoImportacionDialog'
 import { ClaseBadge } from '@/components/shared/ClaseBadge'
 import {
@@ -15,7 +17,7 @@ import { useToast } from '@/hooks/useToast'
 import { descargarPlantillaProductos, leerProductosExcel, type ResultadoImportacion } from '@/lib/excelProductos'
 import { descargarPlantillaStock, leerStockExcel, type ResultadoCargaStock } from '@/lib/excelStock'
 import { medidasFisicas } from '@/lib/materiales'
-import { formatCOP } from '@/lib/utils'
+import { formatCantidad, formatCOP } from '@/lib/utils'
 import type { ItemInventario } from '@/types/database'
 
 interface ExcelInventarioMenuProps {
@@ -34,7 +36,7 @@ interface ExcelInventarioMenuProps {
  * Están juntas porque es el orden natural de trabajo cuando llega un pedido:
  * primero se dan de alta las referencias nuevas, después se carga lo que llegó.
  */
-export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
+export function ExcelInventarioMenu({ items, redondo = false }: ExcelInventarioMenuProps & { redondo?: boolean }) {
   const { data: categorias } = useCategorias()
   const { data: unidades } = useUnidadesMedida()
   const { data: proveedores } = useProveedores()
@@ -69,7 +71,7 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
   const handlePlantillaStock = async () => {
     if (items.length === 0) {
       toast({
-        title: 'No hay items en el inventario',
+        title: 'No hay materiales en el inventario',
         description: 'Primero importa o crea los productos',
         variant: 'destructive',
       })
@@ -147,13 +149,13 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
         })),
         referencia: 'Carga masiva Excel',
       })
-      toast({ title: `Stock cargado en ${registradas} item(s)`, variant: 'success' })
+      toast({ title: `Entradas cargadas en ${registradas} material(es)`, variant: 'success' })
       setResultadoStock(null)
     } catch (err) {
       // El RPC es todo o nada, así que si falló no se movió nada: se muestra el
       // motivo que dio Postgres para que el usuario corrija el archivo.
       toast({
-        title: 'No se cargó el stock',
+        title: 'No se cargaron las entradas',
         description: err instanceof Error ? err.message : 'Error desconocido',
         variant: 'destructive',
       })
@@ -168,10 +170,22 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" disabled={procesando || !catalogosListos}>
-            {procesando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}
-            Excel
-          </Button>
+          {redondo ? (
+            // En el celular: botón redondo de vidrio, junto a la lupa y el filtro.
+            <button
+              type="button"
+              aria-label="Excel"
+              disabled={procesando || !catalogosListos}
+              className={cn(vidrio, 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full disabled:opacity-50')}
+            >
+              {procesando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" strokeWidth={2.25} />}
+            </button>
+          ) : (
+            <Button variant="outline" disabled={procesando || !catalogosListos}>
+              {procesando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}
+              Excel
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel>Productos</DropdownMenuLabel>
@@ -186,14 +200,14 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuLabel>Stock</DropdownMenuLabel>
+          <DropdownMenuLabel>Existencias</DropdownMenuLabel>
           <DropdownMenuItem onClick={handlePlantillaStock}>
             <Download className="mr-2 h-4 w-4" />
-            Descargar plantilla de stock
+            Descargar plantilla de existencias
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => inputStockRef.current?.click()}>
             <PackagePlus className="mr-2 h-4 w-4" />
-            Cargar stock (entradas)
+            Cargar entradas de inventario
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -245,8 +259,8 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
       <ResultadoImportacionDialog
         open={!!resultadoStock}
         onClose={() => setResultadoStock(null)}
-        titulo="Cargar stock"
-        resumen={`${resultadoStock?.validos.length ?? 0} item(s) recibirán entrada, ${totalUnidades} unidad(es) en total`}
+        titulo="Cargar entradas de inventario"
+        resumen={`${resultadoStock?.validos.length ?? 0} material(es) recibirán entrada, ${totalUnidades} unidad(es) en total`}
         nota={resultadoStock && resultadoStock.omitidas > 0
           ? `${resultadoStock.omitidas} fila(s) sin cantidad: se omiten`
           : undefined}
@@ -266,7 +280,7 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
                 <tr className="border-b bg-muted/50 text-left">
                   <th className="px-3 py-2">Código</th>
                   <th className="px-3 py-2">Nombre</th>
-                  <th className="px-3 py-2 text-right">Stock actual</th>
+                  <th className="px-3 py-2 text-right">Existencias actuales</th>
                   <th className="px-3 py-2 text-right">Entra</th>
                   <th className="px-3 py-2 text-right">Queda en</th>
                 </tr>
@@ -276,8 +290,8 @@ export function ExcelInventarioMenu({ items }: ExcelInventarioMenuProps) {
                   <tr key={e.item_id} className="border-b last:border-0">
                     <td className="px-3 py-2 font-mono">{e.codigo}</td>
                     <td className="px-3 py-2">{e.nombre}</td>
-                    <td className="px-3 py-2 text-right font-mono text-muted-foreground">{e.stock_actual}</td>
-                    <td className="px-3 py-2 text-right font-mono text-emerald-600">+{e.cantidad}</td>
+                    <td className="px-3 py-2 text-right font-mono text-muted-foreground">{formatCantidad(e.stock_actual)}</td>
+                    <td className="px-3 py-2 text-right font-mono text-emerald-600">+{formatCantidad(e.cantidad)}</td>
                     <td className="px-3 py-2 text-right font-mono font-medium">{e.stock_actual + e.cantidad}</td>
                   </tr>
                 ))}

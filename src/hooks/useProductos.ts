@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { PlantillaComponente, PlantillaProducto, TipoProducto } from '@/types/database'
 import { altoNominal, anchoNominal, calcularMateriales, type Medidas } from '@/lib/produccion'
 
@@ -7,15 +8,18 @@ export function usePlantillas() {
   return useQuery({
     queryKey: ['plantillas'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('plantillas_producto')
-        .select(
-          '*, tipo_producto:tipos_producto(*), componentes:plantilla_componentes(*, item:items_inventario(*, categoria:categorias(*), unidad_medida:unidades_medida(*)))'
-        )
-        .eq('activa', true)
-        .order('nombre')
-      if (error) throw error
-      return data as PlantillaProducto[]
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('plantillas_producto')
+          .select(
+            '*, tipo_producto:tipos_producto(*), componentes:plantilla_componentes(*, item:items_inventario(*, categoria:categorias(*), unidad_medida:unidades_medida(*)))'
+          )
+          .eq('activa', true)
+          .order('nombre')
+          .order('id')
+          .range(desde, hasta),
+      )
+      return data as unknown as PlantillaProducto[]
     },
   })
 }

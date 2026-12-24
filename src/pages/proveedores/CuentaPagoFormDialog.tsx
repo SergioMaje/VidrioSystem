@@ -86,7 +86,7 @@ export function CuentaPagoFormDialog({ open, onOpenChange, proveedorId, cuenta }
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1">
               <Label>Nombre / alias (opcional)</Label>
-              <Input placeholder="Cuenta principal, Nequi..." {...register('alias')} />
+              <Input placeholder="Cuenta principal, Nequi…" {...register('alias')} />
             </div>
             <div className="space-y-1">
               <Label>Banco</Label>
@@ -95,7 +95,7 @@ export function CuentaPagoFormDialog({ open, onOpenChange, proveedorId, cuenta }
             </div>
             <div className="space-y-1">
               <Label>Tipo de cuenta</Label>
-              <Input placeholder="Ahorros, Corriente..." {...register('tipo_cuenta')} />
+              <Input placeholder="Ahorros, Corriente…" {...register('tipo_cuenta')} />
               {errors.tipo_cuenta && <p className="text-xs text-destructive">{errors.tipo_cuenta.message}</p>}
             </div>
             <div className="space-y-1">

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { traerTodo } from '@/lib/traerTodo'
 import type { OrdenMaterial, OrigenMaterial, SugerenciaMaterial } from '@/types/database'
 import type { MaterialRequeridoInput } from '@/lib/materiales'
 
@@ -17,12 +18,15 @@ export function useOrdenMateriales(ordenId: string | undefined) {
   return useQuery({
     queryKey: ['orden_materiales', ordenId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('orden_materiales')
-        .select(SELECT_MATERIALES)
-        .eq('orden_id', ordenId)
-        .order('created_at')
-      if (error) throw error
+      const data = await traerTodo((desde, hasta) =>
+        supabase
+          .from('orden_materiales')
+          .select(SELECT_MATERIALES)
+          .eq('orden_id', ordenId)
+          .order('created_at')
+          .order('id')
+          .range(desde, hasta),
+      )
       return data as unknown as OrdenMaterial[]
     },
     enabled: !!ordenId,

@@ -19,6 +19,9 @@ import { PreviewProducto } from './PreviewProducto'
 import { usePlantillas } from '@/hooks/useProductos'
 import { useReferencias } from '@/hooks/useReferencias'
 import { useItems } from '@/hooks/useInventario'
+import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
+import { avisoLegalHtml, membreteCss, membreteHtml, paginaCss, papelCss } from '@/lib/documentos'
+import { formatCantidad, formatFecha, hoyBogota } from '@/lib/utils'
 import {
   altoNominal,
   anchoNominal,
@@ -53,6 +56,8 @@ import {
 } from '@/lib/lados'
 import type { LadoCorredizo, LadoMedicion, OpcionCotizacion } from '@/types/database'
 import type { ItemCotizacion } from './PanelCotizacion'
+import { guardarParte, leerParte } from '@/lib/borradorCotizacion'
+import { TextareaFormato } from '@/components/ui/textarea-formato'
 
 const MARGEN_VENTA = 1.35
 
@@ -101,6 +106,25 @@ interface ConfiguradorProductoProps {
   edicion?: EdicionItem | null
   onActualizarItem?: (idx: number, item: ItemCotizacion) => void
   onCancelarEdicion?: () => void
+  /**
+   * Dónde respaldar el producto a medio configurar (localStorage), para no
+   * perderlo al salir de la página. Sin clave no se respalda.
+   */
+  claveRespaldo?: string | null
+}
+
+/** Lo que se respalda del producto a medio configurar. La imagen de la ficha no: pesa demasiado. */
+type CamposConfigurador = {
+  medidas: Medidas
+  colorPerfil: string
+  referenciaId: string
+  especificaciones: string
+  notasCotizacion: string
+  ladoMedicion: LadoMedicion
+  ladoCorredizo: LadoCorredizo
+  vidrioSel: SeleccionVidrio
+  chapaItemId: string
+  peliculaItemId: string
 }
 
 export function ConfiguradorProducto({
@@ -108,12 +132,16 @@ export function ConfiguradorProducto({
   edicion,
   onActualizarItem,
   onCancelarEdicion,
+  claveRespaldo,
 }: ConfiguradorProductoProps) {
+  // Lo que se llevaba configurado antes de salir de la página, si quedó respaldado.
+  const [respaldo] = useState(() => leerParte<CamposConfigurador>(claveRespaldo ?? null)?.valor ?? null)
+
   // Las cuatro medidas son la fuente de verdad; ancho y alto se derivan de ellas.
   // Se piden siempre las cuatro: quien mide en obra las toma todas, y con dos inputs
   // producción terminaba cortando a la medida nominal aunque el vano no lo fuera.
   // El 0 es el centinela de "sin capturar"; ninguna medida real vale 0.
-  const [medidas, setMedidas] = useState<Medidas>(() => medidasRegulares(0, 0))
+  const [medidas, setMedidas] = useState<Medidas>(() => respaldo?.medidas ?? medidasRegulares(0, 0))
   const anchoCm = anchoNominal(medidas)
   const altoCm = altoNominal(medidas)
   const medidasCompletas = LADOS_MEDIDA.every(({ campo }) => medidas[campo] > 0)
@@ -121,20 +149,24 @@ export function ConfiguradorProducto({
   const setLado = (lado: keyof Medidas, v: number) =>
     setMedidas((m) => ({ ...m, [lado]: v }))
 
-  const [colorPerfil, setColorPerfil] = useState('#9CA3AF')
-  const [referenciaId, setReferenciaId] = useState<string>('')
-  const [especificaciones, setEspecificaciones] = useState('')
+  const [colorPerfil, setColorPerfil] = useState(respaldo?.colorPerfil ?? '#9CA3AF')
+  const [referenciaId, setReferenciaId] = useState<string>(respaldo?.referenciaId ?? '')
+  const [especificaciones, setEspecificaciones] = useState(respaldo?.especificaciones ?? '')
+  const [notasCotizacion, setNotasCotizacion] = useState(respaldo?.notasCotizacion ?? '')
 
   // Se guardan crudos, tal como los dicta quien mide. La normalización al marco
   // canónico (exterior) ocurre solo al dibujar, en ladoCorredizoExterior().
-  const [ladoMedicion, setLadoMedicion] = useState<LadoMedicion>('exterior')
-  const [ladoCorredizo, setLadoCorredizo] = useState<LadoCorredizo>('derecha')
+  const [ladoMedicion, setLadoMedicion] = useState<LadoMedicion>(respaldo?.ladoMedicion ?? 'exterior')
+  const [ladoCorredizo, setLadoCorredizo] = useState<LadoCorredizo>(respaldo?.ladoCorredizo ?? 'derecha')
 
-  const [vidrioSel, setVidrioSel] = useState<SeleccionVidrio>(VIDRIO_VACIO)
-  const [chapaItemId, setChapaItemId] = useState(NINGUNO)
-  const [peliculaItemId, setPeliculaItemId] = useState(NINGUNO)
+  const [vidrioSel, setVidrioSel] = useState<SeleccionVidrio>(respaldo?.vidrioSel ?? VIDRIO_VACIO)
+  const [chapaItemId, setChapaItemId] = useState(respaldo?.chapaItemId ?? NINGUNO)
+  const [peliculaItemId, setPeliculaItemId] = useState(respaldo?.peliculaItemId ?? NINGUNO)
 
   const [imagenFicha, setImagenFicha] = useState<string | null>(null)
+  // En el render y no en imprimirFicha(), que es sincrona y no puede esperar la query.
+  const { data: empresa } = useConfiguracionEmpresa()
+  const { data: logoEmpresa } = useLogoEmpresaDataUri()
   const imagenInputRef = useRef<HTMLInputElement>(null)
 
   const previewRef = useRef<HTMLDivElement>(null)
@@ -185,7 +217,17 @@ export function ConfiguradorProducto({
    *  catálogo ya tiene con qué resolverlo. null = sin precarga pendiente. */
   const vidrioPendienteRef = useRef<{ itemId: string | null } | null>(null)
 
+  /** Vidrio respaldado: se respeta mientras la referencia sea la misma con la
+   *  que se guardó, en vez de reponer el de la plantilla cuando llegan los datos. */
+  const vidrioRespaldadoRef = useRef<{ referenciaId: string } | null>(
+    respaldo && respaldo.vidrioSel.tipo ? { referenciaId: respaldo.referenciaId } : null
+  )
+
   useEffect(() => {
+    if (vidrioRespaldadoRef.current) {
+      if (vidrioRespaldadoRef.current.referenciaId === referenciaId) return
+      vidrioRespaldadoRef.current = null
+    }
     const pendiente = vidrioPendienteRef.current
     const objetivoId = pendiente ? pendiente.itemId : componenteVidrio?.item_id ?? null
     const preseleccion = objetivoId
@@ -203,10 +245,14 @@ export function ConfiguradorProducto({
           }
         : VIDRIO_VACIO
     )
+    // referenciaId solo se lee para soltar el vidrio respaldado; el reajuste
+    // sigue dependiendo de la plantilla y el catálogo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [componenteVidrio, catalogo])
 
   useEffect(() => {
     if (!edicion) return
+    vidrioRespaldadoRef.current = null
     const it = edicion.item
     setReferenciaId(it.referencia_id ?? '')
     setMedidas(medidasDeItem(it))
@@ -214,12 +260,28 @@ export function ConfiguradorProducto({
     if (it.lado_medicion) setLadoMedicion(it.lado_medicion)
     if (it.lado_corredizo) setLadoCorredizo(it.lado_corredizo)
     setEspecificaciones(it.notas ?? '')
+    setNotasCotizacion(it.notas_cotizacion ?? '')
     setChapaItemId(it.opciones?.find((o) => o.rol === 'chapa')?.item_id ?? NINGUNO)
     setPeliculaItemId(it.opciones?.find((o) => o.rol === 'pelicula')?.item_id ?? NINGUNO)
     vidrioPendienteRef.current = {
       itemId: it.opciones?.find((o) => o.rol === 'vidrio')?.item_id ?? null,
     }
   }, [edicion])
+
+  // Se respalda el producto nuevo a medio configurar; mientras se edita uno ya
+  // agregado, lo editado vive en la cotización y no se respalda aquí.
+  useEffect(() => {
+    if (edicion || !claveRespaldo) return
+    const algo = !!referenciaId || LADOS_MEDIDA.some(({ campo }) => medidas[campo] > 0) ||
+      !!especificaciones.trim() || !!notasCotizacion.trim()
+    guardarParte<CamposConfigurador>(claveRespaldo, algo
+      ? {
+          medidas, colorPerfil, referenciaId, especificaciones, notasCotizacion,
+          ladoMedicion, ladoCorredizo, vidrioSel, chapaItemId, peliculaItemId,
+        }
+      : null)
+  }, [edicion, claveRespaldo, medidas, colorPerfil, referenciaId, especificaciones, notasCotizacion,
+    ladoMedicion, ladoCorredizo, vidrioSel, chapaItemId, peliculaItemId])
 
   const vidriosPorTipo = catalogo.vidrios.filter((o) => claveTipo(o) === vidrioSel.tipo)
   const vidriosPorCalibre = vidriosPorTipo.filter((o) => claveCalibre(o) === vidrioSel.calibre)
@@ -327,6 +389,10 @@ export function ConfiguradorProducto({
       lado_corredizo: esCorrediza ? ladoCorredizo : null,
       opciones,
       notas: especificaciones.trim() || null,
+      notas_cotizacion: notasCotizacion.trim() || null,
+      predeterminada_id: null,
+      // La del tipo de producto de la referencia (la misma que daría su plantilla).
+      seccion: referenciaSeleccionada.tipo_producto?.nombre ?? null,
     }
   }
 
@@ -341,6 +407,7 @@ export function ConfiguradorProducto({
     // Los lados no se resetean: el lado de medición es constante para una obra
     // entera, y mantenerlo pegajoso entre ítems evita errores de reingreso.
     setEspecificaciones('')
+    setNotasCotizacion('')
   }
 
   const imprimir = () => {
@@ -350,12 +417,11 @@ export function ConfiguradorProducto({
     const plantillaNombre = plantillaSeleccionada?.nombre ?? '—'
     const referenciaNombre = referenciaSeleccionada?.nombre ?? null
     const colorLabel = COLORES_PERFIL.find((c) => c.value === colorPerfil)?.label ?? colorPerfil
-    const areaTexto = areaM2(medidas).toFixed(2)
-    const perimetroMl = (
+    const areaTexto = formatCantidad(areaM2(medidas))
+    const perimetroMl = formatCantidad(
       (medidas.anchoSuperiorCm + medidas.anchoInferiorCm + medidas.altoIzquierdoCm + medidas.altoDerechoCm) / 100
-    ).toFixed(2)
+    )
     const detalleLados = detalleMedidasPorLado(medidas)
-    const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
     const filasMateriales = [
       ...materiales.map((m) => ({
@@ -383,16 +449,16 @@ export function ConfiguradorProducto({
               <th>Material</th>
               <th>Cantidad</th>
               <th>Unidad</th>
-              <th>Stock</th>
+              <th>Existencias</th>
             </tr>
           </thead>
           <tbody>
             ${filasMateriales.map((m) => `
               <tr>
                 <td>${m.nombre}${m.opcion ? ' <span class="badge opcion">Opción</span>' : ''}</td>
-                <td>${m.cantidad.toFixed(2)}</td>
+                <td>${formatCantidad(m.cantidad)}</td>
                 <td>${m.simbolo}</td>
-                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Sin stock'}</span></td>
+                <td><span class="badge ${m.stock_ok ? 'ok' : 'no'}">${m.stock_ok ? 'Disponible' : 'Agotado'}</span></td>
               </tr>
             `).join('')}
           </tbody>
@@ -425,38 +491,41 @@ export function ConfiguradorProducto({
 <html lang="es">
 <head>
   <meta charset="UTF-8"/>
-  <title>Ficha de Producto — ${tipoLabel}</title>
+  <title>Ficha de producto · ${tipoLabel}</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111;padding:2cm}
-    h1{font-size:20px;font-weight:700;margin-bottom:2px}
-    .sub{color:#666;font-size:12px;margin-bottom:24px}
+    body{font-size:12px;line-height:1.4;padding:1.3cm}
+${membreteCss}
+    .sub{color:#86868b;font-size:11px;margin-top:6px}
     .section{margin-bottom:22px}
-    h2{font-size:11px;text-transform:uppercase;color:#888;letter-spacing:.05em;border-bottom:1px solid #e5e7eb;padding-bottom:4px;margin-bottom:10px}
+    h2{font-size:11px;text-transform:uppercase;color:#86868b;letter-spacing:.05em;border-bottom:1px solid #e8e8ed;padding-bottom:4px;margin-bottom:10px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
-    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+    .kv{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f5f5f7;font-size:13px}
     .kv strong{font-weight:600}
     .preview{display:flex;justify-content:center;padding:12px 0}
     table{width:100%;border-collapse:collapse}
-    th{text-align:left;padding:5px 4px;font-size:11px;text-transform:uppercase;color:#6b7280;border-bottom:2px solid #e5e7eb}
-    td{padding:5px 4px;border-bottom:1px solid #f3f4f6}
-    tfoot td{border-top:2px solid #e5e7eb;border-bottom:none;padding-top:8px}
+    th{text-align:left;padding:5px 4px;font-size:11px;text-transform:uppercase;color:#6e6e73;border-bottom:2px solid #e8e8ed}
+    td{padding:5px 4px;border-bottom:1px solid #f5f5f7}
+    tfoot td{border-top:2px solid #e8e8ed;border-bottom:none;padding-top:8px}
     .right{text-align:right}
     .badge{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:600}
-    .badge.ok{background:#dcfce7;color:#166534}
-    .badge.no{background:#fee2e2;color:#991b1b}
-    .badge.opcion{background:#ede9fe;color:#5b21b6}
-    .cost-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;margin-top:10px}
+    .badge.ok{background:#f5f5f7;color:#424245}
+    .badge.no{background:#f5f5f7;color:#424245}
+    .badge.opcion{background:#f5f5f7;color:#424245}
+    .cost-box{background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:10px 14px;margin-top:10px}
     .cost-row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
-    .cost-row.accent{font-weight:700;font-size:15px;color:#1d4ed8;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:6px}
-    .specs{background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;line-height:1.6;color:#374151}
-    .img-wrap{text-align:center;padding:8px 0}.img-wrap img{max-width:100%;max-height:260px;object-fit:contain;border:1px solid #e5e7eb;border-radius:6px}
-    @media print{body{padding:1cm}}
+    .cost-row.accent{font-weight:700;font-size:15px;color:#1d1d1f;border-top:1px solid #e8e8ed;margin-top:6px;padding-top:6px}
+    .specs{background:#f5f5f7;border:1px solid #e8e8ed;border-radius:6px;padding:10px 14px;line-height:1.6;color:#424245}
+    .img-wrap{text-align:center;padding:8px 0}.img-wrap img{max-width:100%;max-height:260px;object-fit:contain;border:1px solid #e8e8ed;border-radius:6px}
+${papelCss}${paginaCss({ pie: `Ficha de producto · ${tipoLabel}` })}
   </style>
 </head>
 <body>
-  <h1>Ficha de Producto — ${tipoLabel}</h1>
-  <div class="sub">Generada el ${fecha} · VidrioSystem</div>
+  ${membreteHtml(empresa, logoEmpresa, {
+    titulo: 'Ficha de producto',
+    numero: tipoLabel,
+    fecha: `Generada el ${formatFecha(hoyBogota())}`,
+  })}
 
   <div class="section">
     <h2>Datos generales</h2>
@@ -492,6 +561,7 @@ export function ConfiguradorProducto({
   ${imagenHtml}
   ${materialesHtml}
   ${specsHtml}
+  ${avisoLegalHtml('interno')}
 </body>
 </html>`
 
@@ -504,7 +574,7 @@ export function ConfiguradorProducto({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2" data-campos-flechas>
       <div className="space-y-4">
         {edicion && (
           <div className="flex items-center justify-between rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm text-primary">
@@ -529,7 +599,7 @@ export function ConfiguradorProducto({
               ) : (
                 <Select value={referenciaId || undefined} onValueChange={setReferenciaId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona una referencia..." />
+                    <SelectValue placeholder="Selecciona una referencia…" />
                   </SelectTrigger>
                   <SelectContent>
                     {[...referenciasPorTipo.entries()].map(([tipo, refs]) => (
@@ -837,13 +907,31 @@ export function ConfiguradorProducto({
         <Card>
           <CardHeader>
             <CardTitle>Especificaciones adicionales</CardTitle>
+            <p className="text-sm text-muted-foreground">Para producción: salen en la orden, no en la cotización.</p>
           </CardHeader>
           <CardContent>
-            <textarea
+            <TextareaFormato
               value={especificaciones}
               onChange={(e) => setEspecificaciones(e.target.value)}
-              placeholder="Ej: Vidrio templado 6mm, bisagras ocultas, sellado con silicona neutra, acabado satinado..."
+              placeholder="Ej: Vidrio templado 6mm, bisagras ocultas, sellado con silicona neutra, acabado satinado…"
               rows={4}
+              className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Notas</CardTitle>
+            <p className="text-sm text-muted-foreground">Para el cliente: salen en la cotización, debajo de este producto.</p>
+          </CardHeader>
+          <CardContent>
+            <TextareaFormato
+              aria-label="Notas para la cotización"
+              value={notasCotizacion}
+              onChange={(e) => setNotasCotizacion(e.target.value)}
+              placeholder="Ej: Incluye instalación, entrega en 8 días hábiles…"
+              rows={3}
               className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </CardContent>
@@ -884,14 +972,14 @@ export function ConfiguradorProducto({
               )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Área</span>
-                <span className="font-medium">{areaM2(medidas).toFixed(2)} m²</span>
+                <span className="font-medium">{formatCantidad(areaM2(medidas))} m²</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Perímetro</span>
                 <span className="font-medium">
-                  {(
+                  {formatCantidad(
                     (medidas.anchoSuperiorCm + medidas.anchoInferiorCm + medidas.altoIzquierdoCm + medidas.altoDerechoCm) / 100
-                  ).toFixed(2)} ml
+                  )} ml
                 </span>
               </div>
               {referenciaSeleccionada && (
@@ -965,12 +1053,12 @@ export function ConfiguradorProducto({
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {cantidad_calculada.toFixed(2)} {opcion.unidad_simbolo ?? ''}
+                        {formatCantidad(cantidad_calculada)} {opcion.unidad_simbolo ?? ''}
                         {opcion.desperdicio_pct > 0 && ` (inc. ${opcion.desperdicio_pct}% desperdicio)`}
                       </p>
                     </div>
                     <Badge variant={stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {stock_ok ? 'OK' : 'Sin stock'}
+                      {stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}
@@ -979,12 +1067,12 @@ export function ConfiguradorProducto({
                     <div className="flex-1">
                       <p className="font-medium">{mat.item?.nombre}</p>
                       <p className="text-xs text-muted-foreground">
-                        {mat.cantidad_calculada.toFixed(2)} {mat.item?.unidad_medida?.simbolo}
+                        {formatCantidad(mat.cantidad_calculada)} {mat.item?.unidad_medida?.simbolo}
                         {mat.desperdicio_pct > 0 && ` (inc. ${mat.desperdicio_pct}% desperdicio)`}
                       </p>
                     </div>
                     <Badge variant={mat.stock_ok ? 'success' : 'destructive'} className="text-xs">
-                      {mat.stock_ok ? 'OK' : 'Sin stock'}
+                      {mat.stock_ok ? 'Disponible' : 'Agotado'}
                     </Badge>
                   </div>
                 ))}
@@ -1011,7 +1099,7 @@ export function ConfiguradorProducto({
                         {c.cantidad_piezas} {c.cantidad_piezas === 1 ? 'pieza' : 'piezas'}
                       </p>
                     </div>
-                    <span className="font-mono font-semibold">{c.valor_cm.toFixed(1)} cm</span>
+                    <span className="font-mono font-semibold">{formatCantidad(c.valor_cm, 1)} cm</span>
                   </div>
                 ))}
               </div>
