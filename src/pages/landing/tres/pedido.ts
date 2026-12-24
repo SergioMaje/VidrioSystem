@@ -6,6 +6,7 @@ import { encuadrarEnMarco, type Constructor } from './motor'
 import { vinilo, type Vinilo } from './papeles'
 import { bloque, cilindro, Hoja, lamina, sol, VentanaCorrediza } from './piezas'
 import { cargarPaisaje } from './portada'
+import { sala } from './sala'
 import { tablones } from './texturas'
 
 const PUERTAS: Vinilo[] = [
@@ -110,7 +111,7 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   const luz = sol(escena, pal, -2.2, 3.2, 3.4, 5, 1.6)
   luz.shadow.radius = 5
   // Al final el sol queda detrás del muro: esta luz sin sombra hace el rebote de la sala.
-  const rebote = new DirectionalLight('#ffffff', 0)
+  const rebote = new DirectionalLight(pal.oscuro ? '#ffd3a1' : '#ffffff', 0)
   escena.add(rebote, rebote.target)
 
   const tonos = pal.oscuro ? ['#31363c', '#2d3339', '#34373a', '#2e3238'] : ['#c9d6dc', '#c8d7cf', '#e0d3c1', '#d3cfd9']
@@ -186,12 +187,13 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   })
 
   // El último cuarto: la ventana ya instalada y la luz que entra por ella.
-  const fin = muro(FINAL, tonos[1], { x: 0, y: 0.17, w: 1.77, h: 1.17 })
+  const fin = muro(FINAL, tonos[1], { x: 0, y: 0.17, w: 1.796, h: 1.196 })
   zocalo(fin, -8, 8)
   const instalada = new VentanaCorrediza(kit)
-  instalada.position.set(0, 0.17, 0.0)
-  const alfeizar = bloque(1.96, 0.035, 0.2, kit.pared(pal.oscuro ? '#4a4f55' : '#f0f0ee', 1, 0.2), 0.006)
-  alfeizar.position.set(0, -0.447, 0.06)
+  // Metida en el muro, no pegada encima: se ve el grueso de la pared.
+  instalada.position.set(0, 0.17, -0.085)
+  const alfeizar = bloque(1.86, 0.035, 0.17, kit.pared(pal.oscuro ? '#4a4f55' : '#f0f0ee', 1, 0.2), 0.006)
+  alfeizar.position.set(0, -0.4445, -0.03)
   fin.add(instalada, alfeizar)
   const mapa = await cargarPaisaje(pal.oscuro)
   const { razon, horizonte, centro } = mapa.userData
@@ -199,28 +201,11 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
   if (pal.oscuro) afuera.material.color.setRGB(0.86, 0.86, 0.9)
   afuera.position.set((0.5 - centro) * 8.5 * razon, 0.3 + (0.5 - horizonte) * 8.5, -7)
   fin.add(afuera)
-  // Un mueble bajo con una matera: da la escala de una sala.
-  const roble = new MeshStandardMaterial({ map: madera, color: pal.oscuro ? '#c9a37d' : '#e4c39d', roughness: 0.55 })
-  const banca = bloque(1.5, 0.05, 0.36, roble, 0.01)
-  banca.position.set(0.1, PISO + 0.4, 0.3)
-  fin.add(banca)
-  for (const x of [-0.55, 0.75]) for (const z of [0.18, 0.42]) {
-    const pata = bloque(0.03, 0.38, 0.03, kit.herraje, 0.004)
-    pata.position.set(x, PISO + 0.19, z)
-    fin.add(pata)
-  }
-  const cojin = bloque(0.62, 0.1, 0.34, kit.pared(pal.oscuro ? '#50606a' : '#8fa8b0', 6, 1.4), 0.045)
-  cojin.position.set(-0.28, PISO + 0.475, 0.3)
-  fin.add(cojin)
-  // La banca tapa la luz de la ventana: sombra ancha bajo el asiento y una corta en cada pata.
-  const bajo = sombraContacto(kit, 2, 0.95, pal.oscuro ? 0.7 : 0.42)
-  bajo.position.set(0.1, PISO + 0.003, 0.36)
-  fin.add(bajo)
-  for (const x of [-0.55, 0.75]) for (const z of [0.18, 0.42]) {
-    const pie = sombraContacto(kit, 0.13, 0.13, pal.oscuro ? 0.8 : 0.6)
-    pie.position.set(x, PISO + 0.004, z + 0.008)
-    fin.add(pie)
-  }
+  fin.add(sala(kit, pal, PISO))
+  const luzFinal = lamina(9, TECHO - PISO, bano)
+  luzFinal.position.set(0, (TECHO + PISO) / 2, 0.003)
+  luzFinal.renderOrder = 1
+  fin.add(luzFinal)
 
   return {
     escena,
@@ -240,10 +225,10 @@ export const pedido: Constructor = async (kit, pal, ambiente) => {
       fin.visible = z < -CUARTO * 2 + LEJOS + 0.4
       const llega = suavizar(tramo(p, 0.72, 0.9))
       // Al final el sol entra de afuera: la sombra de la ventana cae en el piso.
-      luz.position.set(-2.2 + llega * 4.6, 3.2 + llega * 0.2, z + 0.1 - llega * 9)
+      luz.position.set(-2.2 + llega * 4.6, 3.2 + llega * 6.2, z + 0.1 - llega * 9)
       luz.target.position.set(llega * -0.4, -0.2 - llega * 0.8, z - LEJOS + llega * 0.7)
-      luz.intensity = (1.6 + llega * 2.6) * (pal.oscuro ? 0.6 : 1)
-      rebote.intensity = llega * (pal.oscuro ? 0.4 : 1.15)
+      luz.intensity = (1.6 + llega * 3.4) * (pal.oscuro ? 0.6 : 1)
+      rebote.intensity = llega * (pal.oscuro ? 1.5 : 1.0)
       rebote.position.set(-1.5, 1.4, z + 1)
       rebote.target.position.set(0, 0, z - LEJOS)
       camara.position.set(raton.x * 0.09, 0.05 - raton.y * 0.05, z)
