@@ -127,16 +127,6 @@
     linear-gradient(112deg, transparent 22%, rgb(255 255 255 / 0.17) 22.5% 37%, transparent 37.5% 43%, rgb(255 255 255 / 0.1) 43.5% 48%, transparent 48.5%),
     linear-gradient(rgb(150 205 200 / 0.13), rgb(120 180 172 / 0.09));
 }
-/* Cuánto falta de la sección, marcado en el canto de abajo. */
-.lp-corredera-vidrio::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: rgb(var(--apple-azul));
-  transform: scaleX(var(--parte, 0));
-  transform-origin: 0 50%;
-}
 .lp-rodachina {
   position: absolute;
   top: 1px;
