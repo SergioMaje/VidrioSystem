@@ -1,11 +1,12 @@
 import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { tirador, vidrio } from './geometria'
+import { bano, terrazo } from './bano'
 import { MATE } from './materiales'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { textoRol, type HojaRol } from './papeles'
 import { bloque, cilindro, lamina, sol } from './piezas'
-import { baldosas } from './texturas'
+import { baldosas, banoDeLuz } from './texturas'
 
 const HOJAS: HojaRol[] = [
   { titulo: 'Dueño', filas: ['Todas las secciones', 'Usuarios y administradores', 'Auditoría de cambios'] },
@@ -30,9 +31,9 @@ export const equipo: Constructor = (kit, pal, ambiente) => {
 
   const color = baldosas(pal.oscuro, false)
   const relieve = baldosas(pal.oscuro, true)
-  for (const t of [color, relieve]) t.repeat.set(7, 1.2)
+  for (const t of [color, relieve]) t.repeat.set(12, 2.05)
   // La zona húmeda va enchapada; del lado del texto sigue el muro liso.
-  const muro = new Mesh(new PlaneGeometry(24, 9.6), kit.pared(pal.pared, 3, 0.5))
+  const muro = new Mesh(new PlaneGeometry(24, 9.6), kit.pared(pal.oscuro ? '#322f2b' : '#e6dccd', 3, 0.5))
   muro.position.set(0, 1.2, -2.76)
   muro.receiveShadow = true
   const remate = bloque(0.02, 2.48, 0.07, kit.aluminio, 0.003)
@@ -43,12 +44,18 @@ export const equipo: Constructor = (kit, pal, ambiente) => {
   const pared = new Mesh(new PlaneGeometry(14.4, 2.46), new MeshStandardMaterial({ map: color, bumpMap: relieve, bumpScale: 1.1, roughness: 0.3, envMapIntensity: 0.6, name: MATE }))
   pared.position.set(6.8, PISO + 1.23, -2.7)
   pared.receiveShadow = true
-  const piso = new Mesh(new PlaneGeometry(20, 14), kit.pared(pal.oscuro ? '#1d2022' : '#d5d9d9', 5, 0.5))
-  ;(piso.material as MeshStandardMaterial).roughness = 0.38
+  const suelo = terrazo(pal.oscuro)
+  suelo.repeat.set(12, 8.4)
+  const piso = new Mesh(new PlaneGeometry(20, 14), new MeshStandardMaterial({ map: suelo, roughness: 0.32, envMapIntensity: 0.6, name: MATE }))
   piso.rotation.x = -Math.PI / 2
   piso.position.y = PISO
   piso.receiveShadow = true
-  escena.add(pared, piso)
+  const luzMuro = lamina(12, 5, banoDeLuz(pal.oscuro, true))
+  luzMuro.position.set(-2.4, 0.9, -2.755)
+  luzMuro.renderOrder = 1
+  const guarda = bloque(11, 0.09, 0.014, kit.pared(pal.oscuro ? '#45413b' : '#f4f0e8', 1, 0.1), 0.003)
+  guarda.position.set(-5.9, PISO + 0.045, -2.753)
+  escena.add(pared, piso, luzMuro, guarda, bano(kit, pal, PISO, -2.76))
 
   const esmerilado = kit.esmerilado.clone()
   esmerilado.roughness = 0.5

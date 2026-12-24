@@ -35,10 +35,14 @@ export function Preguntas() {
   return (
     <section id="preguntas" className="lp-preguntas-hoja" aria-labelledby="lp-preguntas">
       <div className="lp-preguntas">
-      <h2 id="lp-preguntas" className="lp-paso-titulo">Preguntas frecuentes</h2>
-      <div>
-        {PREGUNTAS.map(({ p, r }) => (
-          <details key={p}>
+      <div className="lp-preguntas-lado">
+        <h2 id="lp-preguntas" className="lp-paso-titulo">Preguntas frecuentes</h2>
+        <p>Lo que conviene saber antes de empezar.</p>
+        <BotonDemostracion variant="default" />
+      </div>
+      <div className="lp-placas">
+        {PREGUNTAS.map(({ p, r }, i) => (
+          <details key={p} name="preguntas" className="lp-placa" open={i === 0}>
             <summary>{p}<ChevronDown aria-hidden /></summary>
             <p>{r}</p>
           </details>

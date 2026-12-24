@@ -1,9 +1,11 @@
-import { BackSide, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, Vector3 } from 'three'
+import { BackSide, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, Vector3, type PlaneGeometry } from 'three'
 import { suavizar, tramo } from '../useAvanceScroll'
 import { losa, Marco, paredConVano, seccionTubo } from './geometria'
+import { mostrador } from './mostrador'
 import { encuadrarEnMarco, type Constructor } from './motor'
 import { tablero, type Tablero } from './papeles'
-import { bloque, cilindro, Hoja, sol } from './piezas'
+import { bloque, cilindro, Hoja, lamina, sol } from './piezas'
+import { banoDeLuz } from './texturas'
 
 const TABLEROS: Tablero[] = [
   {
@@ -22,6 +24,14 @@ const TABLEROS: Tablero[] = [
     total: ['Quedó', '$ 3.250.000'],
   },
 ]
+/** Plano con un hueco y el dibujo estirado de borde a borde. */
+function conVano(w: number, h: number, vano: { x: number; y: number; w: number; h: number }) {
+  const g = paredConVano(w, h, vano, 0.0001) as PlaneGeometry
+  const { position: p, uv } = g.attributes
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5)
+  return g
+}
+
 const W = 2.08
 const H = 1.48
 
@@ -34,15 +44,19 @@ export const caja3D: Constructor = (kit, pal, ambiente) => {
   const luz = sol(escena, pal, -2.8, 4.2, 4.2, 2.7, 1.9)
   luz.shadow.radius = 4
 
-  const muro = new Mesh(paredConVano(24, 14, { x: 0, y: 0, w: W - 0.02, h: H - 0.02 }, 0.2), kit.pared(pal.oscuro ? '#34373b' : '#e8e6e2', 0.8, 1.3))
+  const muro = new Mesh(paredConVano(24, 14, { x: 0, y: 0, w: W - 0.02, h: H - 0.02 }, 0.2), kit.pared(pal.oscuro ? '#34373b' : '#e0c4ae', 0.8, 1.3))
   muro.receiveShadow = muro.castShadow = true
   escena.add(muro)
   const nicho = new Mesh(new BoxGeometry(W, H, 1.7), new MeshStandardMaterial({ color: pal.oscuro ? '#141719' : '#5d666b', side: BackSide, roughness: 1 }))
   nicho.position.z = -0.95
   escena.add(nicho)
-  const alfajia = bloque(W + 0.18, 0.045, 0.16, kit.pared(pal.oscuro ? '#454a50' : '#f3f2ef', 1, 0.3), 0.006)
-  alfajia.position.set(0, -H / 2 - 0.02, 0.05)
-  escena.add(alfajia)
+  // La luz de la pared lleva el mismo hueco del muro: si no, aclararía los tableros.
+  const bano = lamina(1, 1, banoDeLuz(pal.oscuro, true))
+  bano.geometry.dispose()
+  bano.geometry = conVano(18, 5.4, { x: 0, y: 0, w: W, h: H })
+  bano.position.z = 0.002
+  bano.renderOrder = 1
+  escena.add(bano, mostrador(kit, pal, -H / 2 - 0.004))
 
   const marco = new Marco(seccionTubo(0.06, 0.13, 0.003, 2), kit.aluminio, W, H)
   marco.position.z = -0.03
@@ -113,8 +127,8 @@ export const caja3D: Constructor = (kit, pal, ambiente) => {
         t.visible = Math.abs(turnos[i]) < 1
       })
       const giro = (15 + raton.x * 3.5) * Math.PI / 180
-      camara.position.set(Math.sin(giro) * 7, 0.05 + raton.y * -0.25, Math.cos(giro) * 7)
-      camara.lookAt(0, 0.12 * levanta, 0)
+      camara.position.set(Math.sin(giro) * 7, 0.62 + raton.y * -0.25, Math.cos(giro) * 7)
+      camara.lookAt(0, -0.06 + 0.1 * levanta, 0)
     },
   }
 }

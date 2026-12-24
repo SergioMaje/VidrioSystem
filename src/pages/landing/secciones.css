@@ -184,10 +184,24 @@
 .lp-division-total b { font-weight: 600 !important; color: rgb(var(--gris-900)); }
 
 .lp-preguntas-hoja {
+  --muro: 201 213 207;
+  --gris-600: 52 58 56;
   position: relative;
   border-radius: 28px 28px 0 0;
-  background: rgb(var(--gris-100));
+  /* Pared pintada, con la luz cayendo desde arriba a la izquierda. */
+  background:
+    radial-gradient(90% 85% at 22% 0%, rgb(255 250 238 / 0.8), transparent 70%),
+    linear-gradient(transparent 55%, rgb(40 62 56 / 0.16)),
+    rgb(var(--muro));
   box-shadow: 0 -24px 60px -20px rgb(10 25 35 / 0.35);
+}
+.dark .lp-preguntas-hoja {
+  --muro: 30 38 36;
+  --gris-600: 190 196 194;
+  background:
+    radial-gradient(80% 80% at 22% 0%, rgb(255 214 160 / 0.13), transparent 70%),
+    linear-gradient(transparent 55%, rgb(0 0 0 / 0.3)),
+    rgb(var(--muro));
 }
 @media (prefers-reduced-motion: no-preference) {
   .lp-preguntas-hoja { margin-top: -100vh; }
@@ -198,26 +212,93 @@
   gap: clamp(24px, 4vw, 64px);
   max-width: 1440px;
   margin: 0 auto;
-  padding: clamp(72px, 14vh, 160px) clamp(20px, 4.5vw, 72px);
+  padding: clamp(104px, 17vh, 180px) clamp(20px, 4.5vw, 72px) clamp(72px, 13vh, 140px);
 }
-.lp-preguntas details { border-bottom: 1px solid rgb(var(--gris-900) / 0.1); }
-.lp-preguntas summary {
+.lp-preguntas-lado { position: sticky; top: 132px; align-self: start; }
+.lp-preguntas-lado p { max-width: 32ch; margin: 14px 0 24px; font-size: 18px; line-height: 1.5; color: rgb(var(--gris-600)); }
+.lp-placas { display: grid; gap: 16px; }
+
+/* Cada pregunta es una placa de vidrio pulido, separada de la pared por dos tornillos. */
+.lp-placa {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background:
+    linear-gradient(112deg, transparent 58%, rgb(255 255 255 / 0.36) 58.2% 67%, transparent 67.2% 70%, rgb(255 255 255 / 0.24) 70.2% 72.5%, transparent 72.7%),
+    linear-gradient(rgb(255 255 255 / 0.46), rgb(226 244 239 / 0.34));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 1px 0 0 rgb(140 200 188 / 0.65),
+    inset -1px 0 0 rgb(84 158 143 / 0.7),
+    inset 0 -3px 0 -1px rgb(66 150 132 / 0.8),
+    0 1px 1px rgb(20 50 44 / 0.12),
+    0 14px 18px -8px rgb(20 50 44 / 0.3);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms;
+  interpolate-size: allow-keywords;
+}
+.dark .lp-placa {
+  background:
+    linear-gradient(112deg, transparent 58%, rgb(255 255 255 / 0.06) 58.2% 67%, transparent 67.2% 70%, rgb(255 255 255 / 0.04) 70.2% 72.5%, transparent 72.7%),
+    linear-gradient(rgb(190 230 222 / 0.12), rgb(150 205 194 / 0.07));
+  box-shadow:
+    inset 0 1px 0 rgb(230 255 250 / 0.36),
+    inset 1px 0 0 rgb(120 190 176 / 0.3),
+    inset -1px 0 0 rgb(84 158 143 / 0.36),
+    inset 0 -3px 0 -1px rgb(74 170 150 / 0.6),
+    0 16px 22px -8px rgb(0 0 0 / 0.55);
+}
+/* Los separadores de acero: cabeza torneada con su reflejo y su sombra. */
+.lp-placa::before,
+.lp-placa::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: 18px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 57%, rgb(40 46 50 / 0.5) 60% 64%, transparent 68%),
+    conic-gradient(from 25deg, #f8f9fa, #90979c, #eef0f1, #7d848a, #f8f9fa, #9aa1a6, #e8eaeb, #868d92, #f8f9fa);
+  box-shadow: 0 0 0 0.5px rgb(30 36 40 / 0.5), 1px 4px 5px rgb(12 34 30 / 0.4);
+}
+.lp-placa::after { left: auto; right: 18px; }
+.dark .lp-placa::before,
+.dark .lp-placa::after { filter: brightness(0.72); }
+.lp-placa summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 4px;
+  min-height: 66px;
+  padding: 18px 54px;
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
   color: rgb(var(--gris-900));
   cursor: pointer;
   list-style: none;
 }
-.lp-preguntas summary::-webkit-details-marker { display: none; }
-.lp-preguntas summary:focus-visible { outline: 3px solid rgb(var(--apple-azul)); outline-offset: 2px; border-radius: 8px; }
-.lp-preguntas summary svg { flex: none; width: 18px; height: 18px; color: rgb(var(--gris-500)); transition: transform 200ms; }
-.lp-preguntas details[open] summary svg { transform: rotate(180deg); }
-.lp-preguntas details p { max-width: 60ch; padding: 0 4px 22px; font-size: 16px; line-height: 1.55; color: rgb(var(--gris-600)); }
+.lp-placa summary::-webkit-details-marker { display: none; }
+.lp-placa summary:focus-visible { outline: 3px solid rgb(var(--apple-azul)); outline-offset: -4px; border-radius: 7px; }
+.lp-placa summary svg { flex: none; width: 18px; height: 18px; color: rgb(var(--gris-600)); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.lp-placa[open] summary svg { transform: rotate(180deg); }
+.lp-placa p { max-width: 60ch; padding: 0 54px 26px; font-size: 17px; line-height: 1.55; color: rgb(var(--gris-600)); }
+.lp-placa::details-content {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: height 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms, content-visibility 380ms allow-discrete;
+}
+.lp-placa[open]::details-content { height: auto; opacity: 1; }
+@media (hover: hover) {
+  .lp-placa:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-placa, .lp-placa summary svg, .lp-placa::details-content { transition: none; }
+  .lp-placa:hover { transform: none; }
+}
 
 /* Pie: vidrio esmerilado frente a la ciudad de noche. Las letras muestran nítida la misma imagen
    que alrededor está borrosa. */
@@ -274,11 +355,15 @@
   .lp-caja,
   .lp-equipo { height: 480vh; }
   .lp-preguntas { grid-template-columns: minmax(0, 1fr); }
-  .lp-preguntas summary { font-size: 16px; }
+  .lp-preguntas-lado { position: static; }
+  .lp-placa summary { padding: 16px 46px; font-size: 16px; }
+  .lp-placa p { padding: 0 46px 22px; font-size: 16px; }
+  .lp-placa::before { left: 14px; }
+  .lp-placa::after { right: 14px; }
 }
 
 .lp-pedido[data-cruza] .lp-paso { opacity: 0; transition: opacity .16s linear; }
 
 /* Las paredes de estos recorridos llevan color: los grises van un tono más firmes. */
-.lp-pedido, .lp-inventario { --gris-600: 56 56 60; --gris-700: 50 50 54; }
-.dark :is(.lp-pedido, .lp-inventario) { --gris-600: 186 186 192; --gris-700: 204 204 210; }
+.lp-pedido, .lp-inventario, .lp-caja, .lp-equipo { --gris-600: 56 56 60; --gris-700: 50 50 54; }
+.dark :is(.lp-pedido, .lp-inventario, .lp-caja, .lp-equipo) { --gris-600: 186 186 192; --gris-700: 204 204 210; }
