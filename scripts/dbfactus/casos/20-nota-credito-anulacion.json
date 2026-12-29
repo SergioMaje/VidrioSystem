@@ -1,0 +1,82 @@
+{
+  "billing_reference": {
+    "number": "SETP990002011",
+    "uuid": "beb9f5e5bb3d2090fe0838830287792abe48edd6ccbf45eab4c9435cdf468a565dd5a7bfd166212ef1746cd1d20d5fde",
+    "issue_date": "2026-12-11"
+  },
+  "discrepancyresponsecode": 2,
+  "discrepancyresponsedescription": "Anulación de la factura (prueba VidrioSystem)",
+  "prefix": "NC",
+  "number": 1,
+  "type_document_id": 4,
+  "date": "2026-12-11",
+  "time": "10:43:19",
+  "customer": {
+    "identification_number": "901901901",
+    "dv": "6",
+    "name": "CLIENTE DE PRUEBAS SAS",
+    "phone": "3001112233",
+    "address": "Calle 1 # 2-3",
+    "email": "cliente@empresa.com",
+    "merchant_registration": "0000000-00",
+    "type_document_identification_id": 6,
+    "type_organization_id": 1,
+    "type_liability_id": 117,
+    "type_regime_id": 1,
+    "municipality_id": 605
+  },
+  "legal_monetary_totals": {
+    "line_extension_amount": "135000.00",
+    "tax_exclusive_amount": "135000.00",
+    "tax_inclusive_amount": "160650.00",
+    "payable_amount": "160650.00"
+  },
+  "tax_totals": [
+    {
+      "tax_id": 1,
+      "tax_amount": "25650.00",
+      "percent": "19.00",
+      "taxable_amount": "135000.00"
+    }
+  ],
+  "credit_note_lines": [
+    {
+      "unit_measure_id": 70,
+      "invoiced_quantity": "2",
+      "line_extension_amount": "100000.00",
+      "free_of_charge_indicator": false,
+      "description": "Vidrio templado 8 mm incoloro (ventana baño)",
+      "code": "VS-VIDRIO",
+      "type_item_identification_id": 4,
+      "price_amount": "50000.00",
+      "base_quantity": "1",
+      "tax_totals": [
+        {
+          "tax_id": 1,
+          "tax_amount": "19000.00",
+          "taxable_amount": "100000.00",
+          "percent": "19.00"
+        }
+      ]
+    },
+    {
+      "unit_measure_id": 70,
+      "invoiced_quantity": "1",
+      "line_extension_amount": "35000.00",
+      "free_of_charge_indicator": false,
+      "description": "Instalación y sellado con silicona",
+      "code": "VS-INSTAL",
+      "type_item_identification_id": 4,
+      "price_amount": "35000.00",
+      "base_quantity": "1",
+      "tax_totals": [
+        {
+          "tax_id": 1,
+          "tax_amount": "6650.00",
+          "taxable_amount": "35000.00",
+          "percent": "19.00"
+        }
+      ]
+    }
+  ]
+}
