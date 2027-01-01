@@ -30,6 +30,33 @@ export function quincenaAnterior(q: string): string {
   return `${anio}-${String(mes).padStart(2, '0')}-16`
 }
 
+export type FrecuenciaPrestamo = 'quincenal' | 'mensual'
+
+/** La misma mitad del mes siguiente: del 1 al 1, del 16 al 16. */
+function mesSiguiente(q: string): string {
+  return quincenaSiguiente(quincenaSiguiente(q))
+}
+
+/**
+ * Plan de cuotas de un préstamo. Mismo reparto que `repartir_cuotas_prestamo`:
+ * pesos enteros, la última con el residuo.
+ */
+export function planCuotas(
+  monto: number,
+  cuotas: number,
+  desde: string,
+  frecuencia: FrecuenciaPrestamo,
+): { quincena: string; monto: number }[] {
+  if (monto <= 0) return []
+  const valor = Math.trunc(monto / cuotas)
+  let q = desde
+  return Array.from({ length: cuotas }, (_, i) => {
+    const cuota = { quincena: q, monto: i === cuotas - 1 ? monto - valor * (cuotas - 1) : valor }
+    q = frecuencia === 'mensual' ? mesSiguiente(q) : quincenaSiguiente(q)
+    return cuota
+  })
+}
+
 /** Último día de la quincena: 15, o el fin de mes. */
 export function finQuincena(q: string): string {
   const [y, m, d] = q.split('-').map(Number)
