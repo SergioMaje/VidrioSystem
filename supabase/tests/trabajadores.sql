@@ -391,6 +391,115 @@ select pg_temp.afirmar(
   'anular el préstamo anula el gasto de caja');
 
 -- ════════════════════════════════════════════════════════════════════════════
+-- Cobro mensual, quincena de inicio y reprogramación
+-- ════════════════════════════════════════════════════════════════════════════
+select pg_temp.como('admin');
+set local role authenticated;
+with x as (
+  insert into public.empleados (nombre, salario_quincenal) values ('Luis Mensual', 500000) returning id
+) select pg_temp.guardar('luis', id) from x;
+
+with x as (
+  select (public.prestar_a_empleado(pg_temp.id('luis'), 100000, 'Nevera', 3, 'transferencia', 'mensual', pg_temp.q('q1'))).id
+) select pg_temp.guardar('gasto_mensual', id) from x;
+reset role;
+select pg_temp.afirmar(
+  (select array_agg(monto order by quincena) = array[33333, 33333, 33334]::numeric[]
+      and array_agg(quincena order by quincena) = array[pg_temp.q('q1'),
+            (pg_temp.q('q1') + interval '1 month')::date, (pg_temp.q('q1') + interval '2 months')::date]
+     from public.empleado_movimientos where caja_movimiento_id = pg_temp.id('gasto_mensual')),
+  'mensual: una cuota al mes, en la misma mitad, desde la quincena elegida');
+
+select pg_temp.como('admin');
+set local role authenticated;
+select pg_temp.falla(
+  format($$ select public.prestar_a_empleado(%L, 1000, 'x', 1, 'transferencia', 'quincenal', %L) $$,
+         pg_temp.id('luis'), pg_temp.q('q0') - 1),
+  'que ya pasó', 'la primera cuota no cae en una quincena pasada');
+select pg_temp.falla(
+  format($$ select public.prestar_a_empleado(%L, 1000, 'x', 1, 'transferencia', 'quincenal', %L) $$,
+         pg_temp.id('luis'), pg_temp.q('q0') + 400),
+  'próximo año', 'la primera cuota no queda a más de un año');
+select pg_temp.falla(
+  format($$ select public.prestar_a_empleado(%L, 1000, 'x', 1, 'transferencia', 'semanal') $$, pg_temp.id('luis')),
+  'cada quincena o cada mes', 'solo quincenal o mensual');
+select pg_temp.falla(
+  format($$ select public.prestar_a_empleado(%L, 10, 'x', 24, 'transferencia') $$, pg_temp.id('luis')),
+  'demasiadas cuotas', 'no quedan cuotas en cero');
+
+-- El caso real: seis cuotas quincenales que debían ser mensuales.
+with x as (
+  select (public.prestar_a_empleado(pg_temp.id('luis'), 600001, 'Moto', 6, 'transferencia')).id
+) select pg_temp.guardar('gasto_moto', id) from x;
+select pg_temp.guardar('cuota_moto', id) from public.empleado_movimientos
+  where caja_movimiento_id = pg_temp.id('gasto_moto') and cuota = 1;
+
+select pg_temp.falla(
+  format($$ select public.reprogramar_prestamo(%L, 6, 'mensual', %L, ' ') $$, pg_temp.id('cuota_moto'), pg_temp.q('q1')),
+  'Indica el motivo', 'reprogramar exige motivo');
+select public.reprogramar_prestamo(pg_temp.id('cuota_moto'), 6, 'mensual', pg_temp.q('q1'), 'Se cobra al mes');
+reset role;
+select pg_temp.afirmar(
+  (select count(*) = 6 and sum(monto) = 600001 and min(quincena) = pg_temp.q('q1')
+      and max(quincena) = (pg_temp.q('q1') + interval '5 months')::date
+      and count(distinct extract(day from quincena)) = 1
+      and bool_and(concepto = 'Moto (cuota ' || cuota || '/6)')
+     from public.empleado_movimientos
+     where caja_movimiento_id = pg_temp.id('gasto_moto') and anulado_at is null),
+  'reprogramar: seis cuotas mensuales por el mismo total y sin repetir el rótulo');
+select pg_temp.afirmar(
+  (select count(*) = 6 and bool_and(motivo_anulacion = 'Reprogramado: Se cobra al mes')
+     from public.empleado_movimientos
+     where caja_movimiento_id = pg_temp.id('gasto_moto') and anulado_at is not null),
+  'las cuotas viejas quedan anuladas con su motivo');
+select pg_temp.afirmar(
+  (select anulado_at is null and monto = 600001 from public.caja_movimientos where id = pg_temp.id('gasto_moto')),
+  'reprogramar no toca el gasto de caja');
+select pg_temp.afirmar(
+  (select count(*) = 1 from public.empresa_auditoria
+     where referencia = 'trabajador:' || pg_temp.id('luis') and accion = 'trabajador_reprogramado')
+  and not exists (select 1 from public.empresa_auditoria
+     where referencia = 'trabajador:' || pg_temp.id('luis') and accion = 'trabajador_anulado'),
+  'la auditoría deja una sola línea');
+
+-- Con una cuota ya liquidada, solo se reparte lo que falta.
+select pg_temp.como('admin');
+set local role authenticated;
+with x as (
+  select (public.prestar_a_empleado(pg_temp.id('luis'), 90000, 'Lentes', 3, 'transferencia')).id
+) select pg_temp.guardar('gasto_lentes', id) from x;
+select public.liquidar_quincena(pg_temp.id('luis'), pg_temp.q('q0'), 500000, 'por_fuera');
+select pg_temp.guardar('cuota_lentes', id) from public.empleado_movimientos
+  where caja_movimiento_id = pg_temp.id('gasto_lentes') and cuota = 2;
+select pg_temp.falla(
+  format($$ select public.reprogramar_prestamo(%L, 2, 'mensual', %L, 'x') $$, pg_temp.id('cuota_lentes'), pg_temp.q('q0')),
+  'ya está liquidada', 'no se reprograma hacia una quincena liquidada');
+select public.reprogramar_prestamo(pg_temp.id('cuota_lentes'), 4, 'quincenal', pg_temp.q('q1'), 'Más plazo');
+reset role;
+select pg_temp.afirmar(
+  (select count(*) filter (where liquidacion_id is not null and monto = 30000 and cuota = 1) = 1
+      and count(*) filter (where liquidacion_id is null and monto = 15000) = 4
+      and min(cuota) filter (where liquidacion_id is null) = 2 and max(cuota) = 5
+      and sum(monto) = 90000
+     from public.empleado_movimientos
+     where caja_movimiento_id = pg_temp.id('gasto_lentes') and anulado_at is null),
+  'la cuota liquidada queda intacta y la numeración sigue');
+
+-- Ni el vendedor ni otra vidriería reprograman.
+select pg_temp.como('vendedor');
+set local role authenticated;
+select pg_temp.falla(
+  format($$ select public.reprogramar_prestamo(%L, 2, 'mensual', %L, 'x') $$, pg_temp.id('cuota_lentes'), pg_temp.q('q1')),
+  'Solo un administrador', 'el vendedor no reprograma');
+reset role;
+select pg_temp.como('admin2');
+set local role authenticated;
+select pg_temp.falla(
+  format($$ select public.reprogramar_prestamo(%L, 2, 'mensual', %L, 'x') $$, pg_temp.id('cuota_lentes'), pg_temp.q('q1')),
+  'El movimiento no existe', 'otra vidriería no reprograma');
+reset role;
+
+-- ════════════════════════════════════════════════════════════════════════════
 -- Datos personales: el admin los guarda; los checks y el aislamiento se cumplen
 -- ════════════════════════════════════════════════════════════════════════════
 select pg_temp.como('admin');
