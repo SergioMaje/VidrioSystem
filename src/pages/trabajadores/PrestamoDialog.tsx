@@ -9,21 +9,22 @@ import { InputDinero } from '@/components/shared/InputDinero'
 import { useCajaActual } from '@/hooks/useCajaSesiones'
 import { usePrestarAEmpleado } from '@/hooks/useTrabajadores'
 import { useToast } from '@/hooks/useToast'
-import { etiquetaQuincena, quincenaSiguiente } from '@/lib/quincenas'
+import { planCuotas, type FrecuenciaPrestamo } from '@/lib/quincenas'
 import { formatCOP, mensajeError } from '@/lib/utils'
+import { CamposCuotas } from './CamposCuotas'
 import type { Empleado } from '@/types/database'
 
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   empleado: Empleado
-  /** Primera quincena abierta: ahí cae la primera cuota. */
+  /** Primera quincena abierta: la que se propone para la primera cuota. */
   primeraQuincena: string
 }
 
 /**
  * Préstamo o adelanto a un trabajador: la plata sale de la caja abierta (como gasto
- * "Préstamo") y se le descuenta en la quincena, o repartida en cuotas.
+ * "Préstamo") y se le descuenta de una vez o en cuotas, cada quincena o cada mes.
  */
 export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }: Props) {
   const prestar = usePrestarAEmpleado()
@@ -33,6 +34,8 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
   const [monto, setMonto] = useState('')
   const [concepto, setConcepto] = useState('')
   const [cuotas, setCuotas] = useState('1')
+  const [frecuencia, setFrecuencia] = useState<FrecuenciaPrestamo>('quincenal')
+  const [desde, setDesde] = useState(primeraQuincena)
   const [metodo, setMetodo] = useState<'efectivo' | 'transferencia'>('efectivo')
 
   useEffect(() => {
@@ -40,20 +43,14 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
     setMonto('')
     setConcepto('')
     setCuotas('1')
+    setFrecuencia('quincenal')
+    setDesde(primeraQuincena)
     setMetodo('efectivo')
-  }, [open])
+  }, [open, primeraQuincena])
 
   const montoNum = Number(monto || 0)
   const cuotasNum = Math.min(24, Math.max(1, Number(cuotas) || 1))
-  const valorCuota = Math.trunc(montoNum / cuotasNum)
-
-  // Mismo reparto que el RPC: cuotas enteras, la última con el residuo.
-  const plan: { quincena: string; monto: number }[] = []
-  let q = primeraQuincena
-  for (let i = 1; i <= cuotasNum && montoNum > 0; i++) {
-    plan.push({ quincena: q, monto: i === cuotasNum ? montoNum - valorCuota * (cuotasNum - 1) : valorCuota })
-    q = quincenaSiguiente(q)
-  }
+  const plan = planCuotas(montoNum, cuotasNum, desde, frecuencia)
 
   const sinCaja = !cargandoCaja && !caja
   const valido = montoNum > 0 && !sinCaja
@@ -68,6 +65,8 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
         concepto: concepto.trim(),
         cuotas: cuotasNum,
         metodoPago: metodo,
+        frecuencia,
+        desde,
       })
       toast({ title: 'Préstamo registrado en caja', variant: 'success' })
       onOpenChange(false)
@@ -106,34 +105,20 @@ export function PrestamoDialog({ open, onOpenChange, empleado, primeraQuincena }
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label>Cuotas (quincenas)</Label>
-              <Input
-                inputMode="numeric"
-                value={cuotas}
-                onChange={(e) => setCuotas(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                className="text-right font-mono"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Motivo (opcional)</Label>
-              <Input value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="Arreglo de la moto" />
-            </div>
+          <div className="space-y-1">
+            <Label>Motivo (opcional)</Label>
+            <Input value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="Arreglo de la moto" />
           </div>
-          {plan.length > 0 && (
-            <div className="rounded-md border p-2 text-sm">
-              <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">Se le descuenta</p>
-              <ul className="space-y-0.5">
-                {plan.map((c) => (
-                  <li key={c.quincena} className="flex justify-between">
-                    <span>{etiquetaQuincena(c.quincena)}</span>
-                    <span className="font-mono">{formatCOP(c.monto)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <CamposCuotas
+            cuotas={cuotas}
+            onCuotas={setCuotas}
+            frecuencia={frecuencia}
+            onFrecuencia={setFrecuencia}
+            desde={desde}
+            onDesde={setDesde}
+            primeraQuincena={primeraQuincena}
+            plan={plan}
+          />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
             <Button type="submit" disabled={!valido || prestar.isPending}>

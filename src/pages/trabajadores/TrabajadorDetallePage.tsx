@@ -13,6 +13,7 @@ import { MovimientoEmpleadoDialog } from './MovimientoEmpleadoDialog'
 import { LiquidarQuincenaDialog } from './LiquidarQuincenaDialog'
 import { MotivoDialog } from './MotivoDialog'
 import { PrestamoDialog } from './PrestamoDialog'
+import { ReprogramarPrestamoDialog } from './ReprogramarPrestamoDialog'
 import { AsistenciaQuincenaCard } from './AsistenciaQuincenaCard'
 import { useConfiguracionEmpresa, useLogoEmpresaDataUri } from '@/hooks/useConfiguracionEmpresa'
 import { imprimirLiquidacion } from '@/lib/imprimirLiquidacion'
@@ -64,6 +65,7 @@ export function TrabajadorDetallePage() {
   const [liquidarOpen, setLiquidarOpen] = useState(false)
   const [anular, setAnular] = useState<EmpleadoMovimiento | null>(null)
   const [reabrirOpen, setReabrirOpen] = useState(false)
+  const [reprogramar, setReprogramar] = useState<EmpleadoMovimiento | null>(null)
   const [prestamoOpen, setPrestamoOpen] = useState(false)
   const { data: empresaConfig } = useConfiguracionEmpresa()
   const { data: logo } = useLogoEmpresaDataUri()
@@ -241,10 +243,15 @@ export function TrabajadorDetallePage() {
                         </td>
                         <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{tipo.aFavor ? formatCOP(m.monto) : ''}</td>
                         <td className="hidden whitespace-nowrap px-4 py-2 text-right tabular-nums sm:table-cell">{tipo.aFavor ? '' : formatCOP(m.monto)}</td>
-                        <td className="px-4 py-2 text-right">
-                          {!anulado && !m.liquidacion_id && m.tipo !== 'saldo_pendiente' && (
-                            <Button variant="ghost" size="sm" onClick={() => setAnular(m)}>Anular</Button>
-                          )}
+                        <td className="px-1 py-2 text-right sm:px-4">
+                          <div className="flex flex-col items-end sm:flex-row sm:justify-end">
+                            {!anulado && !m.liquidacion_id && m.tipo === 'prestamo' && m.caja_movimiento_id && (
+                              <Button variant="ghost" size="sm" onClick={() => setReprogramar(m)}>Reprogramar</Button>
+                            )}
+                            {!anulado && !m.liquidacion_id && m.tipo !== 'saldo_pendiente' && (
+                              <Button variant="ghost" size="sm" onClick={() => setAnular(m)}>Anular</Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     )
@@ -336,6 +343,14 @@ export function TrabajadorDetallePage() {
         empleado={empleado}
         primeraQuincena={primeraAbierta}
       />
+      {reprogramar && (
+        <ReprogramarPrestamoDialog
+          onClose={() => setReprogramar(null)}
+          empleado={empleado}
+          movimiento={reprogramar}
+          primeraQuincena={primeraAbierta}
+        />
+      )}
       <MotivoDialog
         open={!!anular}
         onOpenChange={(o) => !o && setAnular(null)}

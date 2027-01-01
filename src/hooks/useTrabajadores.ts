@@ -9,6 +9,7 @@ import type {
   FormaPagoLiquidacion,
   TipoMovimientoEmpleado,
 } from '@/types/database'
+import type { FrecuenciaPrestamo } from '@/lib/quincenas'
 
 export function useEmpleados() {
   return useQuery({
@@ -191,7 +192,7 @@ export function useReabrirQuincena() {
 
 /**
  * Préstamo desde la libreta: el RPC registra el gasto en la caja abierta y
- * reparte el descuento en cuotas desde la primera quincena abierta.
+ * reparte el descuento en cuotas, cada quincena o cada mes, desde la que se elija.
  */
 export function usePrestarAEmpleado() {
   const qc = useQueryClient()
@@ -202,6 +203,8 @@ export function usePrestarAEmpleado() {
       concepto: string
       cuotas: number
       metodoPago: 'efectivo' | 'transferencia'
+      frecuencia: FrecuenciaPrestamo
+      desde: string
     }) => {
       const { error } = await supabase.rpc('prestar_a_empleado', {
         p_empleado_id: v.empleadoId,
@@ -209,6 +212,50 @@ export function usePrestarAEmpleado() {
         p_concepto: v.concepto,
         p_cuotas: v.cuotas,
         p_metodo_pago: v.metodoPago,
+        p_frecuencia: v.frecuencia,
+        p_desde: v.desde,
+      })
+      if (error) throw error
+    },
+    onSettled: () => invalidar(qc),
+  })
+}
+
+/** Cuotas vivas de un préstamo (todas apuntan al mismo gasto de caja). */
+export function useCuotasPrestamo(cajaMovimientoId: string | null) {
+  return useQuery({
+    queryKey: ['empleado_movimientos', 'prestamo', cajaMovimientoId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('empleado_movimientos')
+        .select('*')
+        .eq('caja_movimiento_id', cajaMovimientoId!)
+        .is('anulado_at', null)
+        .order('quincena')
+      if (error) throw error
+      return data as unknown as EmpleadoMovimiento[]
+    },
+    enabled: !!cajaMovimientoId,
+  })
+}
+
+/** Reparte de nuevo las cuotas pendientes de un préstamo. No toca la caja. */
+export function useReprogramarPrestamo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: {
+      movimientoId: string
+      cuotas: number
+      frecuencia: FrecuenciaPrestamo
+      desde: string
+      motivo: string
+    }) => {
+      const { error } = await supabase.rpc('reprogramar_prestamo', {
+        p_movimiento_id: v.movimientoId,
+        p_cuotas: v.cuotas,
+        p_frecuencia: v.frecuencia,
+        p_desde: v.desde,
+        p_motivo: v.motivo,
       })
       if (error) throw error
     },
